@@ -38,15 +38,15 @@ abstract final class MapStyle {
   static Color roof(BuildingData b) {
     if (b.has(BuildingKind.flagBaba)) return const Color(0xFFD9D4C8);
     return switch (b.kind) {
-      BuildingKind.house => const Color(0xFF6A4A3A),
-      BuildingKind.terrace => const Color(0xFF64463A),
-      BuildingKind.block => const Color(0xFF55504A),
-      BuildingKind.highrise => const Color(0xFF4A4C50),
-      BuildingKind.industrial => const Color(0xFF4A4640),
-      BuildingKind.special => const Color(0xFF5E5648),
-      BuildingKind.garage => const Color(0xFF3E3A35),
+      BuildingKind.house => const Color(0xFF8C5A44),
+      BuildingKind.terrace => const Color(0xFF845646),
+      BuildingKind.block => const Color(0xFF6E675E),
+      BuildingKind.highrise => const Color(0xFF63666C),
+      BuildingKind.industrial => const Color(0xFF5E5951),
+      BuildingKind.special => const Color(0xFF7A6E58),
+      BuildingKind.garage => const Color(0xFF524C45),
       BuildingKind.roof => const Color(0xCC3A3631),
-      _ => const Color(0xFF55504A),
+      _ => const Color(0xFF6E675E),
     };
   }
 
@@ -54,15 +54,15 @@ abstract final class MapStyle {
   static Color wall(BuildingData b) {
     if (b.has(BuildingKind.flagBaba)) return const Color(0xFFBDB7AA);
     return switch (b.kind) {
-      BuildingKind.house || BuildingKind.terrace => const Color(0xFF8A7860),
+      BuildingKind.house || BuildingKind.terrace => const Color(0xFFA08A6C),
       BuildingKind.highrise => const Color(0xFF6A6C70),
       BuildingKind.industrial || BuildingKind.garage => const Color(0xFF5E5850),
-      _ => const Color(0xFF7A6E60),
+      _ => const Color(0xFF8E8070),
     };
   }
 
   static const Color window = Color(0xFFF0C36A);
-  static const Color windowDark = Color(0xFF2A2622);
+  static const Color windowDark = Color(0xFF3A342D);
   static const Color treeCrown = Color(0xCC20381F);
   static const Color treeCrownLight = Color(0x5530502C);
   static const Color bench = Color(0xFF6A5640);
