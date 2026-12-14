@@ -1,0 +1,54 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+
+import 'game/palette.dart';
+import 'l10n/app_localizations.dart';
+import 'ui/title_screen.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+  runApp(const RajonApp());
+}
+
+class RajonApp extends StatelessWidget {
+  const RajonApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
+      debugShowCheckedModeBanner: false,
+      localizationsDelegates: const [
+        AppLocalizations.delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      supportedLocales: AppLocalizations.supportedLocales,
+      // English for any language the game doesn't speak.
+      localeListResolutionCallback: (locales, supported) {
+        for (final locale in locales ?? const <Locale>[]) {
+          for (final s in supported) {
+            if (s.languageCode == locale.languageCode) return s;
+          }
+        }
+        return const Locale('en');
+      },
+      theme: ThemeData(
+        brightness: Brightness.dark,
+        scaffoldBackgroundColor: Palette.night,
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: Palette.accent,
+          brightness: Brightness.dark,
+          primary: Palette.accent,
+          onPrimary: Palette.night,
+          surface: Palette.surface,
+        ),
+        useMaterial3: true,
+      ),
+      home: const TitleScreen(),
+    );
+  }
+}

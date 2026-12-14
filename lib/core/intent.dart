@@ -1,0 +1,41 @@
+import 'vec2.dart';
+
+/// What the player wants during one simulation step.
+///
+/// The core never knows whether it came from a stick, a keyboard, a test script
+/// or (later) a network peer.
+class PlayerIntent {
+  const PlayerIntent({
+    this.move = Vec2.zero,
+    this.aimPoint,
+    this.aimDir,
+    this.fire = false,
+    this.interact = false,
+    this.vehicle = false,
+    this.jump = false,
+    this.nextWeapon = false,
+    this.mine = false,
+    this.deck = false,
+    this.dropCrew = false,
+  });
+
+  static const PlayerIntent idle = PlayerIntent();
+
+  /// Desired movement in world space, length 0..1 (north is -y).
+  final Vec2 move;
+
+  /// Locked aim at a world point, if any.
+  final Vec2? aimPoint;
+
+  /// Aim direction in world space, if any (used when there is no point).
+  final Vec2? aimDir;
+
+  final bool fire;
+  final bool interact;
+  final bool vehicle;
+  final bool jump;
+  final bool nextWeapon;
+  final bool mine;
+  final bool deck;
+  final bool dropCrew;
+}

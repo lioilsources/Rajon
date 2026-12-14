@@ -1,0 +1,20 @@
+{
+  "@@locale": "en",
+  "appTitle": "Rajón",
+  "titleKicker": "HANSPAULKA",
+  "titleTagline": "Step out of the car, take the jobs and gather a crew. The neighbourhood remembers.",
+  "playButton": "Play",
+  "aboutButton": "About",
+  "aboutTitle": "About Rajón",
+  "aboutBody": "Map data © OpenStreetMap contributors, available under the Open Database License.",
+  "closeButton": "Close",
+  "backButton": "Back",
+  "debugOverlay": "{fps} fps · step {stepMs} ms · draw {drawMs} ms",
+  "@debugOverlay": {
+    "placeholders": {
+      "fps": {"type": "String"},
+      "stepMs": {"type": "String"},
+      "drawMs": {"type": "String"}
+    }
+  }
+}
