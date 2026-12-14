@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
+import 'game/input_scheme.dart';
 import 'game/palette.dart';
 import 'l10n/app_localizations.dart';
 import 'ui/title_screen.dart';
@@ -9,6 +10,7 @@ import 'ui/title_screen.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+  await Settings.load();
   runApp(const RajonApp());
 }
 

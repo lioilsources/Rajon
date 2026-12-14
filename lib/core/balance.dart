@@ -1,6 +1,10 @@
 /// Every tunable game number lives here. A gameplay constant anywhere else is a bug.
 ///
 /// Units: metres, seconds, radians.
+import 'vehicle_kind.dart';
+
+export 'vehicle_kind.dart';
+
 abstract final class Balance {
   /// Simulation steps per second; the simulation never sees a variable dt.
   static const int ticksPerSecond = 60;
@@ -49,4 +53,112 @@ abstract final class Balance {
 
   /// Minimap: metres shown across.
   static const double minimapSpan = 360;
+
+  // ---------------------------------------------------------------- player
+
+  static const double playerMaxHp = 100;
+  static const double startMoney = 500;
+
+  /// Jump: duration, distance, pause after landing (plan §8.1).
+  static const double jumpTime = 0.45;
+  static const double jumpDistance = 3;
+  static const double jumpCooldown = 0.8;
+
+  /// Reach for getting into a vehicle or onto a boat, from the hull edge.
+  static const double boardReach = 2.5;
+
+  /// How far from the hull the player may step off a boat onto land.
+  static const double stepOffReach = 3.5;
+
+  /// Walking speed on a boat deck.
+  static const double deckWalkSpeed = 3;
+
+  // ---------------------------------------------------------------- vehicles
+
+  /// Speed lost per second to drag, as a fraction (prototype 1.15).
+  static const double vehicleDrag = 1.15;
+
+  /// Reverse is limited to this fraction of top speed.
+  static const double reverseFraction = 0.42;
+
+  /// Steering authority grows with speed up to this speed (m/s).
+  static const double steerFullSpeed = 7;
+  static const double steerMinFactor = 0.42;
+
+  /// Off paved ground: acceleration and top speed factors (tanks lose less).
+  static const double offRoadAccel = 0.62;
+  static const double offRoadMax = 0.5;
+  static const double offRoadMaxTank = 0.82;
+
+  /// Hitting a wall above this speed bleeds speed hard.
+  static const double crashSpeed = 7;
+  static const double crashKeep = 0.42;
+
+  /// Scheme A in a vehicle: stick angle error for full steering, and the
+  /// angle beyond which the stick brakes and reverses.
+  static const double stickSteerAngle = 0.6;
+  static const double stickReverseAngle = 1.75;
+
+  /// A boat with nobody at the helm coasts and loses speed (per second).
+  static const double boatCoastDecay = 0.45;
+
+  /// Ferry: cruising speed and wait at each bank.
+  static const double ferrySpeed = 3;
+  static const double ferryWait = 20;
+
+  /// Share of kerbside slots that get a parked car (by world seed).
+  static const double parkedFill = 0.12;
+
+  /// Camera in a vehicle: widest view (m) and look-ahead along the way of travel.
+  static const double viewWidthMaxInVehicle = 34;
+  static const double cameraLeadMax = 0.3;
+
+  /// The vehicle stays between these screen heights (fractions from the top)
+  /// however far the camera leads; the top holds the HUD, the bottom the controls.
+  static const double leadScreenTop = 0.16;
+  static const double leadScreenBottom = 0.6;
+  static const double cameraEase = 2.5;
+
+  /// Look-around: drag threshold (logical px) that tells a drag from a tap,
+  /// and the camera offset limit as a fraction of the view height.
+  static const double lookDragThreshold = 14;
+  static const double lookMaxFraction = 1;
+
+  /// Vehicle table (plan §8.2; prototype sizes and speeds divided by ten).
+  static const Map<VehicleKind, VehicleSpec> vehicles = {
+    VehicleKind.compact: VehicleSpec(length: 3.6, width: 1.8, height: 1.4, accel: 46, maxSpeed: 37, turn: 2.5, hp: 300, fuelUse: 0.32, seats: 2),
+    VehicleKind.sedan: VehicleSpec(length: 4.4, width: 2.0, height: 1.5, accel: 34, maxSpeed: 31, turn: 2.2, hp: 450, fuelUse: 0.35, seats: 4),
+    VehicleKind.taxi: VehicleSpec(length: 4.4, width: 2.0, height: 1.5, accel: 32, maxSpeed: 29, turn: 2.15, hp: 420, fuelUse: 0.34, seats: 4),
+    VehicleKind.van: VehicleSpec(length: 5.2, width: 2.1, height: 2.3, accel: 26, maxSpeed: 24, turn: 1.6, hp: 700, fuelUse: 0.42, seats: 3),
+    VehicleKind.bus: VehicleSpec(length: 7.4, width: 2.6, height: 3.0, accel: 17, maxSpeed: 17.5, turn: 1.15, hp: 1000, fuelUse: 0.52, seats: 8),
+    VehicleKind.truck: VehicleSpec(length: 6.4, width: 2.4, height: 2.6, accel: 15.5, maxSpeed: 16.5, turn: 1.2, hp: 1200, fuelUse: 0.5, seats: 2),
+    VehicleKind.lorry: VehicleSpec(length: 9.5, width: 2.5, height: 3.6, accel: 12, maxSpeed: 18, turn: 0.85, hp: 1600, fuelUse: 0.7, seats: 2),
+    VehicleKind.tankSmall: VehicleSpec(length: 4.2, width: 2.8, height: 1.8, accel: 15, maxSpeed: 15, turn: 1.4, hp: 3000, fuelUse: 0.65, seats: 2, tank: true),
+    VehicleKind.tankLarge: VehicleSpec(length: 6.0, width: 3.6, height: 2.6, accel: 10, maxSpeed: 11.5, turn: 0.9, hp: 6000, fuelUse: 0.8, seats: 2, tank: true),
+    VehicleKind.boat: VehicleSpec(length: 8.0, width: 3.0, height: 1.4, accel: 24, maxSpeed: 25, turn: 1.55, hp: 600, fuelUse: 0.4, seats: 6, boat: true),
+    VehicleKind.ferry: VehicleSpec(length: 12, width: 4.5, height: 1.2, accel: 3, maxSpeed: 3, turn: 0.6, hp: 2000, fuelUse: 0, seats: 20, boat: true),
+  };
+
+  /// Kinds a world seed parks at the kerb, with weights.
+  static const Map<VehicleKind, int> parkedMix = {
+    VehicleKind.compact: 35,
+    VehicleKind.sedan: 35,
+    VehicleKind.taxi: 8,
+    VehicleKind.van: 15,
+    VehicleKind.truck: 5,
+    VehicleKind.lorry: 2,
+  };
+
+  /// Showcase near the start, so testers can try every kind (nearest free slots).
+  static const List<VehicleKind> showcase = [
+    VehicleKind.sedan,
+    VehicleKind.compact,
+    VehicleKind.taxi,
+    VehicleKind.van,
+    VehicleKind.bus,
+    VehicleKind.truck,
+    VehicleKind.lorry,
+    VehicleKind.tankSmall,
+    VehicleKind.tankLarge,
+  ];
 }

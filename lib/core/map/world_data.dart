@@ -15,6 +15,50 @@ abstract final class BarrierKind {
   static const int bound = 8;
 }
 
+/// Surface flags per 1 m cell, from tool/map/extras.py.
+abstract final class Surface {
+  static const int road = 1, foot = 2, water = 4;
+}
+
+/// What lies on the ground, cell by cell: road, walkable paving, navigable water.
+class SurfaceGrid {
+  SurfaceGrid(this.width, this.height, this.originX, this.originY, this.cell, this.cells);
+
+  final int width, height;
+  final double originX, originY, cell;
+  final Uint8List cells;
+
+  /// Flags at a world point; 0 outside the grid.
+  int at(double x, double y) {
+    final i = ((x - originX) / cell).floor(), j = ((y - originY) / cell).floor();
+    if (i < 0 || j < 0 || i >= width || j >= height) return 0;
+    return cells[j * width + i];
+  }
+
+  bool has(double x, double y, int flag) => at(x, y) & flag != 0;
+
+  static final SurfaceGrid empty = SurfaceGrid(0, 0, 0, 0, 1, Uint8List(0));
+}
+
+/// Where a boat waits by the shore; ferries use pairs of these.
+class Berth {
+  const Berth(this.isFerry, this.pos, this.heading);
+
+  final bool isFerry;
+  final Vec2 pos;
+
+  /// Boat heading at rest, radians (0 north, clockwise).
+  final double heading;
+}
+
+/// A kerbside spot where the world seed may park a car.
+class ParkingSlot {
+  const ParkingSlot(this.pos, this.heading);
+
+  final Vec2 pos;
+  final double heading;
+}
+
 /// One collision polyline in world metres.
 class Barrier {
   const Barrier(this.kind, this.points);
@@ -40,15 +84,25 @@ class WorldData {
     required this.overviewMetresPerPixel,
     required this.places,
     required this.barriers,
-  });
+    SurfaceGrid? surface,
+    this.berths = const [],
+    this.ferries = const [],
+    this.parking = const [],
+  }) : surface = surface ?? SurfaceGrid.empty;
 
   final double minX, minY, maxX, maxY;
   final int tileSize, tilesX, tilesY;
   final double overviewMetresPerPixel;
   final Map<String, Vec2> places;
   final List<Barrier> barriers;
+  final SurfaceGrid surface;
+  final List<Berth> berths;
 
-  static const int formatVersion = 1;
+  /// Pairs of indices into [berths] that a ferry shuttles between.
+  final List<(int, int)> ferries;
+  final List<ParkingSlot> parking;
+
+  static const int formatVersion = 2;
 
   factory WorldData.parse(Uint8List bytes) {
     final r = ByteReader(bytes);
@@ -80,6 +134,27 @@ class WorldData {
       }
       barriers.add(Barrier(kind, pts));
     }
+    final sw = r.u16(), sh = r.u16();
+    final sx = r.f32(), sy = r.f32(), sc = r.f32();
+    final surface = SurfaceGrid(sw, sh, sx, sy, sc, Uint8List.fromList(r.bytes(sw * sh)));
+    final berths = <Berth>[];
+    final berthCount = r.u16();
+    for (var i = 0; i < berthCount; i++) {
+      final kind = r.u8();
+      r.u8();
+      berths.add(Berth(kind == 1, Vec2(r.f32(), r.f32()), r.f32()));
+    }
+    final ferries = <(int, int)>[];
+    final ferryCount = r.u16();
+    for (var i = 0; i < ferryCount; i++) {
+      ferries.add((r.u16(), r.u16()));
+    }
+    final parking = <ParkingSlot>[];
+    final slotCount = r.u32();
+    for (var i = 0; i < slotCount; i++) {
+      final x = r.i16() * inv, y = r.i16() * inv;
+      parking.add(ParkingSlot(Vec2(x, y), r.u8() / 256 * 2 * 3.141592653589793));
+    }
     return WorldData(
       minX: minX,
       minY: minY,
@@ -91,6 +166,10 @@ class WorldData {
       overviewMetresPerPixel: overviewScale,
       places: places,
       barriers: barriers,
+      surface: surface,
+      berths: berths,
+      ferries: ferries,
+      parking: parking,
     );
   }
 }

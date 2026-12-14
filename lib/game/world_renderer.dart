@@ -8,6 +8,7 @@ import '../core/sim.dart';
 import 'map_style.dart';
 import 'palette.dart';
 import 'tile_cache.dart';
+import 'vehicle_painter.dart';
 import 'view_projection.dart';
 
 /// Draws the world from above with central projection (plan §6).
@@ -29,18 +30,25 @@ class WorldRenderer {
   final List<_Obj> _objs = [];
   final Expando<Float32List> _ridges = Expando();
 
-  int drawnBuildings = 0;
+  final VehiclePainter _vehicles = VehiclePainter();
+  final List<(double, int)> _nearVehicles = [];
 
-  void render(Canvas canvas, Size size, Sim sim, double camX, double camY) {
-    final scale = size.width / Balance.viewWidthOnFoot;
-    final v = ViewProjection(
-      cx: camX,
-      cy: camY,
-      scale: scale,
-      anchorX: size.width / 2,
-      anchorY: size.height * Balance.playerScreenY,
-      height: Balance.cameraHeightOnFoot,
-    );
+  int drawnBuildings = 0;
+  int drawnVehicles = 0;
+
+  /// Projection for a view [viewWidth] metres wide; the camera rises with it.
+  static ViewProjection projection(Size size, double camX, double camY, double viewWidth) => ViewProjection(
+    cx: camX,
+    cy: camY,
+    scale: size.width / viewWidth,
+    anchorX: size.width / 2,
+    anchorY: size.height * Balance.playerScreenY,
+    height: Balance.cameraHeightOnFoot * viewWidth / Balance.viewWidthOnFoot,
+  );
+
+  void render(Canvas canvas, Size size, Sim sim, double camX, double camY, {double viewWidth = Balance.viewWidthOnFoot}) {
+    final v = projection(size, camX, camY, viewWidth);
+    final scale = v.scale;
     final (x0, y0) = v.groundAt(0, 0);
     final (x1, y1) = v.groundAt(size.width, size.height);
     tiles.ensure(x0, y0, x1, y1);
@@ -69,8 +77,25 @@ class WorldRenderer {
     }
     canvas.restore();
 
+    // Vehicles, far to near, then people who are not inside one.
+    _nearVehicles.clear();
+    for (var i = 0; i < sim.vehicles.length; i++) {
+      final c = sim.vehicles[i];
+      final r = c.spec.length;
+      if (c.pos.x + r < x0 || c.pos.x - r > x1 || c.pos.y + r < y0 || c.pos.y - r > y1) continue;
+      final dx = c.pos.x - camX, dy = c.pos.y - camY;
+      _nearVehicles.add((dx * dx + dy * dy, i));
+    }
+    _nearVehicles.sort((a, b) => b.$1.compareTo(a.$1));
+    for (final (_, i) in _nearVehicles) {
+      _vehicles.paint(canvas, v, sim.vehicles[i]);
+    }
+    drawnVehicles = _nearVehicles.length;
     for (final p in sim.players) {
-      _drawPerson(canvas, v, p.pos.x, p.pos.y, p.heading);
+      final inside = p.vehicleId != null && p.atHelm;
+      if (inside) continue;
+      final z = p.vehicleId != null ? 1.4 : (p.jumping ? 0.8 * math.sin(math.pi * p.jumpLeft / Balance.jumpTime) : 0.0);
+      _drawPerson(canvas, v, p.pos.x, p.pos.y, p.heading, z);
     }
 
     // Buildings and crowns from tiles around the view (a building is stored in
@@ -107,9 +132,9 @@ class WorldRenderer {
     }
   }
 
-  void _drawPerson(Canvas canvas, ViewProjection v, double x, double y, double heading) {
-    final r = Balance.personRadius * Balance.spriteScale * v.scale;
-    final c = Offset(v.sx(x, 0), v.sy(y, 0));
+  void _drawPerson(Canvas canvas, ViewProjection v, double x, double y, double heading, double z) {
+    final r = Balance.personRadius * Balance.spriteScale * v.scale * v.k(z);
+    final c = Offset(v.sx(x, z), v.sy(y, z));
     canvas.drawCircle(c.translate(r * 0.15, r * 0.2), r, _fill..color = const Color(0x66000000));
     canvas.drawCircle(c, r, _fill..color = Palette.accent);
     final nose = Offset(c.dx + math.sin(heading) * r * 0.75, c.dy - math.cos(heading) * r * 0.75);
@@ -117,7 +142,7 @@ class WorldRenderer {
   }
 
   void _drawTree(Canvas canvas, ViewProjection v, PropData t) {
-    final z = math.min(t.b.toDouble(), Balance.cameraHeightOnFoot * Balance.maxDrawHeightFactor);
+    final z = math.min(t.b.toDouble(), v.height * Balance.maxDrawHeightFactor);
     final k = v.k(z);
     final c = Offset(v.sx(t.x, z), v.sy(t.y, z));
     final r = t.a / 10 * v.scale * k;
@@ -126,7 +151,7 @@ class WorldRenderer {
   }
 
   void _drawBuilding(Canvas canvas, ViewProjection v, BuildingData b) {
-    final z = math.min(b.height, Balance.cameraHeightOnFoot * Balance.maxDrawHeightFactor);
+    final z = math.min(b.height, v.height * Balance.maxDrawHeightFactor);
     final wallBase = MapStyle.wall(b);
     final hasWindows = b.kind != BuildingKind.garage && b.kind != BuildingKind.roof && z >= 5;
     if (b.kind != BuildingKind.roof) {

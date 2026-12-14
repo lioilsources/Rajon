@@ -1,0 +1,280 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+
+import '../core/balance.dart';
+import '../core/sim.dart';
+import '../game/palette.dart';
+import '../game/rajon_game.dart';
+import '../game/touch_input.dart';
+import '../l10n/app_localizations.dart';
+
+/// Player-facing name of a vehicle kind (plan §8.2).
+String vehicleName(AppLocalizations l, VehicleKind k) => switch (k) {
+  VehicleKind.compact => l.vehCompact,
+  VehicleKind.sedan => l.vehSedan,
+  VehicleKind.taxi => l.vehTaxi,
+  VehicleKind.van => l.vehVan,
+  VehicleKind.bus => l.vehBus,
+  VehicleKind.truck => l.vehTruck,
+  VehicleKind.lorry => l.vehLorry,
+  VehicleKind.tankSmall => l.vehTankSmall,
+  VehicleKind.tankLarge => l.vehTankLarge,
+  VehicleKind.boat => l.vehBoat,
+  VehicleKind.ferry => l.vehFerry,
+};
+
+String eventText(AppLocalizations l, SimEvent e) => switch (e.kind) {
+  SimEventKind.boarded => l.msgBoarded(vehicleName(l, e.vehicle!)),
+  SimEventKind.leftVehicle => l.msgLeft,
+  SimEventKind.noVehicle => l.msgNoVehicle,
+  SimEventKind.dockFirst => l.msgDockFirst,
+  SimEventKind.splash => l.msgSplash,
+  SimEventKind.emptyTank => l.msgEmptyTank,
+  SimEventKind.onDeck => l.msgOnDeck,
+  SimEventKind.atHelm => l.msgAtHelm,
+};
+
+/// Top left: health, vest and money.
+class PlayerHud extends StatelessWidget {
+  const PlayerHud({super.key, required this.game});
+
+  final RajonGame game;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return ValueListenableBuilder<int>(
+      valueListenable: game.hudTick,
+      builder: (context, _, _) {
+        final p = game.sim.players.first;
+        return _Panel(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _Bar(icon: Icons.favorite, value: p.hp / Balance.playerMaxHp, colour: Palette.accent),
+              const SizedBox(height: 4),
+              _Bar(icon: Icons.shield, value: p.armor / Balance.playerMaxHp, colour: const Color(0xFF6E8FA8)),
+              const SizedBox(height: 4),
+              Text(l.money(p.money.round().toString()), style: _style.copyWith(color: Palette.warm)),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Above the control band: weapon and ammo, and the vehicle's name, HP and fuel.
+class StatusHud extends StatelessWidget {
+  const StatusHud({super.key, required this.game});
+
+  final RajonGame game;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return ValueListenableBuilder<int>(
+      valueListenable: game.hudTick,
+      builder: (context, _, _) {
+        final p = game.sim.players.first;
+        final car = game.sim.vehicleById(p.vehicleId);
+        return _Panel(
+          child: Column(
+            key: const Key('status'),
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (car != null) ...[
+                Text(vehicleName(l, car.kind), key: const Key('vehicleName'), style: _style.copyWith(fontWeight: FontWeight.w800)),
+                const SizedBox(height: 2),
+                SizedBox(
+                  width: 120,
+                  child: _Bar(value: car.hp / car.spec.hp, colour: const Color(0xFF7FB069)),
+                ),
+                Text(l.vehicleStatus(car.hp.round(), car.fuel.round()), style: _small),
+                const SizedBox(height: 4),
+              ],
+              Text('${l.weaponFists}  ${l.ammoNone}', style: _style),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Short messages under the top edge; each fades after a moment.
+class MessageHud extends StatefulWidget {
+  const MessageHud({super.key, required this.game});
+
+  final RajonGame game;
+
+  @override
+  State<MessageHud> createState() => _MessageHudState();
+}
+
+class _MessageHudState extends State<MessageHud> {
+  SimEvent? _shown;
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.game.lastEvent.addListener(_onEvent);
+  }
+
+  void _onEvent() {
+    _timer?.cancel();
+    setState(() => _shown = widget.game.lastEvent.value);
+    _timer = Timer(const Duration(milliseconds: 2200), () {
+      if (mounted) setState(() => _shown = null);
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    widget.game.lastEvent.removeListener(_onEvent);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final e = _shown;
+    return AnimatedOpacity(
+      opacity: e == null ? 0 : 1,
+      duration: const Duration(milliseconds: 200),
+      child: e == null ? const SizedBox.shrink() : _Panel(child: Text(eventText(AppLocalizations.of(context), e), style: _style)),
+    );
+  }
+}
+
+/// A button that reports while it is held (the core acts on the press).
+class HoldButton extends StatefulWidget {
+  const HoldButton({super.key, required this.label, required this.onHeld, this.size = 64, this.highlight = false});
+
+  final String label;
+  final ValueChanged<bool> onHeld;
+  final double size;
+  final bool highlight;
+
+  @override
+  State<HoldButton> createState() => _HoldButtonState();
+}
+
+class _HoldButtonState extends State<HoldButton> {
+  bool _down = false;
+
+  void _set(bool v) {
+    if (_down == v) return;
+    widget.onHeld(v);
+    setState(() => _down = v);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: widget.label,
+      child: Listener(
+        onPointerDown: (_) => _set(true),
+        onPointerUp: (_) => _set(false),
+        onPointerCancel: (_) => _set(false),
+        child: Container(
+          width: widget.size,
+          height: widget.size,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: (_down ? Palette.accent : (widget.highlight ? Palette.accent.withValues(alpha: 0.55) : Palette.surface))
+                .withValues(alpha: _down ? 0.95 : 0.75),
+            border: Border.all(color: Palette.border, width: 2),
+          ),
+          child: Text(widget.label, style: _style.copyWith(fontSize: 13, fontWeight: FontWeight.w700)),
+        ),
+      ),
+    );
+  }
+}
+
+/// Action buttons; Paluba shows only on a boat.
+class ActionButtons extends StatelessWidget {
+  const ActionButtons({super.key, required this.game, required this.touch});
+
+  final RajonGame game;
+  final TouchInput touch;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return ValueListenableBuilder<int>(
+      valueListenable: game.hudTick,
+      builder: (context, _, _) {
+        final p = game.sim.players.first;
+        final car = game.sim.vehicleById(p.vehicleId);
+        final onBoat = car != null && car.kind == VehicleKind.boat;
+        return Wrap(
+          spacing: 10,
+          runSpacing: 10,
+          alignment: WrapAlignment.end,
+          crossAxisAlignment: WrapCrossAlignment.end,
+          children: [
+            if (onBoat) HoldButton(key: const Key('btnDeck'), label: l.btnDeck, size: 56, onHeld: (v) => touch.deck = v),
+            HoldButton(key: const Key('btnJump'), label: l.btnJump, onHeld: (v) => touch.jump = v),
+            HoldButton(
+              key: const Key('btnVehicle'),
+              label: l.btnVehicle,
+              size: 72,
+              highlight: car != null,
+              onHeld: (v) => touch.vehicle = v,
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+const TextStyle _style = TextStyle(color: Palette.text, fontSize: 14, fontFeatures: [FontFeature.tabularFigures()]);
+const TextStyle _small = TextStyle(color: Palette.muted, fontSize: 12, fontFeatures: [FontFeature.tabularFigures()]);
+
+class _Panel extends StatelessWidget {
+  const _Panel({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+    decoration: BoxDecoration(color: Palette.surface.withValues(alpha: 0.8), borderRadius: BorderRadius.circular(8)),
+    child: child,
+  );
+}
+
+class _Bar extends StatelessWidget {
+  const _Bar({this.icon, required this.value, required this.colour});
+
+  final IconData? icon;
+  final double value;
+  final Color colour;
+
+  @override
+  Widget build(BuildContext context) {
+    final bar = ClipRRect(
+      borderRadius: BorderRadius.circular(3),
+      child: SizedBox(
+        width: icon == null ? null : 90,
+        height: 7,
+        child: LinearProgressIndicator(
+          value: value.clamp(0, 1),
+          color: colour,
+          backgroundColor: Palette.border,
+        ),
+      ),
+    );
+    if (icon == null) return bar;
+    return Row(mainAxisSize: MainAxisSize.min, children: [Icon(icon, size: 14, color: colour), const SizedBox(width: 6), bar]);
+  }
+}

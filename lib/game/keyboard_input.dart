@@ -3,8 +3,34 @@ import 'package:flutter/services.dart';
 import '../core/intent.dart';
 import '../core/vec2.dart';
 
-/// Keyboard scheme (macOS): WASD or arrows move, north is up on screen.
-PlayerIntent intentFromKeys(Set<LogicalKeyboardKey> keys) {
+/// Keyboard state (macOS): WASD or arrows, north is up on screen.
+class KeyboardState {
+  const KeyboardState(this.dir, {this.shift = false, this.jump = false, this.vehicle = false, this.interact = false, this.deck = false});
+
+  static const KeyboardState none = KeyboardState(Vec2.zero);
+
+  /// Raw direction, x right and y down, each −1..1.
+  final Vec2 dir;
+  final bool shift, jump, vehicle, interact, deck;
+
+  /// On foot: walk where the keys point. In a vehicle: W/S throttle, A/D steer (A left).
+  /// With Shift the keys look around instead and the player stands.
+  PlayerIntent intent({required bool driving}) {
+    final move = shift ? Vec2.zero : dir.clampedToUnit();
+    final hasKeys = dir.x != 0 || dir.y != 0;
+    return PlayerIntent(
+      move: driving ? Vec2.zero : move,
+      throttle: driving && hasKeys && !shift ? -dir.y : null,
+      steer: driving && hasKeys && !shift ? dir.x : null,
+      jump: jump,
+      vehicle: vehicle,
+      interact: interact,
+      deck: deck,
+    );
+  }
+}
+
+KeyboardState keyboardFrom(Set<LogicalKeyboardKey> keys) {
   var x = 0.0;
   var y = 0.0;
   bool down(LogicalKeyboardKey a, LogicalKeyboardKey b) => keys.contains(a) || keys.contains(b);
@@ -12,10 +38,12 @@ PlayerIntent intentFromKeys(Set<LogicalKeyboardKey> keys) {
   if (down(LogicalKeyboardKey.keyD, LogicalKeyboardKey.arrowRight)) x += 1;
   if (down(LogicalKeyboardKey.keyW, LogicalKeyboardKey.arrowUp)) y -= 1;
   if (down(LogicalKeyboardKey.keyS, LogicalKeyboardKey.arrowDown)) y += 1;
-  return PlayerIntent(
-    move: Vec2(x, y).clampedToUnit(),
+  return KeyboardState(
+    Vec2(x, y),
+    shift: down(LogicalKeyboardKey.shiftLeft, LogicalKeyboardKey.shiftRight),
     jump: keys.contains(LogicalKeyboardKey.space),
     vehicle: keys.contains(LogicalKeyboardKey.keyE),
     interact: keys.contains(LogicalKeyboardKey.keyF),
+    deck: keys.contains(LogicalKeyboardKey.keyR),
   );
 }

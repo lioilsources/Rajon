@@ -42,3 +42,16 @@ def test_default_sidewalks_fit_three_people() -> None:
     # Most streets without OSM widths get 3 m: three people of 0.9 m side by side.
     widths = [build.sidewalk_width({"name": f"Ulice {i}"}, i) for i in range(400)]
     assert sum(1 for w in widths if w >= 2.7) / len(widths) > 0.6
+
+
+def test_sample_has_surface_and_parking(tmp_path: Path) -> None:
+    import extras
+
+    import yaml
+
+    osm, bbox = build.load_snapshot(FIXTURE)
+    mb = build.MapBuild(osm, bbox, yaml.safe_load(OVERRIDES.read_text(encoding="utf-8")), build.Report())
+    mb.run()
+    assert (mb.surface & extras.S_ROAD).any()
+    assert (mb.surface & extras.S_FOOT).any()
+    assert len(mb.parking) > 20

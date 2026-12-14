@@ -39,5 +39,61 @@
         "type": "int"
       }
     }
-  }
+  },
+  "settingsButton": "Settings",
+  "settingsTitle": "Settings",
+  "schemeLabel": "Controls",
+  "schemeA": "A: stick and buttons",
+  "schemeB": "B: two sticks",
+  "schemeHint": "Look around: drag across the map. On a keyboard, Shift and a direction.",
+  "btnVehicle": "Car",
+  "btnJump": "Jump",
+  "btnDeck": "Deck",
+  "weaponFists": "Fists",
+  "ammoNone": "–",
+  "money": "CZK {amount}",
+  "@money": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "vehicleStatus": "HP {hp} · fuel {fuel} %",
+  "@vehicleStatus": {
+    "placeholders": {
+      "hp": {
+        "type": "int"
+      },
+      "fuel": {
+        "type": "int"
+      }
+    }
+  },
+  "vehCompact": "Key",
+  "vehSedan": "Distance",
+  "vehTaxi": "Relay",
+  "vehVan": "Crate",
+  "vehBus": "Galleon",
+  "vehTruck": "Flatbed",
+  "vehLorry": "Hauler",
+  "vehTankSmall": "Ant",
+  "vehTankLarge": "Steel",
+  "vehBoat": "Barge",
+  "vehFerry": "Ferry",
+  "msgBoarded": "You got in: {name}",
+  "@msgBoarded": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "msgLeft": "You got out",
+  "msgNoVehicle": "No vehicle nearby",
+  "msgDockFirst": "Pull up to the shore",
+  "msgSplash": "Not into the water",
+  "msgEmptyTank": "Empty tank",
+  "msgOnDeck": "You are on deck",
+  "msgAtHelm": "You are at the helm"
 }

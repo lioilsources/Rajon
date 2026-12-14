@@ -60,4 +60,106 @@ class AppLocalizationsCs extends AppLocalizations {
   String debugMap(int tiles, int buildings) {
     return '$tiles dlaždic · $buildings budov';
   }
+
+  @override
+  String get settingsButton => 'Nastavení';
+
+  @override
+  String get settingsTitle => 'Nastavení';
+
+  @override
+  String get schemeLabel => 'Ovládání';
+
+  @override
+  String get schemeA => 'A: páčka a tlačítka';
+
+  @override
+  String get schemeB => 'B: dvě páčky';
+
+  @override
+  String get schemeHint => 'Rozhlédnutí: táhni prstem po mapě. Na klávesnici Shift a směr.';
+
+  @override
+  String get btnVehicle => 'Vůz';
+
+  @override
+  String get btnJump => 'Skok';
+
+  @override
+  String get btnDeck => 'Paluba';
+
+  @override
+  String get weaponFists => 'Pěsti';
+
+  @override
+  String get ammoNone => '–';
+
+  @override
+  String money(String amount) {
+    return '$amount Kč';
+  }
+
+  @override
+  String vehicleStatus(int hp, int fuel) {
+    return 'HP $hp · palivo $fuel %';
+  }
+
+  @override
+  String get vehCompact => 'Klíč';
+
+  @override
+  String get vehSedan => 'Dálka';
+
+  @override
+  String get vehTaxi => 'Štafeta';
+
+  @override
+  String get vehVan => 'Bedna';
+
+  @override
+  String get vehBus => 'Koráb';
+
+  @override
+  String get vehTruck => 'Valník';
+
+  @override
+  String get vehLorry => 'Tahoun';
+
+  @override
+  String get vehTankSmall => 'Mravenec';
+
+  @override
+  String get vehTankLarge => 'Ocel';
+
+  @override
+  String get vehBoat => 'Prám';
+
+  @override
+  String get vehFerry => 'Přívoz';
+
+  @override
+  String msgBoarded(String name) {
+    return 'Nastoupil jsi: $name';
+  }
+
+  @override
+  String get msgLeft => 'Vystoupil jsi';
+
+  @override
+  String get msgNoVehicle => 'Žádný vůz poblíž';
+
+  @override
+  String get msgDockFirst => 'Přistaň u břehu';
+
+  @override
+  String get msgSplash => 'Do vody ne';
+
+  @override
+  String get msgEmptyTank => 'Prázdná nádrž';
+
+  @override
+  String get msgOnDeck => 'Jsi na palubě';
+
+  @override
+  String get msgAtHelm => 'Jsi u kormidla';
 }

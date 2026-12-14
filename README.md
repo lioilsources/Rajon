@@ -13,7 +13,7 @@ Testy: `flutter analyze && flutter test`.
 
 ## Stav
 
-M1, mapa a procházka: celý výřez Hanspaulky z OpenStreetMap, chůze s kolizemi, pohled shora se stěnami domů, minimapa a velká mapa, páčka a klávesnice (WASD). Plán dalších milníků je v `Prompts/01-PLAN-flutter-hanspaulka.md`.
+M2, vozidla a lodě: zaparkovaná auta všech typů, nástup a jízda, lodě u mol, přívoz Podbaba – Podhoří, skok přes ploty, HUD, schémata ovládání A a B v nastavení, rozhlédnutí tahem prstu nebo Shiftem. Před tím M1: mapa Hanspaulky z OpenStreetMap, chůze s kolizemi, pohled shora se stěnami domů, minimapa a velká mapa. Plán dalších milníků je v `Prompts/01-PLAN-flutter-hanspaulka.md`.
 
 ## Mapa
 

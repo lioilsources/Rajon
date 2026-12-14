@@ -30,8 +30,16 @@ Místní metry kolem středu výřezu: x na východ, y na jih (na obrazovce dol�
 | velikost dlaždice (m), dlaždic x, dlaždic y, jednotek na metr, metrů na pixel přehledky | u16, u16, u16, u16, f32 |
 | místa: počet; jméno (u8 délka + UTF-8), x, y | u16; … f32, f32 |
 | překážky: počet; druh, rezerva, počet bodů, body | u32; u8, u8, u16, i16 × 2n |
+| povrch: šířka, výška (buněk), x0, y0, velikost buňky (m); příznaky po řádcích | u16, u16, f32, f32, f32; u8 × w·h |
+| stání lodí: počet; druh (0 loď, 1 přívoz), rezerva, x, y, kurz (rad) | u16; u8, u8, f32, f32, f32 |
+| přívozy: počet; index stání A, index stání B | u16; u16, u16 |
+| parkovací místa: počet; x, y, kurz (1/256 otáčky) | u32; i16, i16, u8 |
 
 Druhy překážek: 1 budova, 2 plot, 3 zeď, 4 živý plot, 5 skalní hrana, 6 trať, 7 břeh, 8 hranice mapy. Branky, přechody silnic přes ploty a koleje, mosty a mola už jsou z překážek vyříznuté. Kolize se staví z celé mapy najednou, aby nezávisely na načtených dlaždicích.
+
+Verze `world.bin` je 2 (dlaždice mají dál verzi 1). Povrch po 1 m má příznaky 1 silnice, 2 chůze (chodník, cesta, schody, náměstí, molo, přechod), 4 splavná voda (voda bez mol). Stání lodí hledá `tool/map/extras.py` u konců mol, marín a přístavišť přívozu: místo ve vodě, kam se vejde trup 8 × 3 m souběžně s břehem a jeho bok je do 2 m od břehu. Přívoz je cesta `route=ferry` se stáním na obou koncích. Parkovací místa leží podél obytných ulic širokých aspoň 5,5 m po 7 m, ne blíž než 14 m ke křižovatce, přechodu nebo semaforu; která z nich obsadí auto, rozhoduje semínko světa ve hře.
+
+Molo zakreslené jen čarou (`man_made=pier` bez uzavření) dostane plochu podle `width`, jinak 2,5 m.
 
 ## `tiles/t_<ix>_<iy>.bin`
 

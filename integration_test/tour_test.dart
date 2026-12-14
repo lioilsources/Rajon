@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:rajon/core/balance.dart';
 import 'package:rajon/core/vec2.dart';
 import 'package:rajon/main.dart' as app;
 import 'package:rajon/ui/game_screen.dart';
@@ -38,6 +39,38 @@ void main() {
     await still(); // scene 1: the start
     await run(const Vec2(0, -1), 4); // walk north
     await still(); // scene 2
+    // Into the nearest parked car, then drive.
+    final sim = game.sim;
+    final player = sim.players.first;
+    final car = (sim.vehicles.where((v) => !v.spec.boat).toList()
+          ..sort((a, b) => (a.pos - player.pos).length.compareTo((b.pos - player.pos).length)))
+        .first;
+    player.pos = car.local(0, car.spec.width / 2 + 0.8);
+    Future<void> press(void Function(bool) set) async {
+      set(true);
+      await tester.pump(const Duration(milliseconds: 50));
+      set(false);
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+
+    await press((v) => game.touch.vehicle = v);
+    await still(); // scene 3: in the car
+    await run(car.forward, 4); // drive ahead
+    await still(); // scene 4: driving, wider view
+    await press((v) => game.touch.vehicle = v);
+    // On the ferry deck.
+    final ferry = sim.vehicles.firstWhere((v) => v.kind == VehicleKind.ferry);
+    player
+      ..vehicleId = ferry.id
+      ..atHelm = false
+      ..deckAlong = 0
+      ..deckAcross = 0;
+    await still(); // scene 5: the ferry
+    final boat = sim.vehicles.firstWhere((v) => v.kind == VehicleKind.boat);
+    player
+      ..vehicleId = boat.id
+      ..atHelm = true;
+    await still(); // scene 6: a boat at its berth
     // Frame timings from the engine (works without the VM service, which the
     // macOS sandbox blocks).
     final timings = <FrameTiming>[];

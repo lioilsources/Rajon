@@ -15,6 +15,7 @@ class DebugStats extends ChangeNotifier {
   /// Map tiles loaded and buildings drawn last frame.
   int tiles = 0;
   int buildings = 0;
+  int vehicles = 0;
 
   double _acc = 0;
   int _frames = 0;
