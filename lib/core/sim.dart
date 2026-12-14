@@ -4,8 +4,10 @@ import 'dart:typed_data';
 import 'balance.dart';
 import 'intent.dart';
 import 'map/collision_map.dart';
+import 'map/world_data.dart';
 import 'rng.dart';
 import 'vec2.dart';
+import 'vehicle.dart';
 
 /// One player's state. Players are a list (length one for now) so multiplayer
 /// can be added without a global "the player".
@@ -16,49 +18,459 @@ class PlayerState {
 
   /// Radians, 0 = north, clockwise positive.
   double heading;
+
+  double hp = Balance.playerMaxHp;
+  double armor = 0;
+  double money = Balance.startMoney;
+
+  /// The vehicle the player is in, if any.
+  int? vehicleId;
+
+  /// In a boat: at the helm (driving) or walking on deck. Land vehicles are always at the helm.
+  bool atHelm = false;
+
+  /// Position on a deck in the boat's frame: along (forward) and across (right).
+  double deckAlong = 0, deckAcross = 0;
+
+  /// Jump in progress: time left, velocity, take-off point; then a pause.
+  double jumpLeft = 0;
+  Vec2 jumpVel = Vec2.zero;
+  Vec2 jumpFrom = Vec2.zero;
+  double jumpCooldown = 0;
+
+  bool get jumping => jumpLeft > 0;
+
+  // Previous button states, to act on presses only.
+  bool _prevVehicle = false, _prevJump = false, _prevDeck = false;
+}
+
+/// Things the player should hear about; the game turns them into messages.
+enum SimEventKind { boarded, leftVehicle, noVehicle, dockFirst, splash, emptyTank, onDeck, atHelm }
+
+class SimEvent {
+  const SimEvent(this.kind, {this.vehicle});
+
+  final SimEventKind kind;
+  final VehicleKind? vehicle;
+}
+
+/// A ferry shuttling between two berths on its own.
+class FerryState {
+  FerryState(this.vehicleId, this.a, this.b);
+
+  final int vehicleId;
+  final Berth a, b;
+  bool towardsB = true;
+  double wait = Balance.ferryWait;
 }
 
 /// The whole game simulation. Pure Dart, deterministic, fixed step.
 ///
 /// Rendering only reads it. Same seed + same intents = same [fingerprint].
 class Sim {
-  Sim({int seed = Balance.defaultWorldSeed, CollisionMap? collision, Vec2 spawn = Vec2.zero})
+  Sim({int seed = Balance.defaultWorldSeed, CollisionMap? collision, Vec2 spawn = Vec2.zero, this.world})
     : worldSeed = seed,
       rng = Rng(seed),
       collision = collision ?? CollisionMap.empty(),
-      players = [PlayerState(pos: spawn)];
+      players = [PlayerState(pos: spawn)] {
+    physics = VehiclePhysics(this.collision, world?.surface ?? SurfaceGrid.empty);
+    if (world != null) _populate(world!, spawn);
+  }
 
   final int worldSeed;
 
   /// Static map geometry; empty in tests that need no map.
   final CollisionMap collision;
+  final WorldData? world;
   final Rng rng;
   final List<PlayerState> players;
+  final List<VehicleState> vehicles = [];
+  final List<FerryState> ferries = [];
+  late final VehiclePhysics physics;
+
+  /// Events from the last steps; the caller drains them.
+  final List<SimEvent> events = [];
 
   /// Steps run so far.
   int tick = 0;
 
   double get time => tick * Balance.tickDt;
 
+  static const double _dt = Balance.tickDt;
+  static final int _jumpIgnore = (1 << BarrierKind.fence) | (1 << BarrierKind.hedge) | (1 << BarrierKind.water);
+
+  VehicleState? vehicleById(int? id) {
+    if (id == null) return null;
+    for (final v in vehicles) {
+      if (v.id == id) return v;
+    }
+    return null;
+  }
+
+  /// Adds a vehicle and returns it (tests and the world seed use this).
+  VehicleState addVehicle(VehicleKind kind, Vec2 pos, double heading, {double fuel = 80}) {
+    final v = VehicleState(id: vehicles.length + 1, kind: kind, pos: pos, heading: heading, fuel: fuel);
+    vehicles.add(v);
+    return v;
+  }
+
   /// Advances exactly one fixed step. [intents] has one entry per player.
   void step(List<PlayerIntent> intents) {
     assert(intents.length == players.length);
+    for (final f in ferries) {
+      _runFerry(f);
+    }
     for (var i = 0; i < players.length; i++) {
-      _movePlayer(players[i], intents[i]);
+      _stepPlayer(players[i], intents[i]);
     }
     tick++;
   }
 
-  void _movePlayer(PlayerState p, PlayerIntent intent) {
-    final move = intent.move.clampedToUnit();
-    if (move.length == 0) return;
-    final target = p.pos + move * (Balance.walkSpeed * Balance.tickDt);
-    p.pos = collision.move(p.pos, target, Balance.personRadius);
-    p.heading = _headingOf(move);
+  // ---------------------------------------------------------------- players
+
+  void _stepPlayer(PlayerState p, PlayerIntent intent) {
+    final vehiclePress = intent.vehicle && !p._prevVehicle;
+    final jumpPress = intent.jump && !p._prevJump;
+    final deckPress = intent.deck && !p._prevDeck;
+    p._prevVehicle = intent.vehicle;
+    p._prevJump = intent.jump;
+    p._prevDeck = intent.deck;
+    if (p.jumpCooldown > 0) p.jumpCooldown = math.max(0, p.jumpCooldown - _dt);
+
+    final v = vehicleById(p.vehicleId);
+    if (v == null) {
+      if (p.jumping) {
+        _continueJump(p);
+      } else if (jumpPress && p.jumpCooldown == 0) {
+        _startJump(p, intent.move);
+      } else {
+        _walk(p, intent.move);
+        final aim = intent.aimDir;
+        if (aim != null && aim.length > 0.2) p.heading = headingOf(aim);
+      }
+      if (vehiclePress && !p.jumping) _board(p);
+      return;
+    }
+
+    final boat = v.spec.boat;
+    if (boat && !p.atHelm) {
+      // Walking on deck; a boat coasts, a ferry runs on its own.
+      if (v.kind != VehicleKind.ferry) _coast(v);
+      _walkOnDeck(p, v, intent.move);
+      if (jumpPress && p.jumpCooldown == 0) {
+        p.vehicleId = null;
+        _startJump(p, intent.move);
+        return;
+      }
+      if (deckPress && v.kind != VehicleKind.ferry) {
+        p.atHelm = true;
+        events.add(const SimEvent(SimEventKind.atHelm));
+      }
+      if (vehiclePress) _stepOff(p, v);
+      return;
+    }
+
+    // At the controls.
+    var throttle = intent.throttle ?? 0, steer = intent.steer ?? 0;
+    if (intent.throttle == null && intent.steer == null) (throttle, steer) = stickDrive(v, intent.move);
+    if (v.fuel <= 0 && throttle > 0 && tick % (Balance.ticksPerSecond * 3) == 0) {
+      events.add(const SimEvent(SimEventKind.emptyTank));
+    }
+    physics.drive(v, throttle, steer, _near(v), _dt);
+    p.pos = v.pos;
+    p.heading = v.heading;
+    if (boat && deckPress) {
+      p.atHelm = false;
+      p.deckAlong = -v.spec.length * 0.2;
+      p.deckAcross = 0;
+      events.add(const SimEvent(SimEventKind.onDeck));
+      return;
+    }
+    if (vehiclePress) {
+      boat ? _stepOff(p, v) : _leaveLand(p, v);
+    }
   }
 
+  void _walk(PlayerState p, Vec2 move) {
+    final m = move.clampedToUnit();
+    if (m.length == 0) return;
+    final target = p.pos + m * (Balance.walkSpeed * _dt);
+    p.pos = _pushOutOfVehicles(collision.move(p.pos, target, Balance.personRadius), p.pos);
+    p.heading = headingOf(m);
+  }
+
+  Vec2 _pushOutOfVehicles(Vec2 pos, Vec2 from) {
+    var q = pos;
+    for (final v in vehicles) {
+      final dx = v.pos.x - q.x, dy = v.pos.y - q.y;
+      final lim = v.spec.length / 2 + 1;
+      if (dx.abs() > lim || dy.abs() > lim) continue;
+      if (v.spec.boat) continue;
+      for (final o in v.circleOffsets) {
+        final c = v.pos + v.forward * o;
+        final d = q - c;
+        final min = v.circleRadius + Balance.personRadius;
+        final len = d.length;
+        if (len < min && len > 0) q = c + d * (min / len);
+      }
+    }
+    // Never be pushed into a wall by a car.
+    return collision.isFree(q, Balance.personRadius * 0.98) ? q : from;
+  }
+
+  void _startJump(PlayerState p, Vec2 move) {
+    final m = move.clampedToUnit();
+    final dir = m.length > 0.1 ? m * (1 / m.length) : Vec2(math.sin(p.heading), -math.cos(p.heading));
+    p.jumpFrom = p.pos;
+    p.jumpVel = dir * (Balance.jumpDistance / Balance.jumpTime);
+    p.jumpLeft = Balance.jumpTime;
+    p.heading = headingOf(dir);
+  }
+
+  void _continueJump(PlayerState p) {
+    final step = math.min(_dt, p.jumpLeft);
+    p.pos = collision.move(p.pos, p.pos + p.jumpVel * step, Balance.personRadius, ignore: _jumpIgnore);
+    p.jumpLeft -= step;
+    if (p.jumpLeft > 1e-9) return;
+    p.jumpLeft = 0;
+    p.jumpCooldown = Balance.jumpCooldown;
+    // Landed on a boat?
+    for (final v in vehicles) {
+      if (v.spec.boat && v.hullContains(p.pos, -0.2)) {
+        _putOnDeck(p, v, p.pos);
+        events.add(SimEvent(SimEventKind.onDeck, vehicle: v.kind));
+        return;
+      }
+    }
+    final surface = world?.surface;
+    final wet =
+        surface != null &&
+        surface.cells.isNotEmpty &&
+        surface.at(p.pos.x, p.pos.y) & (Surface.water | Surface.foot | Surface.road) == Surface.water;
+    if (wet) {
+      p.pos = p.jumpFrom;
+      events.add(const SimEvent(SimEventKind.splash));
+      return;
+    }
+    if (!collision.isFree(p.pos, Balance.personRadius)) {
+      final settled = collision.move(p.jumpFrom, p.pos, Balance.personRadius);
+      p.pos = collision.isFree(settled, Balance.personRadius * 0.98) ? settled : p.jumpFrom;
+    }
+  }
+
+  void _board(PlayerState p) {
+    VehicleState? best;
+    var bestD = Balance.boardReach;
+    for (final v in vehicles) {
+      final d = v.hullDistance(p.pos);
+      if (d <= bestD) {
+        best = v;
+        bestD = d;
+      }
+    }
+    if (best == null) {
+      events.add(const SimEvent(SimEventKind.noVehicle));
+      return;
+    }
+    if (best.kind == VehicleKind.ferry) {
+      _putOnDeck(p, best, best.pos);
+    } else {
+      p.vehicleId = best.id;
+      p.atHelm = true;
+      p.pos = best.pos;
+    }
+    events.add(SimEvent(SimEventKind.boarded, vehicle: best.kind));
+  }
+
+  void _putOnDeck(PlayerState p, VehicleState v, Vec2 at) {
+    final d = at - v.pos;
+    p.vehicleId = v.id;
+    p.atHelm = false;
+    p.deckAlong = d.x * v.forward.x + d.y * v.forward.y;
+    p.deckAcross = d.x * v.right.x + d.y * v.right.y;
+    _clampDeck(p, v);
+    p.pos = v.local(p.deckAlong, p.deckAcross);
+  }
+
+  void _clampDeck(PlayerState p, VehicleState v) {
+    final la = v.spec.length / 2 - 0.6, lc = v.spec.width / 2 - 0.5;
+    p.deckAlong = p.deckAlong.clamp(-la, la);
+    p.deckAcross = p.deckAcross.clamp(-lc, lc);
+  }
+
+  void _walkOnDeck(PlayerState p, VehicleState v, Vec2 move) {
+    final m = move.clampedToUnit();
+    if (m.length > 0) {
+      final f = v.forward, r = v.right;
+      p.deckAlong += (m.x * f.x + m.y * f.y) * Balance.deckWalkSpeed * _dt;
+      p.deckAcross += (m.x * r.x + m.y * r.y) * Balance.deckWalkSpeed * _dt;
+      _clampDeck(p, v);
+      p.heading = headingOf(m);
+    }
+    p.pos = v.local(p.deckAlong, p.deckAcross);
+  }
+
+  void _coast(VehicleState v) {
+    v.speed *= math.exp(-Balance.boatCoastDecay * _dt);
+    physics.advance(v, _near(v), _dt);
+  }
+
+  void _leaveLand(PlayerState p, VehicleState v) {
+    final w = v.spec.width / 2 + Balance.personRadius + 0.4;
+    Vec2? spot;
+    for (final side in [1.0, -1.0]) {
+      final q = nearestFree(collision, v.pos + v.right * (w * side), Balance.personRadius, maxDist: 2);
+      if (collision.isFree(q, Balance.personRadius) && v.hullDistance(q) > Balance.personRadius) {
+        spot = q;
+        break;
+      }
+    }
+    p.vehicleId = null;
+    p.atHelm = false;
+    p.pos = spot ?? nearestFree(collision, v.pos + v.right * w, Balance.personRadius, maxDist: 8);
+    v.speed = 0;
+    events.add(SimEvent(SimEventKind.leftVehicle, vehicle: v.kind));
+  }
+
+  /// Off a boat onto land within reach of the hull, if there is any.
+  void _stepOff(PlayerState p, VehicleState v) {
+    final surface = world?.surface;
+    Vec2? best;
+    var bestD = double.infinity;
+    for (var a = 0; a < 32; a++) {
+      final ang = a / 32 * 2 * math.pi;
+      final dir = Vec2(math.sin(ang), -math.cos(ang));
+      final edge = _hullEdge(v, dir);
+      for (var d = 0.5; d <= Balance.stepOffReach; d += 0.5) {
+        final q = edge + dir * d;
+        if (surface != null &&
+            surface.cells.isNotEmpty &&
+            surface.at(q.x, q.y) & (Surface.foot | Surface.road) == 0 &&
+            surface.has(q.x, q.y, Surface.water)) {
+          continue;
+        }
+        if (!collision.isFree(q, Balance.personRadius)) continue;
+        final dd = (q - p.pos).length;
+        if (dd < bestD) {
+          best = q;
+          bestD = dd;
+        }
+        break;
+      }
+    }
+    if (best == null) {
+      events.add(const SimEvent(SimEventKind.dockFirst));
+      return;
+    }
+    p.vehicleId = null;
+    p.atHelm = false;
+    p.pos = best;
+    events.add(SimEvent(SimEventKind.leftVehicle, vehicle: v.kind));
+  }
+
+  Vec2 _hullEdge(VehicleState v, Vec2 dir) {
+    var t = 0.0;
+    while (t < v.spec.length && v.hullContains(v.pos + dir * t)) {
+      t += 0.25;
+    }
+    return v.pos + dir * t;
+  }
+
+  Iterable<VehicleState> _near(VehicleState v) sync* {
+    final lim = v.spec.length + 12;
+    for (final o in vehicles) {
+      if (identical(o, v)) continue;
+      if ((o.pos.x - v.pos.x).abs() < lim && (o.pos.y - v.pos.y).abs() < lim) yield o;
+    }
+  }
+
+  // ---------------------------------------------------------------- ferries
+
+  void _runFerry(FerryState f) {
+    final v = vehicleById(f.vehicleId)!;
+    if (f.wait > 0) {
+      f.wait -= _dt;
+      v.speed = 0;
+    } else {
+      final target = f.towardsB ? f.b : f.a;
+      final d = target.pos - v.pos;
+      final len = d.length;
+      if (len < 0.05) {
+        v.pos = target.pos;
+        v.speed = 0;
+        f.towardsB = !f.towardsB;
+        f.wait = Balance.ferryWait;
+      } else {
+        final step = math.min(Balance.ferrySpeed * _dt, len);
+        v.speed = Balance.ferrySpeed;
+        v.pos = v.pos + d * (step / len);
+      }
+    }
+    // Passengers ride along.
+    for (final p in players) {
+      if (p.vehicleId == v.id) p.pos = v.local(p.deckAlong, p.deckAcross);
+    }
+  }
+
+  // ---------------------------------------------------------------- world
+
+  void _populate(WorldData w, Vec2 spawn) {
+    for (final b in w.berths) {
+      if (!b.isFerry) addVehicle(VehicleKind.boat, b.pos, b.heading);
+    }
+    for (final (a, b) in w.ferries) {
+      final ferry = addVehicle(VehicleKind.ferry, w.berths[a].pos, w.berths[a].heading, fuel: 100);
+      ferries.add(FerryState(ferry.id, w.berths[a], w.berths[b]));
+    }
+    // A showcase of every kind on the nearest free kerbside slots.
+    final bySpawn = [for (var i = 0; i < w.parking.length; i++) i]
+      ..sort((a, b) {
+        final c = (w.parking[a].pos - spawn).length.compareTo((w.parking[b].pos - spawn).length);
+        return c != 0 ? c : a.compareTo(b);
+      });
+    final used = <int>{};
+    var k = 0;
+    for (final i in bySpawn) {
+      if (k >= Balance.showcase.length) break;
+      if (_park(Balance.showcase[k], w.parking[i])) {
+        used.add(i);
+        k++;
+      }
+    }
+    final park = Rng(worldSeed ^ 0x5bd1e995);
+    final total = Balance.parkedMix.values.fold(0, (a, b) => a + b);
+    for (var i = 0; i < w.parking.length; i++) {
+      if (used.contains(i) || park.nextDouble() >= Balance.parkedFill) continue;
+      var pick = park.nextInt(total);
+      var kind = Balance.parkedMix.keys.first;
+      for (final e in Balance.parkedMix.entries) {
+        if (pick < e.value) {
+          kind = e.key;
+          break;
+        }
+        pick -= e.value;
+      }
+      _park(kind, w.parking[i], fuel: 30 + park.nextDouble() * 60);
+    }
+  }
+
+  bool _park(VehicleKind kind, ParkingSlot slot, {double fuel = 80}) {
+    final spec = Balance.vehicles[kind]!;
+    final probe = VehicleState(id: -1, kind: kind, pos: slot.pos, heading: slot.heading);
+    for (final o in probe.circleOffsets) {
+      if (!collision.isFree(probe.pos + probe.forward * o, spec.width / 2)) return false;
+    }
+    for (final v in vehicles) {
+      if ((v.pos - slot.pos).length < (spec.length + v.spec.length) / 2 + 0.5) return false;
+    }
+    addVehicle(kind, slot.pos, slot.heading, fuel: fuel);
+    return true;
+  }
+
+  // ---------------------------------------------------------------- state
+
   /// atan2 with north = 0 and clockwise positive.
-  static double _headingOf(Vec2 d) => math.atan2(d.x, -d.y);
+  static double headingOf(Vec2 d) => math.atan2(d.x, -d.y);
 
   /// Stable hash of the full simulation state, for determinism tests and save checks.
   int fingerprint() {
@@ -70,38 +482,87 @@ class Sim {
       h.addDouble(p.pos.x);
       h.addDouble(p.pos.y);
       h.addDouble(p.heading);
+      h.addInt(p.vehicleId ?? -1);
+      h.addDouble(p.jumpLeft);
+    }
+    for (final v in vehicles) {
+      h.addInt(v.id);
+      h.addDouble(v.pos.x);
+      h.addDouble(v.pos.y);
+      h.addDouble(v.heading);
+      h.addDouble(v.speed);
+      h.addDouble(v.fuel);
     }
     return h.value;
   }
 
   /// Versioned, JSON-ready snapshot of the state.
   Map<String, Object> toJson() => {
-    'v': 1,
+    'v': 2,
     'seed': worldSeed,
     'tick': tick,
     'rng': rng.state,
     'players': [
-      for (final p in players) {'x': p.pos.x, 'y': p.pos.y, 'h': p.heading},
+      for (final p in players)
+        {
+          'x': p.pos.x,
+          'y': p.pos.y,
+          'h': p.heading,
+          'hp': p.hp,
+          'money': p.money,
+          'veh': ?p.vehicleId,
+          'helm': p.atHelm,
+          'da': p.deckAlong,
+          'dc': p.deckAcross,
+        },
+    ],
+    'vehicles': [
+      for (final v in vehicles)
+        {'id': v.id, 'k': v.kind.name, 'x': v.pos.x, 'y': v.pos.y, 'h': v.heading, 's': v.speed, 'hp': v.hp, 'f': v.fuel},
     ],
   };
 
-  /// Restores a snapshot made by [toJson].
-  static Sim fromJson(Map<String, Object?> json, {CollisionMap? collision}) {
-    if (json['v'] != 1) {
+  /// Restores a snapshot made by [toJson]. Ferry routes come from [world].
+  static Sim fromJson(Map<String, Object?> json, {CollisionMap? collision, WorldData? world}) {
+    if (json['v'] != 2) {
       throw FormatException('unsupported save version ${json['v']}');
     }
     final sim = Sim(seed: json['seed']! as int, collision: collision)
       ..tick = json['tick']! as int
       ..rng.state = json['rng']! as int;
+    double d(Object? o) => (o! as num).toDouble();
+    for (final v in (json['vehicles']! as List).cast<Map<String, Object?>>()) {
+      sim.vehicles.add(
+        VehicleState(
+            id: v['id']! as int,
+            kind: VehicleKind.values.byName(v['k']! as String),
+            pos: Vec2(d(v['x']), d(v['y'])),
+            heading: d(v['h']),
+            hp: d(v['hp']),
+            fuel: d(v['f']),
+          )
+          ..speed = d(v['s']),
+      );
+    }
+    if (world != null) {
+      final ferryIds = [for (final v in sim.vehicles) if (v.kind == VehicleKind.ferry) v.id];
+      for (var i = 0; i < world.ferries.length && i < ferryIds.length; i++) {
+        final (a, b) = world.ferries[i];
+        sim.ferries.add(FerryState(ferryIds[i], world.berths[a], world.berths[b]));
+      }
+    }
     final saved = (json['players']! as List).cast<Map<String, Object?>>();
     sim.players
       ..clear()
       ..addAll([
         for (final p in saved)
-          PlayerState(
-            pos: Vec2((p['x']! as num).toDouble(), (p['y']! as num).toDouble()),
-            heading: (p['h']! as num).toDouble(),
-          ),
+          PlayerState(pos: Vec2(d(p['x']), d(p['y'])), heading: d(p['h']))
+            ..hp = d(p['hp'])
+            ..money = d(p['money'])
+            ..vehicleId = p['veh'] as int?
+            ..atHelm = p['helm']! as bool
+            ..deckAlong = d(p['da'])
+            ..deckAcross = d(p['dc']),
       ]);
     return sim;
   }

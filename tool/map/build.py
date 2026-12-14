@@ -33,9 +33,11 @@ from shapely.geometry import LineString, MultiLineString, MultiPolygon, Point, P
 from shapely.geometry.polygon import orient
 from shapely.ops import polygonize, unary_union
 
+import extras
 from common import ROOT
 
-FORMAT_VERSION = 1
+FORMAT_VERSION = 1  # tiles
+WORLD_VERSION = 2  # world.bin
 UNITS_PER_METRE = 10  # coordinates are stored as int16 decimetres
 TILE_SIZE = 256  # metres
 OVERVIEW_M_PER_PX = 2
@@ -330,6 +332,15 @@ class MapBuild:
                     continue
                 width = num(tags.get("width"), {"stream": 1.5, "ditch": 1.0, "drain": 1.0}.get(ww, 6))
                 self.add_ground(WATER, ln.buffer(width / 2, cap_style="flat"))
+        # Piers mapped as lines get a deck, so they cut the shore and can be walked on.
+        for wid, (nds, tags) in self.osm.ways.items():
+            if tags.get("man_made") == "pier" and nds[0] != nds[-1]:
+                ln = self.geo.line(wid)
+                if ln is None or not ln.intersects(self.world_box):
+                    continue
+                width = num(tags.get("width"), 2.5)
+                self.add_ground(PIER, ln.buffer(width / 2, cap_style="flat"))
+                self.report.counts["pier lines"] += 1
         self.water = unary_union(water_polys) if water_polys else Polygon()
 
     def build_roads(self) -> None:
@@ -684,6 +695,7 @@ class MapBuild:
         self.building_barriers()
         self.finish_barriers()
         self.build_props()
+        extras.build_extras(self)
 
 
 # ---------------------------------------------------------------- tag logic
@@ -946,7 +958,7 @@ class TileWriter:
         x0, y0, x1, y1 = mb.world
         out = io.BytesIO()
         out.write(b"RJWD")
-        out.write(struct.pack("<HH", FORMAT_VERSION, 0))
+        out.write(struct.pack("<HH", WORLD_VERSION, 0))
         out.write(struct.pack("<dd", mb.proj.lat0, mb.proj.lon0))
         out.write(struct.pack("<ffff", x0, y0, x1, y1))
         out.write(struct.pack("<HHHHf", TILE_SIZE, mb.tiles_x, mb.tiles_y, UNITS_PER_METRE, OVERVIEW_M_PER_PX))
@@ -962,6 +974,7 @@ class TileWriter:
                 part = c[start:start + 60001]
                 out.write(struct.pack("<BxH", kind, len(part)))
                 out.write(np.array([(clamp16(q(x)), clamp16(q(y))) for x, y in part], dtype="<i2").tobytes())
+        extras.write_world_extras(mb, out)
         return out.getvalue()
 
 
@@ -1067,6 +1080,11 @@ def write_report(mb: MapBuild, out_dir: Path, sizes: dict[str, int], path: Path)
     lines.append("## Místa")
     for name, (x, y) in sorted(mb.places.items()):
         lines.append(f"- {name}: {x:.1f}, {y:.1f}")
+    lines.append("")
+    lines.append("## Lodě a parkování")
+    for b in getattr(mb, "berths", []):
+        lines.append(f"- stání {b.kind_name} ({b.source}): {b.x:.1f}, {b.y:.1f}, od břehu {b.shore:.1f} m")
+    lines.append(f"- přívozy: {len(getattr(mb, 'ferries', []))}, parkovacích míst: {len(getattr(mb, 'parking', []))}")
     lines.append("")
     lines.append("## Poznámky")
     lines.extend(f"- {n}" for n in r.notes)

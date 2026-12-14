@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../game/palette.dart';
 import '../l10n/app_localizations.dart';
 import 'game_screen.dart';
+import 'settings_screen.dart';
 
 class TitleScreen extends StatelessWidget {
   const TitleScreen({super.key});
@@ -47,11 +48,20 @@ class TitleScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 8),
-              Center(
-                child: TextButton(
-                  onPressed: () => _about(context, l),
-                  child: Text(l.aboutButton, style: const TextStyle(color: Palette.muted)),
-                ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  TextButton(
+                    key: const Key('settings'),
+                    onPressed: () =>
+                        Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SettingsScreen())),
+                    child: Text(l.settingsButton, style: const TextStyle(color: Palette.muted)),
+                  ),
+                  TextButton(
+                    onPressed: () => _about(context, l),
+                    child: Text(l.aboutButton, style: const TextStyle(color: Palette.muted)),
+                  ),
+                ],
               ),
             ],
           ),

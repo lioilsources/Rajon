@@ -17,6 +17,8 @@ class PlayerIntent {
     this.mine = false,
     this.deck = false,
     this.dropCrew = false,
+    this.throttle,
+    this.steer,
   });
 
   static const PlayerIntent idle = PlayerIntent();
@@ -38,4 +40,9 @@ class PlayerIntent {
   final bool mine;
   final bool deck;
   final bool dropCrew;
+
+  /// Direct vehicle control (keyboard): throttle −1..1 and steer −1..1 with
+  /// +1 to the right. When null, a vehicle follows [move] as a direction.
+  final double? throttle;
+  final double? steer;
 }

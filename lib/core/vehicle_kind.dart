@@ -1,0 +1,30 @@
+/// Vehicle types (plan §8.2). Names for players come from l10n, keyed by kind.
+enum VehicleKind { compact, sedan, taxi, van, bus, truck, lorry, tankSmall, tankLarge, boat, ferry }
+
+/// Fixed properties of a vehicle type. Metres, seconds, radians.
+class VehicleSpec {
+  const VehicleSpec({
+    required this.length,
+    required this.width,
+    required this.height,
+    required this.accel,
+    required this.maxSpeed,
+    required this.turn,
+    required this.hp,
+    required this.fuelUse,
+    required this.seats,
+    this.tank = false,
+    this.boat = false,
+  });
+
+  final double length, width, height;
+
+  /// m/s², m/s, rad/s at full steering.
+  final double accel, maxSpeed, turn;
+  final double hp;
+
+  /// Fuel (0..100) burnt per second at full throttle.
+  final double fuelUse;
+  final int seats;
+  final bool tank, boat;
+}

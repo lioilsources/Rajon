@@ -3,13 +3,13 @@ import 'package:flutter/widgets.dart';
 import '../core/balance.dart';
 import '../core/vec2.dart';
 import '../game/palette.dart';
-import '../game/touch_input.dart';
 
-/// Floating stick (scheme A): appears under the thumb anywhere in its area.
+/// Floating stick: appears under the thumb anywhere in its area.
 class FloatingStick extends StatefulWidget {
-  const FloatingStick({super.key, required this.input});
+  const FloatingStick({super.key, required this.onMove});
 
-  final TouchInput input;
+  /// Stick vector, length 0..1, north is -y; zero when released.
+  final ValueChanged<Vec2> onMove;
 
   @override
   State<FloatingStick> createState() => _FloatingStickState();
@@ -26,15 +26,13 @@ class _FloatingStickState extends State<FloatingStick> {
     final len = d.distance;
     final clamped = len > r ? d / len * r : d;
     final v = len / r;
-    widget.input.move = v < Balance.stickDeadZone
-        ? Vec2.zero
-        : Vec2(clamped.dx / r, clamped.dy / r).clampedToUnit();
+    widget.onMove(v < Balance.stickDeadZone ? Vec2.zero : Vec2(clamped.dx / r, clamped.dy / r).clampedToUnit());
     setState(() => _knob = clamped);
   }
 
   void _release(int pointer) {
     if (pointer != _pointer) return;
-    widget.input.move = Vec2.zero;
+    widget.onMove(Vec2.zero);
     setState(() {
       _pointer = null;
       _origin = null;

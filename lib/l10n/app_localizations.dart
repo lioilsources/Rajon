@@ -184,6 +184,198 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{tiles} tiles · {buildings} buildings'**
   String debugMap(int tiles, int buildings);
+
+  /// No description provided for @settingsButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get settingsButton;
+
+  /// No description provided for @settingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get settingsTitle;
+
+  /// No description provided for @schemeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Controls'**
+  String get schemeLabel;
+
+  /// No description provided for @schemeA.
+  ///
+  /// In en, this message translates to:
+  /// **'A: stick and buttons'**
+  String get schemeA;
+
+  /// No description provided for @schemeB.
+  ///
+  /// In en, this message translates to:
+  /// **'B: two sticks'**
+  String get schemeB;
+
+  /// No description provided for @schemeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Look around: drag across the map. On a keyboard, Shift and a direction.'**
+  String get schemeHint;
+
+  /// No description provided for @btnVehicle.
+  ///
+  /// In en, this message translates to:
+  /// **'Car'**
+  String get btnVehicle;
+
+  /// No description provided for @btnJump.
+  ///
+  /// In en, this message translates to:
+  /// **'Jump'**
+  String get btnJump;
+
+  /// No description provided for @btnDeck.
+  ///
+  /// In en, this message translates to:
+  /// **'Deck'**
+  String get btnDeck;
+
+  /// No description provided for @weaponFists.
+  ///
+  /// In en, this message translates to:
+  /// **'Fists'**
+  String get weaponFists;
+
+  /// No description provided for @ammoNone.
+  ///
+  /// In en, this message translates to:
+  /// **'–'**
+  String get ammoNone;
+
+  /// No description provided for @money.
+  ///
+  /// In en, this message translates to:
+  /// **'CZK {amount}'**
+  String money(String amount);
+
+  /// No description provided for @vehicleStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'HP {hp} · fuel {fuel} %'**
+  String vehicleStatus(int hp, int fuel);
+
+  /// No description provided for @vehCompact.
+  ///
+  /// In en, this message translates to:
+  /// **'Key'**
+  String get vehCompact;
+
+  /// No description provided for @vehSedan.
+  ///
+  /// In en, this message translates to:
+  /// **'Distance'**
+  String get vehSedan;
+
+  /// No description provided for @vehTaxi.
+  ///
+  /// In en, this message translates to:
+  /// **'Relay'**
+  String get vehTaxi;
+
+  /// No description provided for @vehVan.
+  ///
+  /// In en, this message translates to:
+  /// **'Crate'**
+  String get vehVan;
+
+  /// No description provided for @vehBus.
+  ///
+  /// In en, this message translates to:
+  /// **'Galleon'**
+  String get vehBus;
+
+  /// No description provided for @vehTruck.
+  ///
+  /// In en, this message translates to:
+  /// **'Flatbed'**
+  String get vehTruck;
+
+  /// No description provided for @vehLorry.
+  ///
+  /// In en, this message translates to:
+  /// **'Hauler'**
+  String get vehLorry;
+
+  /// No description provided for @vehTankSmall.
+  ///
+  /// In en, this message translates to:
+  /// **'Ant'**
+  String get vehTankSmall;
+
+  /// No description provided for @vehTankLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'Steel'**
+  String get vehTankLarge;
+
+  /// No description provided for @vehBoat.
+  ///
+  /// In en, this message translates to:
+  /// **'Barge'**
+  String get vehBoat;
+
+  /// No description provided for @vehFerry.
+  ///
+  /// In en, this message translates to:
+  /// **'Ferry'**
+  String get vehFerry;
+
+  /// No description provided for @msgBoarded.
+  ///
+  /// In en, this message translates to:
+  /// **'You got in: {name}'**
+  String msgBoarded(String name);
+
+  /// No description provided for @msgLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'You got out'**
+  String get msgLeft;
+
+  /// No description provided for @msgNoVehicle.
+  ///
+  /// In en, this message translates to:
+  /// **'No vehicle nearby'**
+  String get msgNoVehicle;
+
+  /// No description provided for @msgDockFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Pull up to the shore'**
+  String get msgDockFirst;
+
+  /// No description provided for @msgSplash.
+  ///
+  /// In en, this message translates to:
+  /// **'Not into the water'**
+  String get msgSplash;
+
+  /// No description provided for @msgEmptyTank.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty tank'**
+  String get msgEmptyTank;
+
+  /// No description provided for @msgOnDeck.
+  ///
+  /// In en, this message translates to:
+  /// **'You are on deck'**
+  String get msgOnDeck;
+
+  /// No description provided for @msgAtHelm.
+  ///
+  /// In en, this message translates to:
+  /// **'You are at the helm'**
+  String get msgAtHelm;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

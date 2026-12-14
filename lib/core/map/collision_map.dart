@@ -126,11 +126,16 @@ class CollisionMap {
     }
   }
 
-  /// True when a circle at [p] with radius [r] overlaps no barrier.
-  bool isFree(Vec2 p, double r) {
+  /// Bit for a barrier kind in an ignore mask, e.g. `kindBit(BarrierKind.fence)`.
+  static int kindBit(int kind) => 1 << kind;
+
+  /// True when a circle at [p] with radius [r] overlaps no barrier (except
+  /// kinds in [ignore], a mask of [kindBit]s).
+  bool isFree(Vec2 p, double r, {int ignore = 0}) {
     var free = true;
     final r2 = r * r;
     _near(p.x - r, p.y - r, p.x + r, p.y + r, (s) {
+      if (ignore != 0 && ignore & (1 << _kind[s]) != 0) return;
       if (free && _distSq(p.x, p.y, _seg[s * 4], _seg[s * 4 + 1], _seg[s * 4 + 2], _seg[s * 4 + 3]) < r2) {
         free = false;
       }
@@ -142,12 +147,13 @@ class CollisionMap {
   ///
   /// The circle slides along walls. Steps must be shorter than [r], which the
   /// fixed simulation step guarantees for walking.
-  Vec2 move(Vec2 from, Vec2 to, double r) {
+  Vec2 move(Vec2 from, Vec2 to, double r, {int ignore = 0}) {
     var px = to.x, py = to.y;
     final r2 = r * r;
     for (var iter = 0; iter < 4; iter++) {
       var pushed = false;
       _near(px - r, py - r, px + r, py + r, (s) {
+        if (ignore != 0 && ignore & (1 << _kind[s]) != 0) return;
         final x0 = _seg[s * 4], y0 = _seg[s * 4 + 1], x1 = _seg[s * 4 + 2], y1 = _seg[s * 4 + 3];
         final dx = x1 - x0, dy = y1 - y0;
         final len = dx * dx + dy * dy;
@@ -181,7 +187,7 @@ class CollisionMap {
     }
     final p = Vec2(px, py);
     // Wedged in a sharp corner: stay put rather than end up inside a wall.
-    return isFree(p, r * 0.98) ? p : from;
+    return isFree(p, r * 0.98, ignore: ignore) ? p : from;
   }
 }
 

@@ -3,12 +3,15 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../core/balance.dart';
+import '../core/vec2.dart';
 import '../game/debug_stats.dart';
+import '../game/input_scheme.dart';
 import '../game/map_assets.dart';
 import '../game/palette.dart';
 import '../game/rajon_game.dart';
 import '../game/touch_input.dart';
 import '../l10n/app_localizations.dart';
+import 'hud.dart';
 import 'map_view.dart';
 import 'stick.dart';
 
@@ -95,20 +98,23 @@ class _GameViewState extends State<_GameView> {
       key: const Key('game'),
       children: [
         Positioned.fill(child: GameWidget(game: _game, autofocus: true)),
-        // Scheme A: the stick lives in the left part of the bottom third.
+        // Look around: drag across the world; the camera springs back on release.
+        Positioned.fill(child: _LookArea(touch: _touch)),
         Positioned(
           left: 0,
+          right: 0,
           bottom: 0,
-          child: LayoutBuilder(
-            builder: (context, _) {
-              final size = MediaQuery.sizeOf(context);
-              return SizedBox(
-                width: size.width * 0.62,
-                height: size.height * (1 - 2 / 3),
-                child: FloatingStick(key: const Key('stick'), input: _touch),
-              );
-            },
+          child: ValueListenableBuilder<InputScheme>(
+            valueListenable: Settings.scheme,
+            builder: (context, scheme, _) => _Controls(game: _game, touch: _touch, scheme: scheme),
           ),
+        ),
+        // Messages under the top edge, below the minimap row.
+        Positioned(
+          left: 24,
+          right: 24,
+          top: MediaQuery.paddingOf(context).top + 150,
+          child: Center(child: MessageHud(game: _game)),
         ),
         SafeArea(
           child: Padding(
@@ -124,6 +130,8 @@ class _GameViewState extends State<_GameView> {
                       onPressed: () => Navigator.of(context).maybePop(),
                       icon: const Icon(Icons.arrow_back),
                     ),
+                    const SizedBox(height: 8),
+                    PlayerHud(game: _game),
                     // Debug and profile builds only.
                     if (!kReleaseMode) _DebugOverlay(stats: _stats, game: _game),
                   ],
@@ -141,6 +149,91 @@ class _GameViewState extends State<_GameView> {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Bottom third: sticks, buttons and the status panel above them.
+class _Controls extends StatelessWidget {
+  const _Controls({required this.game, required this.touch, required this.scheme});
+
+  final RajonGame game;
+  final TouchInput touch;
+  final InputScheme scheme;
+
+  @override
+  Widget build(BuildContext context) {
+    final size = MediaQuery.sizeOf(context);
+    final band = size.height / 3;
+    final b = scheme == InputScheme.b;
+    return SizedBox(
+      height: band + 120,
+      child: Stack(
+        children: [
+          Positioned(left: 12, top: 0, child: SafeArea(top: false, bottom: false, child: StatusHud(game: game))),
+          Positioned(
+            left: 0,
+            bottom: 0,
+            width: size.width * (b ? 0.5 : 0.62),
+            height: band,
+            child: FloatingStick(key: const Key('stick'), onMove: (v) => touch.move = v),
+          ),
+          if (b)
+            Positioned(
+              right: 0,
+              bottom: 0,
+              width: size.width * 0.5,
+              height: band * 0.62,
+              child: FloatingStick(key: const Key('aimStick'), onMove: (v) => touch.aim = v),
+            ),
+          Positioned(
+            right: 16,
+            bottom: b ? band * 0.62 : 24,
+            width: size.width * (b ? 0.46 : 0.34),
+            child: SafeArea(top: false, child: ActionButtons(game: game, touch: touch)),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Tracks one finger dragging across the world for look-around.
+class _LookArea extends StatefulWidget {
+  const _LookArea({required this.touch});
+
+  final TouchInput touch;
+
+  @override
+  State<_LookArea> createState() => _LookAreaState();
+}
+
+class _LookAreaState extends State<_LookArea> {
+  int? _pointer;
+  Offset _start = Offset.zero;
+
+  void _end(int pointer) {
+    if (pointer != _pointer) return;
+    _pointer = null;
+    widget.touch.look = Vec2.zero;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Listener(
+      behavior: HitTestBehavior.translucent,
+      onPointerDown: (e) {
+        if (_pointer != null) return;
+        _pointer = e.pointer;
+        _start = e.localPosition;
+      },
+      onPointerMove: (e) {
+        if (e.pointer != _pointer) return;
+        final d = e.localPosition - _start;
+        widget.touch.look = Vec2(d.dx, d.dy);
+      },
+      onPointerUp: (e) => _end(e.pointer),
+      onPointerCancel: (e) => _end(e.pointer),
     );
   }
 }

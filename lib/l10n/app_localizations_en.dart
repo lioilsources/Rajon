@@ -60,4 +60,106 @@ class AppLocalizationsEn extends AppLocalizations {
   String debugMap(int tiles, int buildings) {
     return '$tiles tiles · $buildings buildings';
   }
+
+  @override
+  String get settingsButton => 'Settings';
+
+  @override
+  String get settingsTitle => 'Settings';
+
+  @override
+  String get schemeLabel => 'Controls';
+
+  @override
+  String get schemeA => 'A: stick and buttons';
+
+  @override
+  String get schemeB => 'B: two sticks';
+
+  @override
+  String get schemeHint => 'Look around: drag across the map. On a keyboard, Shift and a direction.';
+
+  @override
+  String get btnVehicle => 'Car';
+
+  @override
+  String get btnJump => 'Jump';
+
+  @override
+  String get btnDeck => 'Deck';
+
+  @override
+  String get weaponFists => 'Fists';
+
+  @override
+  String get ammoNone => '–';
+
+  @override
+  String money(String amount) {
+    return 'CZK $amount';
+  }
+
+  @override
+  String vehicleStatus(int hp, int fuel) {
+    return 'HP $hp · fuel $fuel %';
+  }
+
+  @override
+  String get vehCompact => 'Key';
+
+  @override
+  String get vehSedan => 'Distance';
+
+  @override
+  String get vehTaxi => 'Relay';
+
+  @override
+  String get vehVan => 'Crate';
+
+  @override
+  String get vehBus => 'Galleon';
+
+  @override
+  String get vehTruck => 'Flatbed';
+
+  @override
+  String get vehLorry => 'Hauler';
+
+  @override
+  String get vehTankSmall => 'Ant';
+
+  @override
+  String get vehTankLarge => 'Steel';
+
+  @override
+  String get vehBoat => 'Barge';
+
+  @override
+  String get vehFerry => 'Ferry';
+
+  @override
+  String msgBoarded(String name) {
+    return 'You got in: $name';
+  }
+
+  @override
+  String get msgLeft => 'You got out';
+
+  @override
+  String get msgNoVehicle => 'No vehicle nearby';
+
+  @override
+  String get msgDockFirst => 'Pull up to the shore';
+
+  @override
+  String get msgSplash => 'Not into the water';
+
+  @override
+  String get msgEmptyTank => 'Empty tank';
+
+  @override
+  String get msgOnDeck => 'You are on deck';
+
+  @override
+  String get msgAtHelm => 'You are at the helm';
 }
