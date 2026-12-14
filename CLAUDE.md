@@ -8,6 +8,7 @@ Mobilní akční hra shora (iOS, Android, na výšku) na skutečné mapě Hanspa
 flutter analyze && flutter test            # gate před pushem
 flutter test integration_test -d <device>   # start appky na zařízení
 flutter run --profile -d macos              # lokálně vždy --profile
+.venv/bin/python -m pytest -q tool/map/tests # stavba mapy (docs/map-format.md)
 ```
 
 ## Mapa
@@ -15,7 +16,8 @@ flutter run --profile -d macos              # lokálně vždy --profile
 - `lib/game/` Flame: `RajonGame`, vstupy → `PlayerIntent`, kreslení.
 - `lib/ui/` Flutter obrazovky. `lib/l10n/` ARB (cs, en).
 - `docs/prototyp/` herní soubory webového prototypu, jen jako reference.
-- `tool/map/` stavba mapy z OSM (od M1), `data/osm/` snímek dat.
+- `lib/core/map/` čtení mapy a kolize; `lib/game/` dlaždice a kreslení.
+- `tool/map/` stavba mapy z OSM (Python), `data/osm/` snímek a ruční doplňky, `assets/map/` výstup.
 
 ## Invarianty
 - Jádro je deterministické: náhoda jen z `Rng`, žádné hodiny, pevný krok 60 Hz. Hlídá `test/core/purity_test.dart` a `determinism_test.dart`.
@@ -26,7 +28,8 @@ flutter run --profile -d macos              # lokálně vždy --profile
 - Veřejné repo: žádné LAN IP, domovské cesty ani ID.
 
 ## Odchylky
-Žádné.
+- CI má navíc job `map-tools` (pytest stavby mapy v Pythonu).
+- Data OSM z výřezu BBBike místo Overpass API (Overpass hromadné dotazy odmítá).
 
 ## Kam dál
 `Prompts/` plány, `docs/release.md` ruční kroky vydání, `docs/prototyp/` reference.

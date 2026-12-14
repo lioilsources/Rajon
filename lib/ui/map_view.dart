@@ -1,0 +1,152 @@
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+
+import '../core/vec2.dart';
+import '../game/map_assets.dart';
+import '../game/palette.dart';
+import '../l10n/app_localizations.dart';
+
+/// Overview image coordinates of a world point.
+Offset overviewPoint(MapAssets map, Vec2 p) {
+  final w = map.world;
+  return Offset((p.x - w.minX) / w.overviewMetresPerPixel, (p.y - w.minY) / w.overviewMetresPerPixel);
+}
+
+/// Minimap in the top-right corner; a tap opens the big map.
+class Minimap extends StatelessWidget {
+  const Minimap({super.key, required this.map, required this.position, required this.span, this.onTap});
+
+  final MapAssets map;
+  final ValueNotifier<Vec2> position;
+
+  /// Metres shown across.
+  final double span;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: AppLocalizations.of(context).mapButton,
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          width: 120,
+          height: 120,
+          decoration: BoxDecoration(
+            border: Border.all(color: Palette.border, width: 2),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: CustomPaint(painter: _MinimapPainter(map, position, span)),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _MinimapPainter extends CustomPainter {
+  _MinimapPainter(this.map, this.position, this.span) : super(repaint: position);
+
+  final MapAssets map;
+  final ValueNotifier<Vec2> position;
+  final double span;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = overviewPoint(map, position.value);
+    final px = span / map.world.overviewMetresPerPixel;
+    final src = Rect.fromCenter(center: c, width: px, height: px * size.height / size.width);
+    canvas.drawImageRect(map.overview, src, Offset.zero & size, Paint()..filterQuality = FilterQuality.medium);
+    canvas.drawCircle(size.center(Offset.zero), 4, Paint()..color = Palette.accent);
+  }
+
+  @override
+  bool shouldRepaint(_MinimapPainter old) => old.map != map || old.span != span;
+}
+
+/// Full-screen map: pan with a finger, zoom with two. The game is paused meanwhile.
+class MapScreen extends StatefulWidget {
+  const MapScreen({super.key, required this.map, required this.player});
+
+  final MapAssets map;
+  final Vec2 player;
+
+  @override
+  State<MapScreen> createState() => _MapScreenState();
+}
+
+class _MapScreenState extends State<MapScreen> {
+  final TransformationController _ctrl = TransformationController();
+  bool _placed = false;
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final img = widget.map.overview;
+    final p = overviewPoint(widget.map, widget.player);
+    return Scaffold(
+      backgroundColor: Palette.night,
+      appBar: AppBar(title: Text(l.mapTitle), backgroundColor: Palette.surface),
+      body: LayoutBuilder(
+        builder: (context, box) {
+          if (!_placed) {
+            _placed = true;
+            const s = 1.5;
+            _ctrl.value = Matrix4.identity()
+              ..translateByDouble(box.maxWidth / 2 - p.dx * s, box.maxHeight / 2 - p.dy * s, 0, 1)
+              ..scaleByDouble(s, s, 1, 1);
+          }
+          return Stack(
+            children: [
+              InteractiveViewer(
+                transformationController: _ctrl,
+                constrained: false,
+                minScale: 0.15,
+                maxScale: 8,
+                boundaryMargin: const EdgeInsets.all(400),
+                child: CustomPaint(
+                  size: Size(img.width.toDouble(), img.height.toDouble()),
+                  painter: _BigMapPainter(img, p),
+                ),
+              ),
+              Positioned(
+                left: 8,
+                bottom: 8,
+                child: SafeArea(
+                  child: Text(l.osmAttribution, style: const TextStyle(color: Palette.muted, fontSize: 11)),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _BigMapPainter extends CustomPainter {
+  _BigMapPainter(this.image, this.player);
+
+  final ui.Image image;
+  final Offset player;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.drawImage(image, Offset.zero, Paint()..filterQuality = FilterQuality.medium);
+    canvas.drawCircle(player, 7, Paint()..color = Palette.text);
+    canvas.drawCircle(player, 5, Paint()..color = Palette.accent);
+  }
+
+  @override
+  bool shouldRepaint(_BigMapPainter old) => old.player != player;
+}

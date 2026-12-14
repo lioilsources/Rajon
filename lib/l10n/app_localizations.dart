@@ -148,6 +148,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{fps} fps · step {stepMs} ms · draw {drawMs} ms'**
   String debugOverlay(String fps, String stepMs, String drawMs);
+
+  /// No description provided for @loadingMap.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading the map…'**
+  String get loadingMap;
+
+  /// No description provided for @mapTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Map'**
+  String get mapTitle;
+
+  /// No description provided for @mapButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Map'**
+  String get mapButton;
+
+  /// No description provided for @osmAttribution.
+  ///
+  /// In en, this message translates to:
+  /// **'© OpenStreetMap contributors'**
+  String get osmAttribution;
+
+  /// No description provided for @debugFly.
+  ///
+  /// In en, this message translates to:
+  /// **'Fly'**
+  String get debugFly;
+
+  /// Debug overlay: map tiles loaded and buildings drawn.
+  ///
+  /// In en, this message translates to:
+  /// **'{tiles} tiles · {buildings} buildings'**
+  String debugMap(int tiles, int buildings);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

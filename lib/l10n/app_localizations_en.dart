@@ -40,4 +40,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String debugOverlay(String fps, String stepMs, String drawMs) {
     return '$fps fps · step $stepMs ms · draw $drawMs ms';
   }
+
+  @override
+  String get loadingMap => 'Loading the map…';
+
+  @override
+  String get mapTitle => 'Map';
+
+  @override
+  String get mapButton => 'Map';
+
+  @override
+  String get osmAttribution => '© OpenStreetMap contributors';
+
+  @override
+  String get debugFly => 'Fly';
+
+  @override
+  String debugMap(int tiles, int buildings) {
+    return '$tiles tiles · $buildings buildings';
+  }
 }

@@ -35,6 +35,28 @@ jobs:
         working-directory: .
         run: flutter test
 
+  # Deviation from the Distribution template: the map build (tool/map) is Python.
+  map-tools:
+    name: Map build tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: tool/map/requirements.txt
+
+      - name: Install
+        run: pip install -r tool/map/requirements.txt
+
+      - name: Test
+        run: python -m pytest -q tool/map/tests
+
   build-android-debug:
     name: Android Debug Build
     runs-on: ubuntu-latest

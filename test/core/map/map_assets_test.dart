@@ -1,0 +1,53 @@
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:rajon/core/map/tile_data.dart';
+import 'package:rajon/core/map/world_data.dart';
+import 'package:test/test.dart';
+
+WorldData loadWorld() => WorldData.parse(Uint8List.fromList(gzip.decode(File('assets/map/world.bin').readAsBytesSync())));
+
+void main() {
+  test('world.bin has the extent, places and barriers', () {
+    final w = loadWorld();
+    expect(w.maxX - w.minX, closeTo(4000, 100));
+    expect(w.maxY - w.minY, closeTo(3800, 100));
+    for (final name in ['spawn', 'baba_ruin', 'ferry_podbaba', 'kamycka_roundabout']) {
+      expect(w.places, contains(name));
+    }
+    expect(w.barriers.length, greaterThan(5000));
+    expect(w.barriers.where((b) => b.kind == BarrierKind.water), isNotEmpty);
+  });
+
+  test('every tile parses and the one at the start has streets and buildings', () {
+    final w = loadWorld();
+    var buildings = 0;
+    for (var iy = 0; iy < w.tilesY; iy++) {
+      for (var ix = 0; ix < w.tilesX; ix++) {
+        final bytes = gzip.decode(File('assets/map/tiles/t_${ix}_$iy.bin').readAsBytesSync());
+        final t = TileData.parse(Uint8List.fromList(bytes), worldMinX: w.minX, worldMinY: w.minY);
+        expect(t.ix, ix);
+        expect(t.iy, iy);
+        buildings += t.buildings.length;
+        for (final m in t.meshes) {
+          expect(m.indices.length % 3, 0);
+          for (final i in m.indices) {
+            expect(i, lessThan(m.positions.length ~/ 2));
+          }
+        }
+      }
+    }
+    expect(buildings, greaterThan(7000));
+    final s = w.places['spawn']!;
+    final t = TileData.parse(
+      Uint8List.fromList(gzip.decode(File(
+        'assets/map/tiles/t_${((s.x - w.minX) / w.tileSize).floor()}_${((s.y - w.minY) / w.tileSize).floor()}.bin',
+      ).readAsBytesSync())),
+      worldMinX: w.minX,
+      worldMinY: w.minY,
+    );
+    expect(t.meshes.where((m) => m.kind == GroundKind.road), isNotEmpty);
+    expect(t.meshes.where((m) => m.kind == GroundKind.sidewalk), isNotEmpty);
+    expect(t.buildings, isNotEmpty);
+  });
+}

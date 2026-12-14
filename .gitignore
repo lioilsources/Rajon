@@ -65,3 +65,7 @@ lib/**/secrets.dart
 /Prototyp/
 /run/
 /.venv/
+
+# Python
+__pycache__/
+.pytest_cache/
