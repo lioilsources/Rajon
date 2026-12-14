@@ -50,5 +50,6 @@
   "msgSplash": "Do vody ne",
   "msgEmptyTank": "Prázdná nádrž",
   "msgOnDeck": "Jsi na palubě",
-  "msgAtHelm": "Jsi u kormidla"
+  "msgAtHelm": "Jsi u kormidla",
+  "msgCarjacked": "Řidič utekl, auto je tvoje."
 }

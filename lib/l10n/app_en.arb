@@ -105,5 +105,6 @@
   "msgSplash": "Not into the water",
   "msgEmptyTank": "Empty tank",
   "msgOnDeck": "You are on deck",
-  "msgAtHelm": "You are at the helm"
+  "msgAtHelm": "You are at the helm",
+  "msgCarjacked": "The driver ran off. The car is yours."
 }

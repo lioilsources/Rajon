@@ -5,6 +5,9 @@ import 'dart:ui';
 import '../core/balance.dart';
 import '../core/map/tile_data.dart';
 import '../core/sim.dart';
+import '../core/traffic/pedestrians.dart';
+import '../core/traffic/road_net.dart';
+import '../core/vec2.dart';
 import 'map_style.dart';
 import 'palette.dart';
 import 'tile_cache.dart';
@@ -80,6 +83,8 @@ class WorldRenderer {
     }
     canvas.restore();
 
+    _drawSignals(canvas, v, sim, x0, y0, x1, y1);
+
     // Vehicles, far to near, then people who are not inside one.
     _nearVehicles.clear();
     for (var i = 0; i < sim.vehicles.length; i++) {
@@ -94,6 +99,12 @@ class WorldRenderer {
       _vehicles.paint(canvas, v, sim.vehicles[i]);
     }
     drawnVehicles = _nearVehicles.length;
+    for (final w in sim.pedestrians.walkers) {
+      if (w.pos.x < x0 - 1 || w.pos.x > x1 + 1 || w.pos.y < y0 - 1 || w.pos.y > y1 + 1) continue;
+      final colour = w.mode == WalkerMode.flee ? MapStyle.runner : MapStyle.walkers[w.id % MapStyle.walkers.length];
+      _drawPerson(canvas, v, w.pos.x, w.pos.y, w.heading, 0, colour: colour, scale: 0.85);
+    }
+    _drawHorns(canvas, v, sim, x0, y0, x1, y1);
     for (final p in sim.players) {
       final inside = p.vehicleId != null && p.atHelm;
       if (inside) continue;
@@ -135,13 +146,69 @@ class WorldRenderer {
     }
   }
 
-  void _drawPerson(Canvas canvas, ViewProjection v, double x, double y, double heading, double z) {
-    final r = Balance.personRadius * Balance.spriteScale * v.scale * v.k(z);
+  void _drawPerson(
+    Canvas canvas,
+    ViewProjection v,
+    double x,
+    double y,
+    double heading,
+    double z, {
+    Color colour = Palette.accent,
+    double scale = 1,
+  }) {
+    final r = Balance.personRadius * Balance.spriteScale * scale * v.scale * v.k(z);
     final c = Offset(v.sx(x, z), v.sy(y, z));
     canvas.drawCircle(c.translate(r * 0.15, r * 0.2), r, _fill..color = const Color(0x66000000));
-    canvas.drawCircle(c, r, _fill..color = Palette.accent);
+    canvas.drawCircle(c, r, _fill..color = colour);
     final nose = Offset(c.dx + math.sin(heading) * r * 0.75, c.dy - math.cos(heading) * r * 0.75);
     canvas.drawCircle(nose, r * 0.32, _fill..color = Palette.text);
+  }
+
+  /// A lamp at the stop line of every lane into a signalled junction in view.
+  void _drawSignals(Canvas canvas, ViewProjection v, Sim sim, double x0, double y0, double x1, double y1) {
+    final net = sim.net;
+    for (final j in net.junctions) {
+      if (!j.signal || j.pos.x < x0 - 20 || j.pos.x > x1 + 20 || j.pos.y < y0 - 20 || j.pos.y > y1 + 20) continue;
+      for (final li in j.incoming) {
+        final lane = net.lanes[li];
+        final d = lane.path.dirAt(lane.length);
+        // At the kerb on the right of the stop line.
+        final p = lane.path.at(lane.length) + Vec2(-d.y, d.x) * 1.6;
+        final colour = switch (net.signalFor(li, sim.time)) {
+          SignalState.green => MapStyle.lampGreen,
+          SignalState.yellow => MapStyle.lampYellow,
+          SignalState.red => MapStyle.lampRed,
+        };
+        final c = Offset(v.sx(p.x, 2.5), v.sy(p.y, 2.5));
+        final r = 0.32 * v.scale * v.k(2.5);
+        canvas
+          ..drawCircle(c, r * 1.5, _fill..color = MapStyle.lampBox)
+          ..drawCircle(c, r, _fill..color = colour);
+      }
+    }
+  }
+
+  /// Two arcs ahead of every honking car, blinking.
+  void _drawHorns(Canvas canvas, ViewProjection v, Sim sim, double x0, double y0, double x1, double y1) {
+    if ((sim.time * 4).floor().isOdd) return;
+    for (final c in sim.traffic.cars) {
+      if (!c.honking) continue;
+      final car = c.vehicle;
+      if (car.pos.x < x0 - 5 || car.pos.x > x1 + 5 || car.pos.y < y0 - 5 || car.pos.y > y1 + 5) continue;
+      final front = car.local(car.spec.length / 2 + 0.4, 0);
+      final z = car.spec.height;
+      final centre = Offset(v.sx(front.x, z), v.sy(front.y, z));
+      final paint = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.15 * v.scale
+        ..color = MapStyle.honk;
+      // Screen angle of the heading: 0 north, clockwise, so subtract a quarter turn.
+      final a = car.heading - math.pi / 2;
+      for (final r in [0.8, 1.5]) {
+        final rr = r * v.scale * v.k(z);
+        canvas.drawArc(Rect.fromCircle(center: centre, radius: rr), a - 0.6, 1.2, false, paint);
+      }
+    }
   }
 
   void _drawTree(Canvas canvas, ViewProjection v, PropData t) {

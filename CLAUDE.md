@@ -17,6 +17,7 @@ flutter run --profile -d macos              # lokálně vždy --profile
 - `lib/ui/` Flutter obrazovky. `lib/l10n/` ARB (cs, en).
 - `docs/prototyp/` herní soubory webového prototypu, jen jako reference.
 - `lib/core/map/` čtení mapy a kolize; `lib/game/` dlaždice a kreslení.
+- `lib/core/traffic/` doprava a chodci (`docs/doprava.md`).
 - `tool/map/` stavba mapy z OSM (Python), `data/osm/` snímek a ruční doplňky, `assets/map/` výstup.
 
 ## Invarianty

@@ -25,6 +25,7 @@ String vehicleName(AppLocalizations l, VehicleKind k) => switch (k) {
 };
 
 String eventText(AppLocalizations l, SimEvent e) => switch (e.kind) {
+  SimEventKind.carjacked => l.msgCarjacked,
   SimEventKind.boarded => l.msgBoarded(vehicleName(l, e.vehicle!)),
   SimEventKind.leftVehicle => l.msgLeft,
   SimEventKind.noVehicle => l.msgNoVehicle,

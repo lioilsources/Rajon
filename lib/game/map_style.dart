@@ -68,4 +68,20 @@ abstract final class MapStyle {
   static const Color bench = Color(0xFF6A5640);
   static const Color bin = Color(0xFF3F4A40);
   static const Color signal = Color(0xFF222222);
+
+  /// Traffic light lamps and the box behind them.
+  static const Color lampRed = Color(0xFFE8412C), lampYellow = Color(0xFFF2B233), lampGreen = Color(0xFF4CD26B);
+  static const Color lampBox = Color(0xFF101010);
+
+  /// Pedestrians' coats, picked by id.
+  static const List<Color> walkers = [
+    Color(0xFF5B7DB1), Color(0xFF8A6FB0), Color(0xFF6F9E7A), Color(0xFFB98A54),
+    Color(0xFF9C5C5C), Color(0xFF4E8F96), Color(0xFFA7A08F), Color(0xFF6B6B7A),
+  ];
+
+  /// Running people stand out.
+  static const Color runner = Color(0xFFE8D24A);
+
+  /// Horn waves in front of a honking car.
+  static const Color honk = Color(0xCCF4EFE4);
 }

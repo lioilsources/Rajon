@@ -164,4 +164,93 @@ abstract final class Balance {
     VehicleKind.tankSmall,
     VehicleKind.tankLarge,
   ];
+
+  // ---------------------------------------------------------------- traffic (plan §8.4)
+
+  /// Traffic and pedestrians live only within this distance of a player.
+  static const double bubbleRadius = 180;
+
+  /// New cars and walkers appear at least this far from every player (out of view).
+  static const double spawnMinDistance = 75;
+  static const double pedSpawnMinDistance = 45;
+
+  /// A car that has not moved for [stuckRemoveAfter] s is removed when no player
+  /// is within [outOfView] metres.
+  static const double stuckRemoveAfter = 30;
+  static const double outOfView = 60;
+
+  /// Speed limit per class rank (1 living street … 6 trunk), m/s.
+  static const Map<int, double> trafficSpeed = {1: 5, 2: 8.5, 3: 11, 4: 12.5, 5: 13.9, 6: 16};
+
+  /// Cars per metre of lane, by class rank.
+  static const Map<int, double> trafficDensity = {1: 1 / 400, 2: 1 / 220, 3: 1 / 70, 4: 1 / 45, 5: 1 / 35, 6: 1 / 35};
+  static const int trafficMax = 70;
+
+  /// Kinds that drive around, with weights.
+  static const Map<VehicleKind, int> trafficMix = {
+    VehicleKind.compact: 34,
+    VehicleKind.sedan: 34,
+    VehicleKind.taxi: 10,
+    VehicleKind.van: 16,
+    VehicleKind.truck: 6,
+  };
+
+  /// Speeds through a junction: straight, turning, turning back.
+  static const double connectorSpeedStraight = 10, connectorSpeedTurn = 6, connectorSpeedUturn = 3;
+
+  /// Turn classification thresholds (radians of heading change).
+  static const double straightAngle = 0.6, uturnAngle = 2.6;
+
+  /// A still vehicle is in a car's way when it reaches this far into its width.
+  static const double obstacleOverlap = 0.5;
+
+  /// Two junction paths closer than this conflict.
+  static const double connectorClearance = 2.2;
+
+  /// Car following (intelligent driver model): acceleration, comfortable and
+  /// hardest braking, standstill gap, time gap.
+  static const double carAccel = 2.2, carBrake = 3.5, carBrakeMax = 9, carGap = 2.0, carTimeGap = 1.2;
+
+  /// A car looks ahead this far plus [lookAheadTime] seconds of travel.
+  static const double lookAhead = 30, lookAheadTime = 2.5;
+
+  /// Cars ask to enter a junction from where a gentle stop (this deceleration) would end at the line.
+  static const double decisionBrake = 1.5;
+
+  /// Cars treat others as coming when within this many seconds of the stop line.
+  static const double yieldHorizon = 4.5;
+
+  /// Waiting cars locked in a right-of-way circle: the longest waiting goes after this.
+  static const double deadlockWait = 2;
+
+  /// Signal cycle (plan §8.4): green, yellow, all red, seconds.
+  static const double signalGreen = 12, signalYellow = 2, signalAllRed = 1;
+
+  /// Holdups (plan §8.4): honk after, overtake after (seconds standing behind something still).
+  static const double honkAfter = 3, overtakeAfter = 7;
+
+  /// Overtaking: speed, sideways speed and the free stretch kept beyond the obstacle.
+  static const double overtakeSpeed = 6, overtakeShiftSpeed = 1.6, overtakeMargin = 4;
+
+  /// Reaction to gunfire: share of drivers who drive off (the rest stop and run).
+  static const double driveOffShare = 0.5;
+  static const double fleeSpeedFactor = 1.4;
+
+  // ---------------------------------------------------------------- pedestrians (plan §8.5)
+
+  /// Walkers per metre of sidewalk, by class rank of the street.
+  static const Map<int, double> pedDensity = {1: 1 / 80, 2: 1 / 110, 3: 1 / 35, 4: 1 / 22, 5: 1 / 18, 6: 1 / 30};
+  static const int pedMin = 20, pedMax = 70;
+
+  /// Walking speeds, m/s.
+  static const double pedSpeedMin = 1.1, pedSpeedMax = 1.7;
+
+  /// Chance to cross at a crossing passed by, and at a corner to go on round it.
+  static const double pedCrossChance = 0.35, pedCornerChance = 0.9;
+
+  /// A walker gives up waiting at a crossing after this long.
+  static const double pedCrossPatience = 25;
+
+  /// Running away from gunfire: speed and how long.
+  static const double pedFleeSpeed = 4.5, pedFleeTime = 7;
 }
