@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rajon/core/balance.dart';
 import 'package:rajon/game/input_scheme.dart';
 import 'package:rajon/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -33,5 +34,17 @@ void main() {
     await Settings.setScheme(InputScheme.a);
     await tester.pump(const Duration(milliseconds: 16));
     expect(find.byKey(const Key('aimStick')), findsNothing);
+  });
+
+  test('building height setting defaults, clamps and persists', () async {
+    SharedPreferences.setMockInitialValues({});
+    await Settings.load();
+    expect(Settings.buildingHeight.value, Balance.maxDrawHeightFactor);
+    await Settings.setBuildingHeight(5);
+    expect(Settings.buildingHeight.value, Balance.maxDrawHeightFactorMax);
+    SharedPreferences.setMockInitialValues({'building_height': 0.35});
+    await Settings.load();
+    expect(Settings.buildingHeight.value, 0.35);
+    await Settings.setBuildingHeight(Balance.maxDrawHeightFactor);
   });
 }

@@ -14,6 +14,7 @@ import '../core/sim.dart';
 import '../core/vec2.dart';
 import 'camera_rig.dart';
 import 'debug_stats.dart';
+import 'input_scheme.dart';
 import 'keyboard_input.dart';
 import 'map_assets.dart';
 import 'palette.dart';
@@ -173,6 +174,7 @@ class RajonGame extends FlameGame with KeyboardEvents {
     _watch
       ..reset()
       ..start();
+    renderer.heightFactor = Settings.buildingHeight.value;
     if (size.x > 0) renderer.render(canvas, Size(size.x, size.y), sim, _rig.pos.x, _rig.pos.y, viewWidth: _rig.width);
     super.render(canvas);
     _watch.stop();
