@@ -1,0 +1,25 @@
+# Hand-made additions to the OSM data (plan §5.3). Coordinates are WGS84 [lat, lon].
+
+# Named points the game and the tests use.
+places:
+  spawn: [50.1006, 14.3948]               # Vítězné náměstí, the start
+  dejvice_station: [50.0969, 14.3995]
+  cvut_a: [50.1046, 14.3891]
+  hotel_international: [50.1093, 14.3932]
+  juliska: [50.1120, 14.3874]
+  st_matthias: [50.1132, 14.3775]
+  baba_ruin: [50.1188, 14.3907]           # ruin and viewpoint above the river
+  podbaba_station: [50.1123, 14.3956]
+  podbaba_lock: [50.1173, 14.3936]
+  ferry_podbaba: [50.12264, 14.39531]     # ferry P2 V Podbabě, landing on the west bank
+  kamycka_roundabout: [50.1266, 14.3988]
+  wastewater_plant: [50.1155, 14.4039]
+  old_wastewater_plant: [50.1101, 14.4022]
+  zoo: [50.1180, 14.4053]
+  townhall: [50.1018, 14.4016]
+
+# Villas of the Baba estate: flat white roofs and stable ids.
+baba_area: [[50.1130, 14.3820], [50.1180, 14.3890]]
+
+# Building heights in metres by OSM way id, where the data is wrong.
+heights: {}

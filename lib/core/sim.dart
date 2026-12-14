@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'balance.dart';
 import 'intent.dart';
+import 'map/collision_map.dart';
 import 'rng.dart';
 import 'vec2.dart';
 
@@ -21,12 +22,16 @@ class PlayerState {
 ///
 /// Rendering only reads it. Same seed + same intents = same [fingerprint].
 class Sim {
-  Sim({int seed = Balance.defaultWorldSeed})
+  Sim({int seed = Balance.defaultWorldSeed, CollisionMap? collision, Vec2 spawn = Vec2.zero})
     : worldSeed = seed,
       rng = Rng(seed),
-      players = [PlayerState(pos: Vec2.zero)];
+      collision = collision ?? CollisionMap.empty(),
+      players = [PlayerState(pos: spawn)];
 
   final int worldSeed;
+
+  /// Static map geometry; empty in tests that need no map.
+  final CollisionMap collision;
   final Rng rng;
   final List<PlayerState> players;
 
@@ -47,7 +52,8 @@ class Sim {
   void _movePlayer(PlayerState p, PlayerIntent intent) {
     final move = intent.move.clampedToUnit();
     if (move.length == 0) return;
-    p.pos = p.pos + move * (Balance.walkSpeed * Balance.tickDt);
+    final target = p.pos + move * (Balance.walkSpeed * Balance.tickDt);
+    p.pos = collision.move(p.pos, target, Balance.personRadius);
     p.heading = _headingOf(move);
   }
 
@@ -80,11 +86,11 @@ class Sim {
   };
 
   /// Restores a snapshot made by [toJson].
-  static Sim fromJson(Map<String, Object?> json) {
+  static Sim fromJson(Map<String, Object?> json, {CollisionMap? collision}) {
     if (json['v'] != 1) {
       throw FormatException('unsupported save version ${json['v']}');
     }
-    final sim = Sim(seed: json['seed']! as int)
+    final sim = Sim(seed: json['seed']! as int, collision: collision)
       ..tick = json['tick']! as int
       ..rng.state = json['rng']! as int;
     final saved = (json['players']! as List).cast<Map<String, Object?>>();

@@ -12,9 +12,32 @@
   "debugOverlay": "{fps} fps · step {stepMs} ms · draw {drawMs} ms",
   "@debugOverlay": {
     "placeholders": {
-      "fps": {"type": "String"},
-      "stepMs": {"type": "String"},
-      "drawMs": {"type": "String"}
+      "fps": {
+        "type": "String"
+      },
+      "stepMs": {
+        "type": "String"
+      },
+      "drawMs": {
+        "type": "String"
+      }
+    }
+  },
+  "loadingMap": "Loading the map…",
+  "mapTitle": "Map",
+  "mapButton": "Map",
+  "osmAttribution": "© OpenStreetMap contributors",
+  "debugFly": "Fly",
+  "debugMap": "{tiles} tiles · {buildings} buildings",
+  "@debugMap": {
+    "description": "Debug overlay: map tiles loaded and buildings drawn.",
+    "placeholders": {
+      "tiles": {
+        "type": "int"
+      },
+      "buildings": {
+        "type": "int"
+      }
     }
   }
 }

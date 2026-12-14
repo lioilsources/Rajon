@@ -9,5 +9,11 @@
   "aboutBody": "Mapová data © přispěvatelé OpenStreetMap, k dispozici pod licencí Open Database License.",
   "closeButton": "Zavřít",
   "backButton": "Zpět",
-  "debugOverlay": "{fps} fps · krok {stepMs} ms · kresba {drawMs} ms"
+  "debugOverlay": "{fps} fps · krok {stepMs} ms · kresba {drawMs} ms",
+  "loadingMap": "Načítám mapu…",
+  "mapTitle": "Mapa",
+  "mapButton": "Mapa",
+  "osmAttribution": "© přispěvatelé OpenStreetMap",
+  "debugFly": "Průlet",
+  "debugMap": "{tiles} dlaždic · {buildings} budov"
 }

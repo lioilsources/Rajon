@@ -24,6 +24,29 @@ abstract final class Balance {
   /// Camera: width of the world visible on foot, in metres (portrait screen).
   static const double viewWidthOnFoot = 20;
 
-  /// Placeholder ground grid spacing until the map arrives (M1).
-  static const double debugGridStep = 5;
+  /// Camera height above the player's level on foot (plan §6), metres.
+  static const double cameraHeightOnFoot = 28;
+
+  /// Buildings are drawn at most this fraction of the camera height tall.
+  static const double maxDrawHeightFactor = 0.6;
+
+  /// People and vehicles are drawn this much larger than their collision size.
+  static const double spriteScale = 1.4;
+
+  /// Where the player sits on screen, as a fraction of the screen height from
+  /// the top: the middle of the upper two thirds; the bottom third is controls.
+  static const double playerScreenY = 1 / 3;
+
+  /// Debug camera fly-through speed, metres per second.
+  static const double debugFlySpeed = 30;
+
+  /// Map tiles kept loaded beyond the visible ones, in tiles.
+  static const int tilePreloadMargin = 1;
+
+  /// Floating stick: full deflection radius in logical pixels, and dead zone.
+  static const double stickRadius = 56;
+  static const double stickDeadZone = 0.12;
+
+  /// Minimap: metres shown across.
+  static const double minimapSpan = 360;
 }

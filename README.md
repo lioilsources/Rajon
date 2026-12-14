@@ -13,7 +13,11 @@ Testy: `flutter analyze && flutter test`.
 
 ## Stav
 
-Kostra (M0): titulní obrazovka, prázdná hra s pevným krokem, ladicí překryv. Plán dalších milníků je v `Prompts/01-PLAN-flutter-hanspaulka.md`.
+M1, mapa a procházka: celý výřez Hanspaulky z OpenStreetMap, chůze s kolizemi, pohled shora se stěnami domů, minimapa a velká mapa, páčka a klávesnice (WASD). Plán dalších milníků je v `Prompts/01-PLAN-flutter-hanspaulka.md`.
+
+## Mapa
+
+Stavbu mapy z dat OSM popisuje `docs/map-format.md`.
 
 ## Mapová data
 

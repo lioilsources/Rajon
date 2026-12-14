@@ -1,0 +1,274 @@
+import 'dart:math' as math;
+import 'dart:typed_data';
+import 'dart:ui';
+
+import '../core/balance.dart';
+import '../core/map/tile_data.dart';
+import '../core/sim.dart';
+import 'map_style.dart';
+import 'palette.dart';
+import 'tile_cache.dart';
+import 'view_projection.dart';
+
+/// Draws the world from above with central projection (plan §6).
+///
+/// Order: ground pictures → people on the ground → buildings and tree crowns
+/// from the farthest to the nearest. Reads the simulation, never changes it.
+class WorldRenderer {
+  WorldRenderer(this.tiles);
+
+  final TileCache tiles;
+
+  final Paint _fill = Paint();
+  final Paint _stroke = Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 1;
+  final Path _path = Path();
+  final Path _lit = Path();
+  final Path _dark = Path();
+  final List<_Obj> _objs = [];
+  final Expando<Float32List> _ridges = Expando();
+
+  int drawnBuildings = 0;
+
+  void render(Canvas canvas, Size size, Sim sim, double camX, double camY) {
+    final scale = size.width / Balance.viewWidthOnFoot;
+    final v = ViewProjection(
+      cx: camX,
+      cy: camY,
+      scale: scale,
+      anchorX: size.width / 2,
+      anchorY: size.height * Balance.playerScreenY,
+      height: Balance.cameraHeightOnFoot,
+    );
+    final (x0, y0) = v.groundAt(0, 0);
+    final (x1, y1) = v.groundAt(size.width, size.height);
+    tiles.ensure(x0, y0, x1, y1);
+
+    canvas.drawRect(Offset.zero & size, _fill..color = MapStyle.ground);
+    final w = tiles.assets.world;
+    final ts = w.tileSize.toDouble();
+    final ix0 = ((x0 - w.minX) / ts).floor(), ix1 = ((x1 - w.minX) / ts).floor();
+    final iy0 = ((y0 - w.minY) / ts).floor(), iy1 = ((y1 - w.minY) / ts).floor();
+
+    canvas
+      ..save()
+      ..translate(v.anchorX, v.anchorY)
+      ..scale(scale)
+      ..translate(-camX, -camY);
+    for (var iy = iy0; iy <= iy1; iy++) {
+      for (var ix = ix0; ix <= ix1; ix++) {
+        final t = tiles.at(ix, iy);
+        if (t == null) continue;
+        canvas
+          ..save()
+          ..translate(t.data.originX, t.data.originY)
+          ..drawPicture(t.ground)
+          ..restore();
+      }
+    }
+    canvas.restore();
+
+    for (final p in sim.players) {
+      _drawPerson(canvas, v, p.pos.x, p.pos.y, p.heading);
+    }
+
+    // Buildings and crowns from tiles around the view (a building is stored in
+    // the tile of its centroid, so look one tile further).
+    _objs.clear();
+    for (var iy = iy0 - 1; iy <= iy1 + 1; iy++) {
+      for (var ix = ix0 - 1; ix <= ix1 + 1; ix++) {
+        final t = tiles.at(ix, iy);
+        if (t == null) continue;
+        for (final b in t.data.buildings) {
+          if (b.maxX < x0 || b.minX > x1 || b.maxY < y0 || b.minY > y1) continue;
+          final dx = camX < b.minX ? b.minX - camX : (camX > b.maxX ? camX - b.maxX : 0.0);
+          final dy = camY < b.minY ? b.minY - camY : (camY > b.maxY ? camY - b.maxY : 0.0);
+          _objs.add(_Obj(dx * dx + dy * dy, b, null));
+        }
+        for (final p in t.data.props) {
+          if (p.kind != PropKind.tree) continue;
+          final r = p.a / 10;
+          if (p.x + r < x0 || p.x - r > x1 || p.y + r < y0 || p.y - r > y1) continue;
+          final d = math.max(0.0, math.sqrt((p.x - camX) * (p.x - camX) + (p.y - camY) * (p.y - camY)) - r);
+          _objs.add(_Obj(d * d, null, p));
+        }
+      }
+    }
+    _objs.sort((a, b) => b.dist.compareTo(a.dist));
+    drawnBuildings = 0;
+    for (final o in _objs) {
+      if (o.building != null) {
+        _drawBuilding(canvas, v, o.building!);
+        drawnBuildings++;
+      } else {
+        _drawTree(canvas, v, o.tree!);
+      }
+    }
+  }
+
+  void _drawPerson(Canvas canvas, ViewProjection v, double x, double y, double heading) {
+    final r = Balance.personRadius * Balance.spriteScale * v.scale;
+    final c = Offset(v.sx(x, 0), v.sy(y, 0));
+    canvas.drawCircle(c.translate(r * 0.15, r * 0.2), r, _fill..color = const Color(0x66000000));
+    canvas.drawCircle(c, r, _fill..color = Palette.accent);
+    final nose = Offset(c.dx + math.sin(heading) * r * 0.75, c.dy - math.cos(heading) * r * 0.75);
+    canvas.drawCircle(nose, r * 0.32, _fill..color = Palette.text);
+  }
+
+  void _drawTree(Canvas canvas, ViewProjection v, PropData t) {
+    final z = math.min(t.b.toDouble(), Balance.cameraHeightOnFoot * Balance.maxDrawHeightFactor);
+    final k = v.k(z);
+    final c = Offset(v.sx(t.x, z), v.sy(t.y, z));
+    final r = t.a / 10 * v.scale * k;
+    canvas.drawCircle(c, r, _fill..color = MapStyle.treeCrown);
+    canvas.drawCircle(c.translate(-r * 0.2, -r * 0.2), r * 0.6, _fill..color = MapStyle.treeCrownLight);
+  }
+
+  void _drawBuilding(Canvas canvas, ViewProjection v, BuildingData b) {
+    final z = math.min(b.height, Balance.cameraHeightOnFoot * Balance.maxDrawHeightFactor);
+    final wallBase = MapStyle.wall(b);
+    final hasWindows = b.kind != BuildingKind.garage && b.kind != BuildingKind.roof && z >= 5;
+    if (b.kind != BuildingKind.roof) {
+      // Walls that face the camera; far ones first for concave footprints.
+      final walls = <(double, Float32List, int)>[];
+      for (final ring in b.rings) {
+        final n = ring.length ~/ 2;
+        for (var i = 0; i < n; i++) {
+          final j = (i + 1) % n;
+          final ax = ring[i * 2], ay = ring[i * 2 + 1], bx = ring[j * 2], by = ring[j * 2 + 1];
+          if (!v.wallFacesCamera(ax, ay, bx, by)) continue;
+          final mx = (ax + bx) / 2 - v.cx, my = (ay + by) / 2 - v.cy;
+          walls.add((mx * mx + my * my, ring, i));
+        }
+      }
+      walls.sort((a, b) => b.$1.compareTo(a.$1));
+      for (final (_, ring, i) in walls) {
+        final n = ring.length ~/ 2;
+        final j = (i + 1) % n;
+        final ax = ring[i * 2], ay = ring[i * 2 + 1], bx = ring[j * 2], by = ring[j * 2 + 1];
+        _path
+          ..reset()
+          ..moveTo(v.sx(ax, 0), v.sy(ay, 0))
+          ..lineTo(v.sx(bx, 0), v.sy(by, 0))
+          ..lineTo(v.sx(bx, z), v.sy(by, z))
+          ..lineTo(v.sx(ax, z), v.sy(ay, z))
+          ..close();
+        // Light from the south-west: shade walls by which way they face.
+        final len = math.sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay));
+        final nx = (by - ay) / len, ny = -(bx - ax) / len;
+        final light = 0.62 + 0.25 * (-nx * 0.6 + ny * 0.8);
+        canvas.drawPath(_path, _fill..color = _shade(wallBase, light));
+        if (hasWindows && len >= 2.5) _drawWindows(canvas, v, b, ax, ay, bx, by, len, z, i);
+      }
+    }
+    final roofColour = MapStyle.roof(b);
+    _path.reset();
+    for (final ring in b.rings) {
+      final n = ring.length ~/ 2;
+      _path.moveTo(v.sx(ring[0], z), v.sy(ring[1], z));
+      for (var i = 1; i < n; i++) {
+        _path.lineTo(v.sx(ring[i * 2], z), v.sy(ring[i * 2 + 1], z));
+      }
+      _path.close();
+    }
+    _path.fillType = PathFillType.evenOdd;
+    canvas.drawPath(_path, _fill..color = roofColour);
+    _stroke
+      ..color = _shade(roofColour, 1.25)
+      ..strokeWidth = math.max(1, v.scale * 0.12);
+    canvas.drawPath(_path, _stroke);
+    if (!b.has(BuildingKind.flagFlat) && (b.kind == BuildingKind.house || b.kind == BuildingKind.terrace)) {
+      final r = _ridges[b] ??= _ridge(b);
+      _stroke
+        ..color = _shade(roofColour, 0.7)
+        ..strokeWidth = math.max(1, v.scale * 0.18);
+      canvas.drawLine(Offset(v.sx(r[0], z), v.sy(r[1], z)), Offset(v.sx(r[2], z), v.sy(r[3], z)), _stroke);
+    }
+  }
+
+  void _drawWindows(
+    Canvas canvas,
+    ViewProjection v,
+    BuildingData b,
+    double ax,
+    double ay,
+    double bx,
+    double by,
+    double len,
+    double z,
+    int wall,
+  ) {
+    final floors = (z / 3).floor();
+    final perFloor = (len / 3).floor();
+    if (floors <= 0 || perFloor <= 0) return;
+    final ux = (bx - ax) / len, uy = (by - ay) / len;
+    final pad = (len - perFloor * 3) / 2;
+    _lit.reset();
+    _dark.reset();
+    for (var f = 0; f < floors; f++) {
+      final z0 = f * 3 + 1.0, z1 = f * 3 + 2.2;
+      if (z1 > z) break;
+      for (var k = 0; k < perFloor; k++) {
+        final t0 = pad + k * 3 + 0.9, t1 = t0 + 1.2;
+        final p0x = ax + ux * t0, p0y = ay + uy * t0, p1x = ax + ux * t1, p1y = ay + uy * t1;
+        final lit = ((b.id * 31 + wall * 17 + f * 7 + k * 13) & 0xFFFF) % 5 == 0;
+        (lit ? _lit : _dark)
+          ..moveTo(v.sx(p0x, z0), v.sy(p0y, z0))
+          ..lineTo(v.sx(p1x, z0), v.sy(p1y, z0))
+          ..lineTo(v.sx(p1x, z1), v.sy(p1y, z1))
+          ..lineTo(v.sx(p0x, z1), v.sy(p0y, z1))
+          ..close();
+      }
+    }
+    canvas.drawPath(_dark, _fill..color = MapStyle.windowDark);
+    canvas.drawPath(_lit, _fill..color = MapStyle.window);
+  }
+
+  /// Ridge of a pitched roof: along the longest edge, through the middle.
+  static Float32List _ridge(BuildingData b) {
+    final ring = b.rings.first;
+    final n = ring.length ~/ 2;
+    var best = 0.0, ux = 1.0, uy = 0.0;
+    for (var i = 0; i < n; i++) {
+      final j = (i + 1) % n;
+      final dx = ring[j * 2] - ring[i * 2], dy = ring[j * 2 + 1] - ring[i * 2 + 1];
+      final l = dx * dx + dy * dy;
+      if (l > best) {
+        best = l;
+        final s = math.sqrt(l);
+        ux = dx / s;
+        uy = dy / s;
+      }
+    }
+    final cx = (b.minX + b.maxX) / 2, cy = (b.minY + b.maxY) / 2;
+    var lo = double.infinity, hi = -double.infinity;
+    for (var i = 0; i < n; i++) {
+      final t = (ring[i * 2] - cx) * ux + (ring[i * 2 + 1] - cy) * uy;
+      lo = math.min(lo, t);
+      hi = math.max(hi, t);
+    }
+    final mid = (lo + hi) / 2, half = (hi - lo) / 2 * 0.7;
+    return Float32List.fromList([
+      cx + ux * (mid - half),
+      cy + uy * (mid - half),
+      cx + ux * (mid + half),
+      cy + uy * (mid + half),
+    ]);
+  }
+
+  static Color _shade(Color c, double f) => Color.from(
+    alpha: c.a,
+    red: (c.r * f).clamp(0, 1),
+    green: (c.g * f).clamp(0, 1),
+    blue: (c.b * f).clamp(0, 1),
+  );
+}
+
+class _Obj {
+  _Obj(this.dist, this.building, this.tree);
+
+  final double dist;
+  final BuildingData? building;
+  final PropData? tree;
+}
