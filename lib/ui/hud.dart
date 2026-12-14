@@ -228,7 +228,11 @@ class _HoldButtonState extends State<HoldButton> {
                     .withValues(alpha: _down ? 0.95 : 0.75),
             border: Border.all(color: Palette.border, width: 2),
           ),
-          child: Text(widget.label, style: _style.copyWith(fontSize: 13, fontWeight: FontWeight.w700)),
+          padding: const EdgeInsets.all(6),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(widget.label, maxLines: 1, style: _style.copyWith(fontSize: 13, fontWeight: FontWeight.w700)),
+          ),
         ),
       ),
     );

@@ -710,7 +710,7 @@ class Sim implements TrafficHost {
             ..weaponSlot = (p['slot'] as int? ?? 0).clamp(0, handWeapons.length - 1)
             ..ammo.addAll({
               for (final e in ((p['ammo'] as Map?) ?? const {}).entries)
-                if (WeaponKind.values.asNameMap()[e.key] case final w?) w: (e.value as num).toInt(),
+                ?WeaponKind.values.asNameMap()[e.key]: (e.value as num).toInt(),
             })
             ..money = d(p['money'])
             ..vehicleId = p['veh'] as int?
