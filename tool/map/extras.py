@@ -17,6 +17,7 @@ from scipy import ndimage
 from shapely.geometry import Point
 
 import graph
+import sites
 
 SURFACE_CELL = 1.0  # metres
 S_ROAD, S_FOOT, S_WATER = 1, 2, 4
@@ -56,6 +57,7 @@ def build_extras(mb) -> None:
     parking(mb)
     graph.build_graph(mb)
     pickup_spots(mb)
+    sites.build_sites(mb)
 
 
 def surface_grid(mb) -> None:
@@ -296,3 +298,4 @@ def write_world_extras(mb, out) -> None:
     out.write(struct.pack("<I", len(mb.pickup_spots)))
     for kind, x, y in mb.pickup_spots:
         out.write(struct.pack("<hhBx", B.clamp16(B.q(x)), B.clamp16(B.q(y)), kind))
+    sites.write_sites(mb, out)

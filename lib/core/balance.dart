@@ -516,4 +516,9 @@ abstract final class Balance {
   /// A pickup is a vest this often (else ammunition), and how much vest it gives.
   static const double pickupVestShare = 0.12, pickupVest = 50;
   static const double vestMax = 100;
+
+  // ---------------------------------------------------------------- places (plan §8.6)
+
+  /// A place's panel opens within this distance of its door.
+  static const double siteDoorRadius = 5;
 }

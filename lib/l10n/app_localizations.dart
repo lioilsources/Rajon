@@ -520,6 +520,222 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'+ crew'**
   String get debugCrew;
+
+  /// No description provided for @roleDispatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Dispatch'**
+  String get roleDispatch;
+
+  /// No description provided for @siteDispatch0.
+  ///
+  /// In en, this message translates to:
+  /// **'Antenna Dispatch'**
+  String get siteDispatch0;
+
+  /// No description provided for @siteDispatch1.
+  ///
+  /// In en, this message translates to:
+  /// **'Noticeboard Dispatch'**
+  String get siteDispatch1;
+
+  /// No description provided for @siteDispatch2.
+  ///
+  /// In en, this message translates to:
+  /// **'Lookout Dispatch'**
+  String get siteDispatch2;
+
+  /// No description provided for @roleFuel.
+  ///
+  /// In en, this message translates to:
+  /// **'Fuel'**
+  String get roleFuel;
+
+  /// No description provided for @siteFuel0.
+  ///
+  /// In en, this message translates to:
+  /// **'Pump Corner Fuel'**
+  String get siteFuel0;
+
+  /// No description provided for @siteFuel1.
+  ///
+  /// In en, this message translates to:
+  /// **'Jerrycan Fuel'**
+  String get siteFuel1;
+
+  /// No description provided for @siteFuel2.
+  ///
+  /// In en, this message translates to:
+  /// **'Express Fuel'**
+  String get siteFuel2;
+
+  /// No description provided for @siteFuel3.
+  ///
+  /// In en, this message translates to:
+  /// **'Hilltop Fuel'**
+  String get siteFuel3;
+
+  /// No description provided for @roleWorkshop.
+  ///
+  /// In en, this message translates to:
+  /// **'Workshop'**
+  String get roleWorkshop;
+
+  /// No description provided for @siteWorkshop0.
+  ///
+  /// In en, this message translates to:
+  /// **'Jack Workshop'**
+  String get siteWorkshop0;
+
+  /// No description provided for @siteWorkshop1.
+  ///
+  /// In en, this message translates to:
+  /// **'Spanner Workshop'**
+  String get siteWorkshop1;
+
+  /// No description provided for @siteWorkshop2.
+  ///
+  /// In en, this message translates to:
+  /// **'Sheet Metal Workshop'**
+  String get siteWorkshop2;
+
+  /// No description provided for @siteWorkshop3.
+  ///
+  /// In en, this message translates to:
+  /// **'Gate Workshop'**
+  String get siteWorkshop3;
+
+  /// No description provided for @roleBistro.
+  ///
+  /// In en, this message translates to:
+  /// **'Bistro'**
+  String get roleBistro;
+
+  /// No description provided for @siteBistro0.
+  ///
+  /// In en, this message translates to:
+  /// **'Schnitzel Bistro'**
+  String get siteBistro0;
+
+  /// No description provided for @siteBistro1.
+  ///
+  /// In en, this message translates to:
+  /// **'Pocket Bistro'**
+  String get siteBistro1;
+
+  /// No description provided for @siteBistro2.
+  ///
+  /// In en, this message translates to:
+  /// **'Corner Bistro'**
+  String get siteBistro2;
+
+  /// No description provided for @siteBistro3.
+  ///
+  /// In en, this message translates to:
+  /// **'Casserole Bistro'**
+  String get siteBistro3;
+
+  /// No description provided for @siteBistro4.
+  ///
+  /// In en, this message translates to:
+  /// **'Below Baba Bistro'**
+  String get siteBistro4;
+
+  /// No description provided for @siteBistro5.
+  ///
+  /// In en, this message translates to:
+  /// **'Sausage Bistro'**
+  String get siteBistro5;
+
+  /// No description provided for @roleBar.
+  ///
+  /// In en, this message translates to:
+  /// **'Crew bar'**
+  String get roleBar;
+
+  /// No description provided for @siteBar0.
+  ///
+  /// In en, this message translates to:
+  /// **'Crew Bar Anchor'**
+  String get siteBar0;
+
+  /// No description provided for @siteBar1.
+  ///
+  /// In en, this message translates to:
+  /// **'Crew Bar Neon'**
+  String get siteBar1;
+
+  /// No description provided for @siteBar2.
+  ///
+  /// In en, this message translates to:
+  /// **'Crew Bar Barrel'**
+  String get siteBar2;
+
+  /// No description provided for @siteBar3.
+  ///
+  /// In en, this message translates to:
+  /// **'Crew Bar Boatman'**
+  String get siteBar3;
+
+  /// No description provided for @roleArmory.
+  ///
+  /// In en, this message translates to:
+  /// **'Armoury'**
+  String get roleArmory;
+
+  /// No description provided for @siteArmory0.
+  ///
+  /// In en, this message translates to:
+  /// **'Grille Armoury'**
+  String get siteArmory0;
+
+  /// No description provided for @siteArmory1.
+  ///
+  /// In en, this message translates to:
+  /// **'Shopfront Armoury'**
+  String get siteArmory1;
+
+  /// No description provided for @siteArmory2.
+  ///
+  /// In en, this message translates to:
+  /// **'Safety Catch Armoury'**
+  String get siteArmory2;
+
+  /// No description provided for @roleHarbour.
+  ///
+  /// In en, this message translates to:
+  /// **'Harbour'**
+  String get roleHarbour;
+
+  /// No description provided for @siteHarbour0.
+  ///
+  /// In en, this message translates to:
+  /// **'Current Harbour'**
+  String get siteHarbour0;
+
+  /// No description provided for @siteHarbour1.
+  ///
+  /// In en, this message translates to:
+  /// **'Footbridge Harbour'**
+  String get siteHarbour1;
+
+  /// No description provided for @siteHarbour2.
+  ///
+  /// In en, this message translates to:
+  /// **'Ripple Harbour'**
+  String get siteHarbour2;
+
+  /// No description provided for @siteHarbour3.
+  ///
+  /// In en, this message translates to:
+  /// **'Mooring Harbour'**
+  String get siteHarbour3;
+
+  /// No description provided for @mapLegend.
+  ///
+  /// In en, this message translates to:
+  /// **'Legend'**
+  String get mapLegend;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

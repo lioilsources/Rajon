@@ -1,8 +1,10 @@
+import 'dart:math' as math;
 import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:rajon/core/map/tile_data.dart';
 import 'package:rajon/core/map/world_data.dart';
+import 'package:rajon/core/vec2.dart';
 import 'package:test/test.dart';
 
 WorldData loadWorld() => WorldData.parse(Uint8List.fromList(gzip.decode(File('assets/map/world.bin').readAsBytesSync())));
@@ -67,4 +69,36 @@ void main() {
     }
     expect(degree.where((d) => d >= 3).length, greaterThan(300));
   });
+
+  test('every place role is on the map at least three times, spread out, by a road', () {
+    final w = loadWorld();
+    final lines = [for (final e in w.roads.edges) e.points];
+    double toRoad(Vec2 p) {
+      var best = double.infinity;
+      for (final pts in lines) {
+        for (var i = 0; i + 1 < pts.length; i++) {
+          best = math.min(best, _segDist(p, pts[i], pts[i + 1]));
+        }
+      }
+      return best;
+    }
+
+    for (final role in SiteRole.values) {
+      final of = w.sites.where((s) => s.role == role).toList();
+      expect(of.length, greaterThanOrEqualTo(3), reason: role.name);
+      for (var i = 0; i < of.length; i++) {
+        expect(toRoad(of[i].door), lessThan(0.5), reason: '${role.name} door');
+        for (var j = i + 1; j < of.length; j++) {
+          expect((of[i].pos - of[j].pos).length, greaterThan(150), reason: '${role.name} spread');
+        }
+      }
+    }
+  });
+}
+
+double _segDist(Vec2 p, Vec2 a, Vec2 b) {
+  final ab = b - a;
+  final len2 = ab.x * ab.x + ab.y * ab.y;
+  final t = len2 == 0 ? 0.0 : (((p.x - a.x) * ab.x + (p.y - a.y) * ab.y) / len2).clamp(0.0, 1.0);
+  return (p - (a + ab * t)).length;
 }
