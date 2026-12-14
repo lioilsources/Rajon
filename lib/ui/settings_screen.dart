@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/balance.dart';
 import '../game/input_scheme.dart';
 import '../game/palette.dart';
 import '../l10n/app_localizations.dart';
@@ -30,6 +31,31 @@ class SettingsScreen extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             Text(l.schemeHint, style: const TextStyle(color: Palette.muted)),
+            const SizedBox(height: 32),
+            ValueListenableBuilder<double>(
+              valueListenable: Settings.buildingHeight,
+              builder: (context, h, _) => Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(child: Text(l.heightLabel, style: Theme.of(context).textTheme.titleMedium)),
+                      Text(l.heightValue((h * 100).round())),
+                    ],
+                  ),
+                  Slider(
+                    key: const Key('heightSlider'),
+                    value: h,
+                    min: Balance.maxDrawHeightFactorMin,
+                    max: Balance.maxDrawHeightFactorMax,
+                    divisions: 12,
+                    onChanged: (v) => Settings.buildingHeight.value = v,
+                    onChangeEnd: Settings.setBuildingHeight,
+                  ),
+                  Text(l.heightHint, style: const TextStyle(color: Palette.muted)),
+                ],
+              ),
+            ),
           ],
         ),
       ),

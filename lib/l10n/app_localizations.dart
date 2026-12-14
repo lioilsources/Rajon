@@ -221,6 +221,24 @@ abstract class AppLocalizations {
   /// **'Look around: drag across the map. On a keyboard, Shift and a direction.'**
   String get schemeHint;
 
+  /// No description provided for @heightLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Building height'**
+  String get heightLabel;
+
+  /// No description provided for @heightValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent} %'**
+  String heightValue(int percent);
+
+  /// No description provided for @heightHint.
+  ///
+  /// In en, this message translates to:
+  /// **'How tall the tallest buildings are drawn. Lower shows more of the street.'**
+  String get heightHint;
+
   /// No description provided for @btnVehicle.
   ///
   /// In en, this message translates to:

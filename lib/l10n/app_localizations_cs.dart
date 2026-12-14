@@ -80,6 +80,17 @@ class AppLocalizationsCs extends AppLocalizations {
   String get schemeHint => 'Rozhlédnutí: táhni prstem po mapě. Na klávesnici Shift a směr.';
 
   @override
+  String get heightLabel => 'Výška domů';
+
+  @override
+  String heightValue(int percent) {
+    return '$percent %';
+  }
+
+  @override
+  String get heightHint => 'Jak vysoko se kreslí nejvyšší domy. Nižší ukáže víc ulice.';
+
+  @override
   String get btnVehicle => 'Vůz';
 
   @override

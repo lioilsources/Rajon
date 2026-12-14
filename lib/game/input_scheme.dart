@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../core/balance.dart';
+
 /// Touch control schemes (plan §7). Both produce the same [PlayerIntent]s.
 enum InputScheme { a, b }
 
@@ -11,9 +13,23 @@ class Settings {
   static final ValueNotifier<InputScheme> scheme = ValueNotifier(InputScheme.a);
   static const _schemeKey = 'input_scheme';
 
+  /// Cap on drawn building height, see [Balance.maxDrawHeightFactor].
+  static final ValueNotifier<double> buildingHeight = ValueNotifier(Balance.maxDrawHeightFactor);
+  static const _heightKey = 'building_height';
+
   static Future<void> load() async {
     final prefs = await SharedPreferences.getInstance();
     scheme.value = InputScheme.values.asNameMap()[prefs.getString(_schemeKey)] ?? InputScheme.a;
+    buildingHeight.value = _clampHeight(prefs.getDouble(_heightKey) ?? Balance.maxDrawHeightFactor);
+  }
+
+  static double _clampHeight(double v) =>
+      v.clamp(Balance.maxDrawHeightFactorMin, Balance.maxDrawHeightFactorMax).toDouble();
+
+  static Future<void> setBuildingHeight(double v) async {
+    buildingHeight.value = _clampHeight(v);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setDouble(_heightKey, buildingHeight.value);
   }
 
   static Future<void> setScheme(InputScheme s) async {

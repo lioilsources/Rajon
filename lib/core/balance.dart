@@ -32,7 +32,10 @@ abstract final class Balance {
   static const double cameraHeightOnFoot = 28;
 
   /// Buildings are drawn at most this fraction of the camera height tall.
-  static const double maxDrawHeightFactor = 0.45;
+  /// Default of the player setting; the slider runs between min and max.
+  static const double maxDrawHeightFactor = 0.6;
+  static const double maxDrawHeightFactorMin = 0.3;
+  static const double maxDrawHeightFactorMax = 0.9;
 
   /// People and vehicles are drawn this much larger than their collision size.
   static const double spriteScale = 1.4;

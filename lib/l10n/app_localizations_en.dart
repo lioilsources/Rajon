@@ -80,6 +80,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get schemeHint => 'Look around: drag across the map. On a keyboard, Shift and a direction.';
 
   @override
+  String get heightLabel => 'Building height';
+
+  @override
+  String heightValue(int percent) {
+    return '$percent %';
+  }
+
+  @override
+  String get heightHint => 'How tall the tallest buildings are drawn. Lower shows more of the street.';
+
+  @override
   String get btnVehicle => 'Car';
 
   @override

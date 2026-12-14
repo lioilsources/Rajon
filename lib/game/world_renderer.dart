@@ -46,6 +46,9 @@ class WorldRenderer {
     height: Balance.cameraHeightOnFoot * viewWidth / Balance.viewWidthOnFoot,
   );
 
+  /// Cap on drawn building height as a fraction of the camera height (player setting).
+  double heightFactor = Balance.maxDrawHeightFactor;
+
   void render(Canvas canvas, Size size, Sim sim, double camX, double camY, {double viewWidth = Balance.viewWidthOnFoot}) {
     final v = projection(size, camX, camY, viewWidth);
     final scale = v.scale;
@@ -142,7 +145,7 @@ class WorldRenderer {
   }
 
   void _drawTree(Canvas canvas, ViewProjection v, PropData t) {
-    final z = math.min(t.b.toDouble(), v.height * Balance.maxDrawHeightFactor);
+    final z = math.min(t.b.toDouble(), v.height * heightFactor);
     final k = v.k(z);
     final c = Offset(v.sx(t.x, z), v.sy(t.y, z));
     final r = t.a / 10 * v.scale * k;
@@ -151,7 +154,7 @@ class WorldRenderer {
   }
 
   void _drawBuilding(Canvas canvas, ViewProjection v, BuildingData b) {
-    final z = math.min(b.height, v.height * Balance.maxDrawHeightFactor);
+    final z = math.min(b.height, v.height * heightFactor);
     final wallBase = MapStyle.wall(b);
     final hasWindows = b.kind != BuildingKind.garage && b.kind != BuildingKind.roof && z >= 5;
     if (b.kind != BuildingKind.roof) {

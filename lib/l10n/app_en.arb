@@ -46,6 +46,16 @@
   "schemeA": "A: stick and buttons",
   "schemeB": "B: two sticks",
   "schemeHint": "Look around: drag across the map. On a keyboard, Shift and a direction.",
+  "heightLabel": "Building height",
+  "heightValue": "{percent} %",
+  "@heightValue": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "heightHint": "How tall the tallest buildings are drawn. Lower shows more of the street.",
   "btnVehicle": "Car",
   "btnJump": "Jump",
   "btnDeck": "Deck",
