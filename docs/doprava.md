@@ -1,0 +1,40 @@
+# Doprava a chodci (M3)
+
+Kód je v `lib/core/traffic/`, čísla v `lib/core/balance.dart`, plán v `Prompts/01-PLAN-flutter-hanspaulka.md` §8.4 a §8.5.
+
+## Síť
+
+`RoadNet` vzniká při startu z grafu v `world.bin` (`docs/map-format.md`):
+
+- **Pruh** je jeden směr úseku, odsazený vpravo a zkrácený o křižovatku. Kde se parkuje, jede auto blíž ke středu.
+- **Spojka** vede křižovatkou z konce pruhu na začátek jiného (Bézierova křivka). Spojky, které se kříží nebo míří do stejného pruhu, jsou ve střetu. Otočka je jen ve slepé ulici.
+- **Semafor** má dvě fáze podle směru příjezdu: zelená 12 s, žlutá 2 s, všude červená 1 s. Posun cyklu je podle čísla uzlu.
+- **Chodník** je strana úseku. Na rohu navazuje na sousední chodník, pokud oba existují. Přechody spojují protější chodníky.
+
+## Auta
+
+Každé auto jede po pruhu a spojce, rychlost řídí model inteligentního řidiče. Odstup drží od auta před sebou, od stop čáry, od obsazeného přechodu a od stojícího vozu, který do pruhu zasahuje aspoň o půl metru.
+
+Do křižovatky smí auto, jen když:
+
+1. nemá červenou (na žlutou jen tehdy, když už nezastaví);
+2. žádná spojka ve střetu není obsazená;
+3. výjezd má místo a přechod za křižovatkou je volný;
+4. nemá dát přednost nikomu, kdo se blíží.
+
+Pořadí předností: semafor, značka (dej přednost, stop), vyšší třída silnice, levé odbočení dává přednost protijedoucím, pravidlo pravé ruky. Když na sebe čekají všichni dokola, pojede ten, kdo stojí nejdéle.
+
+Za stojící překážkou auto po 3 s troubí. Po 7 s předjede, je-li protisměr volný, jinak čeká dál. Auto, které stojí 30 s a hráč je dál než 60 m, zmizí.
+
+Auta vznikají v bublině 180 m kolem hráče, nová aspoň 75 m od něj, a mizí za jejím okrajem.
+
+## Chodci
+
+Chodí po chodnících ve třech stopách a vyhýbají se si. Na rohu jdou dál, na přechodu občas přejdou. Na semaforu čekají na červenou pro auta, jinak počkají, až auto zastaví.
+
+Při střelbě (`Sim.alarm`) utíkají a pak se vrátí na nejbližší chodník. Řidiči: polovina ujede, polovina vystoupí a uteče. Kdo hráči ukradne auto, uteče také.
+
+## Testy
+
+- `test/core/traffic/traffic_scenarios_test.dart`: scénáře (1) až (6) z M3 na umělých křižovatkách.
+- `test/core/traffic/city_test.dart`: počty u Vítězného náměstí, deset minut bez zácpy (scénář 7) na třech místech, chodci mimo vozovku, determinismus, krádež auta, střelba.

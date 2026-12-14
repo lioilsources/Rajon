@@ -405,7 +405,9 @@ class MapBuild:
                     for side, has in (("left", left), ("right", right)):
                         if not has:
                             continue
-                        sign = 1 if side == "left" else -1
+                        # Shapely's positive offset is to the left with y up, which is to the
+                        # right on our y-south map.
+                        sign = -1 if side == "left" else 1
                         try:
                             off = ln.offset_curve(sign * width / 2, join_style="mitre", mitre_limit=2)
                         except shapely.errors.GEOSException:
@@ -482,7 +484,8 @@ class MapBuild:
             res.append(True if covered > 0.3 else None)
         if res[0] is None and res[1] is None:
             return None, None
-        return bool(res[0]), bool(res[1])
+        # Probes went to shapely's left first, which is the map's right.
+        return bool(res[1]), bool(res[0])
 
     def add_zebra(self, ln: LineString) -> None:
         if ln.length < 2:

@@ -6,6 +6,9 @@ import 'intent.dart';
 import 'map/collision_map.dart';
 import 'map/world_data.dart';
 import 'rng.dart';
+import 'traffic/pedestrians.dart';
+import 'traffic/road_net.dart';
+import 'traffic/traffic.dart';
 import 'vec2.dart';
 import 'vehicle.dart';
 
@@ -45,7 +48,7 @@ class PlayerState {
 }
 
 /// Things the player should hear about; the game turns them into messages.
-enum SimEventKind { boarded, leftVehicle, noVehicle, dockFirst, splash, emptyTank, onDeck, atHelm }
+enum SimEventKind { carjacked, boarded, leftVehicle, noVehicle, dockFirst, splash, emptyTank, onDeck, atHelm }
 
 class SimEvent {
   const SimEvent(this.kind, {this.vehicle});
@@ -67,13 +70,22 @@ class FerryState {
 /// The whole game simulation. Pure Dart, deterministic, fixed step.
 ///
 /// Rendering only reads it. Same seed + same intents = same [fingerprint].
-class Sim {
-  Sim({int seed = Balance.defaultWorldSeed, CollisionMap? collision, Vec2 spawn = Vec2.zero, this.world})
-    : worldSeed = seed,
-      rng = Rng(seed),
-      collision = collision ?? CollisionMap.empty(),
-      players = [PlayerState(pos: spawn)] {
+class Sim implements TrafficHost {
+  Sim({
+    int seed = Balance.defaultWorldSeed,
+    CollisionMap? collision,
+    Vec2 spawn = Vec2.zero,
+    this.world,
+    RoadNet? roads,
+    bool populate = true,
+  }) : worldSeed = seed,
+       rng = Rng(seed),
+       collision = collision ?? CollisionMap.empty(),
+       players = [PlayerState(pos: spawn)] {
     physics = VehiclePhysics(this.collision, world?.surface ?? SurfaceGrid.empty);
+    net = roads ?? (world != null ? RoadNet.build(world!.roads) : RoadNet.empty);
+    traffic = Traffic(net, seed)..autoSpawn = populate;
+    pedestrians = Pedestrians(net, seed)..autoSpawn = populate;
     if (world != null) _populate(world!, spawn);
   }
 
@@ -88,13 +100,58 @@ class Sim {
   final List<FerryState> ferries = [];
   late final VehiclePhysics physics;
 
+  /// Lanes, junctions and sidewalks; cars and walkers on them (plan §8.4, §8.5).
+  late final RoadNet net;
+  late final Traffic traffic;
+  late final Pedestrians pedestrians;
+  int _nextVehicleId = 1;
+
   /// Events from the last steps; the caller drains them.
   final List<SimEvent> events = [];
 
   /// Steps run so far.
   int tick = 0;
 
+  @override
   double get time => tick * Balance.tickDt;
+
+  // ---------------------------------------------------------------- traffic host
+
+  @override
+  List<Vec2> get viewers => [for (final p in players) p.pos];
+
+  @override
+  List<VehicleState> get allVehicles => vehicles;
+
+  @override
+  VehicleState spawnVehicle(VehicleKind kind, Vec2 pos, double heading) => addVehicle(kind, pos, heading, fuel: 60);
+
+  @override
+  void removeVehicle(int id) {
+    vehicles.removeWhere((v) => v.id == id);
+    for (final p in players) {
+      if (p.vehicleId == id) p.vehicleId = null;
+    }
+  }
+
+  @override
+  Iterable<Vec2> get peopleInRoad sync* {
+    for (final p in players) {
+      if (p.vehicleId == null) yield p.pos;
+    }
+    yield* pedestrians.inRoad;
+  }
+
+  @override
+  bool crossingBlocked(int crossingId) => pedestrians.crossingBlocked(crossingId);
+
+  /// Gunfire at [at] (plan §8.4–8.5): walkers run, drivers drive off or get out and run.
+  void alarm(Vec2 at, double radius) {
+    for (final v in traffic.alarm(this, at, radius)) {
+      pedestrians.addRunner(v.local(0, -(v.spec.width / 2 + 0.6)), at, collision);
+    }
+    pedestrians.alarm(at, radius);
+  }
 
   static const double _dt = Balance.tickDt;
   static final int _jumpIgnore = (1 << BarrierKind.fence) | (1 << BarrierKind.hedge) | (1 << BarrierKind.water);
@@ -109,7 +166,7 @@ class Sim {
 
   /// Adds a vehicle and returns it (tests and the world seed use this).
   VehicleState addVehicle(VehicleKind kind, Vec2 pos, double heading, {double fuel = 80}) {
-    final v = VehicleState(id: vehicles.length + 1, kind: kind, pos: pos, heading: heading, fuel: fuel);
+    final v = VehicleState(id: _nextVehicleId++, kind: kind, pos: pos, heading: heading, fuel: fuel);
     vehicles.add(v);
     return v;
   }
@@ -120,6 +177,8 @@ class Sim {
     for (final f in ferries) {
       _runFerry(f);
     }
+    traffic.step(this);
+    pedestrians.step(this, traffic, collision);
     for (var i = 0; i < players.length; i++) {
       _stepPlayer(players[i], intents[i]);
     }
@@ -275,6 +334,15 @@ class Sim {
     if (best.kind == VehicleKind.ferry) {
       _putOnDeck(p, best, best.pos);
     } else {
+      // Taking a car from its driver: the driver gets out and runs.
+      if (traffic.release(best.id) != null) {
+        pedestrians.addRunner(best.local(0, -(best.spec.width / 2 + 0.6)), p.pos, collision);
+        p.vehicleId = best.id;
+        p.atHelm = true;
+        p.pos = best.pos;
+        events.add(SimEvent(SimEventKind.carjacked, vehicle: best.kind));
+        return;
+      }
       p.vehicleId = best.id;
       p.atHelm = true;
       p.pos = best.pos;
@@ -456,14 +524,17 @@ class Sim {
 
   bool _park(VehicleKind kind, ParkingSlot slot, {double fuel = 80}) {
     final spec = Balance.vehicles[kind]!;
-    final probe = VehicleState(id: -1, kind: kind, pos: slot.pos, heading: slot.heading);
+    // Slots fit a car; anything wider stands further onto the pavement (to the right of the slot).
+    final out = math.max(0.0, (spec.width - Balance.vehicles[VehicleKind.sedan]!.width) / 2);
+    final pos = slot.pos + Vec2(math.cos(slot.heading), math.sin(slot.heading)) * out;
+    final probe = VehicleState(id: -1, kind: kind, pos: pos, heading: slot.heading);
     for (final o in probe.circleOffsets) {
       if (!collision.isFree(probe.pos + probe.forward * o, spec.width / 2)) return false;
     }
     for (final v in vehicles) {
-      if ((v.pos - slot.pos).length < (spec.length + v.spec.length) / 2 + 0.5) return false;
+      if ((v.pos - pos).length < (spec.length + v.spec.length) / 2 + 0.5) return false;
     }
-    addVehicle(kind, slot.pos, slot.heading, fuel: fuel);
+    addVehicle(kind, pos, slot.heading, fuel: fuel);
     return true;
   }
 
@@ -485,6 +556,8 @@ class Sim {
       h.addInt(p.vehicleId ?? -1);
       h.addDouble(p.jumpLeft);
     }
+    traffic.fingerprint(h.addInt, h.addDouble);
+    pedestrians.fingerprint(h.addInt, h.addDouble);
     for (final v in vehicles) {
       h.addInt(v.id);
       h.addDouble(v.pos.x);
@@ -518,6 +591,7 @@ class Sim {
     ],
     'vehicles': [
       for (final v in vehicles)
+        if (traffic.carOf(v.id) == null)
         {'id': v.id, 'k': v.kind.name, 'x': v.pos.x, 'y': v.pos.y, 'h': v.heading, 's': v.speed, 'hp': v.hp, 'f': v.fuel},
     ],
   };
@@ -544,6 +618,7 @@ class Sim {
           ..speed = d(v['s']),
       );
     }
+    sim._nextVehicleId = sim.vehicles.fold(0, (m, v) => math.max(m, v.id)) + 1;
     if (world != null) {
       final ferryIds = [for (final v in sim.vehicles) if (v.kind == VehicleKind.ferry) v.id];
       for (var i = 0; i < world.ferries.length && i < ferryIds.length; i++) {

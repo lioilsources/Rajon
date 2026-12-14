@@ -394,6 +394,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You are at the helm'**
   String get msgAtHelm;
+
+  /// No description provided for @msgCarjacked.
+  ///
+  /// In en, this message translates to:
+  /// **'The driver ran off. The car is yours.'**
+  String get msgCarjacked;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

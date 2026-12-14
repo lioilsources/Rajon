@@ -173,4 +173,7 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get msgAtHelm => 'Jsi u kormidla';
+
+  @override
+  String get msgCarjacked => 'Řidič utekl, auto je tvoje.';
 }
