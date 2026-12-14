@@ -24,7 +24,6 @@ class RajonGame extends FlameGame with KeyboardEvents {
   final Stopwatch _watch = Stopwatch();
 
   PlayerIntent _keyIntent = PlayerIntent.idle;
-  double _stepMicros = 0;
   int _stepsRun = 0;
 
   @override
@@ -47,11 +46,12 @@ class RajonGame extends FlameGame with KeyboardEvents {
       sim.step([_keyIntent]);
     }
     _watch.stop();
-    _stepMicros = _watch.elapsedMicroseconds.toDouble();
-    _lastDt = dt;
+    // Published here, not from render: listeners may rebuild widgets, which is
+    // not allowed during paint. The draw time is the previous frame's.
+    stats.frame(dt, _watch.elapsedMicroseconds.toDouble(), _drawMicros, _stepsRun);
   }
 
-  double _lastDt = 0;
+  double _drawMicros = 0;
 
   @override
   void render(Canvas canvas) {
@@ -61,7 +61,7 @@ class RajonGame extends FlameGame with KeyboardEvents {
     _drawWorld(canvas);
     super.render(canvas);
     _watch.stop();
-    stats.frame(_lastDt, _stepMicros, _watch.elapsedMicroseconds.toDouble(), _stepsRun);
+    _drawMicros = _watch.elapsedMicroseconds.toDouble();
   }
 
   /// Placeholder world until the map arrives in M1: a metre grid and the player.
