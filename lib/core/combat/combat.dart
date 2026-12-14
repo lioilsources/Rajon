@@ -1,0 +1,1004 @@
+import 'dart:math' as math;
+
+import '../balance.dart';
+import '../intent.dart';
+import '../map/collision_map.dart';
+import '../map/world_data.dart';
+import '../rng.dart';
+import '../sim.dart';
+import '../traffic/pedestrians.dart';
+import '../vec2.dart';
+import '../vehicle.dart';
+import 'weapons.dart';
+
+enum Team { player, enemy }
+
+enum ShotKind { bullet, shell, rocket, grenade, flame }
+
+enum ActorKind { hostile, crew }
+
+/// A hostile or a crew member (plan §8.7).
+class Actor {
+  Actor(this.id, this.kind, this.pos, this.maxHp, this.weapon) : hp = maxHp, home = pos;
+
+  final int id;
+  final ActorKind kind;
+  Vec2 pos;
+  double heading = 0;
+  double hp;
+  final double maxHp;
+  WeaponKind weapon;
+  double cool = 0;
+
+  /// Patrol centre (hostiles) and current stroll target.
+  Vec2 home;
+  Vec2? stroll;
+  double strollWait = 0;
+
+  /// Patrol area index (hostiles), name index (crew).
+  int area = -1, name = 0;
+
+  /// Riding in this vehicle (crew).
+  int? vehicleId;
+
+  bool dead = false;
+  double deadAge = 0;
+
+  Team get team => kind == ActorKind.crew ? Team.player : Team.enemy;
+}
+
+/// Something flying: a bullet, shell, rocket, grenade or a lick of flame.
+class Shot {
+  Shot(this.kind, this.team, this.weapon, this.pos, this.vel, this.left);
+
+  final ShotKind kind;
+  final Team team;
+  final WeaponKind weapon;
+  Vec2 pos;
+  final Vec2 vel;
+
+  /// Distance left (or, for a grenade, flight time left).
+  double left;
+
+  /// The vehicle it was fired from, which it cannot hit.
+  int fromVehicle = -1;
+
+  /// Grenades: where from, where to and the whole flight time.
+  Vec2 from = Vec2.zero, to = Vec2.zero;
+  double flight = 0;
+  bool done = false;
+
+  /// Height above the ground for drawing (grenade arc).
+  double get z {
+    if (kind != ShotKind.grenade || flight <= 0) return 1.2;
+    final t = 1 - left / flight;
+    return 0.6 + 4 * (from - to).length * 0.12 * t * (1 - t);
+  }
+}
+
+class Mine {
+  Mine(this.pos, this.owner);
+
+  final Vec2 pos;
+  final int owner;
+  double arm = Balance.mineArm;
+}
+
+/// A blast for drawing; it does its damage when made.
+class Blast {
+  Blast(this.pos, this.radius);
+
+  final Vec2 pos;
+  final double radius;
+  double age = 0;
+}
+
+class _Patrol {
+  _Patrol(this.centre);
+
+  final Vec2 centre;
+  final List<Actor> group = [];
+  double cooldown = 0;
+}
+
+/// Weapons, damage, fire, mines, hostiles, crew and pickups (plan §8.2, §8.3, §8.7).
+class Combat {
+  Combat(this.sim) : rng = Rng(sim.worldSeed ^ 0x3C6EF372) {
+    _initPatrols();
+    _initPickups();
+  }
+
+  final Sim sim;
+  final Rng rng;
+  final List<Shot> shots = [];
+  final List<Mine> mines = [];
+  final List<Blast> blasts = [];
+  final List<Actor> actors = [];
+  final List<_Patrol> _patrols = [];
+
+  /// Pickup spots that hold something now, and taken ones with time to come back.
+  final Set<int> activePickups = {};
+  final Map<int, double> takenPickups = {};
+
+  /// The player's trail, newest last, for the crew to follow.
+  final List<Vec2> trail = [];
+
+  int _nextActorId = 1, _tick = 0;
+  double _lastAlarm = -99;
+
+  static const double _dt = Balance.tickDt;
+
+  /// Barriers that bullets fly over: fences, hedges, water's edge, rails.
+  static final int _shotIgnore =
+      (1 << BarrierKind.fence) | (1 << BarrierKind.hedge) | (1 << BarrierKind.water) | (1 << BarrierKind.rail);
+
+  CollisionMap get _collision => sim.collision;
+  List<PickupSpot> get _spots => sim.world?.pickupSpots ?? const [];
+
+  // ---------------------------------------------------------------- step
+
+  void step(List<PlayerIntent> intents) {
+    _tick++;
+    for (var i = 0; i < sim.players.length; i++) {
+      _player(sim.players[i], intents[i]);
+    }
+    _impacts();
+    _shots();
+    _mines();
+    _vehicles();
+    _actors();
+    if (_tick % 30 == 5) _patrol();
+    if (_tick % 6 == 0) _pickups();
+    for (final b in blasts) {
+      b.age += _dt;
+    }
+    blasts.removeWhere((b) => b.age > 0.7);
+  }
+
+  // ---------------------------------------------------------------- the player
+
+  void _player(PlayerState p, PlayerIntent it) {
+    if (p.fireCool > 0) p.fireCool = math.max(0, p.fireCool - _dt);
+    final nextPress = it.nextWeapon && !p.prevNext;
+    final minePress = it.mine && !p.prevMine;
+    final dropPress = it.dropCrew && !p.prevDrop;
+    p.prevNext = it.nextWeapon;
+    p.prevMine = it.mine;
+    p.prevDrop = it.dropCrew;
+    if (nextPress) p.weaponSlot = (p.weaponSlot + 1) % handWeapons.length;
+
+    final v = sim.vehicleById(p.vehicleId);
+    // Boarding and leaving take the crew along.
+    if (p.vehicleId != p.lastVehicle) {
+      if (p.lastVehicle != null) _crewOut(p.lastVehicle!);
+      if (v != null && !v.spec.boat) _crewIn(p, v);
+      p.lastVehicle = p.vehicleId;
+    }
+    if (dropPress && v != null) _crewOut(v.id);
+    if (v == null) _leaveTrail(p);
+    if (minePress && v != null && p.atHelm && !v.spec.boat && !v.wreck) _dropMine(v);
+
+    if (p.hp <= 0) {
+      _die(p);
+      return;
+    }
+    final firing = it.fire || it.fireAt != null;
+    if (!firing || p.fireCool > 0) return;
+    final target = it.fireAt ?? it.aimPoint;
+    if (v != null && p.atHelm && !v.spec.boat) {
+      if (v.wreck) return;
+      final kind = v.spec.tank ? WeaponKind.cannon : WeaponKind.mg;
+      var dir = v.forward;
+      if (!v.spec.tank) dir = _assist(v.pos, dir) ?? dir;
+      _fire(kind, Team.player, v.local(v.spec.length / 2 + 0.6, 0), dir, fromVehicle: v.id);
+      p.fireCool = 1 / Balance.weapons[kind]!.rate;
+      return;
+    }
+    final kind = handWeapons[p.weaponSlot];
+    final spec = Balance.weapons[kind]!;
+    final ammo = p.ammo[kind] ?? 0;
+    if (ammo <= 0) {
+      if (_tick % 30 == 0 || it.fireAt != null) sim.events.add(SimEvent(SimEventKind.noAmmo, weapon: kind));
+      p.fireCool = 0.3;
+      return;
+    }
+    Vec2 dir;
+    if (target != null && (target - p.pos).length > 0.3) {
+      dir = _unit(target - p.pos);
+    } else {
+      final d = it.aimDir;
+      dir = d != null && d.length > 0.2 ? _unit(d) : Vec2(math.sin(p.heading), -math.cos(p.heading));
+      dir = _assist(p.pos, dir) ?? dir;
+    }
+    p.heading = Sim.headingOf(dir);
+    final from = p.pos + dir * 0.6;
+    if (kind == WeaponKind.grenade) {
+      var to = target ?? p.pos + dir * (spec.range * 0.7);
+      if ((to - p.pos).length > spec.range) to = p.pos + dir * spec.range;
+      _throw(Team.player, from, to);
+    } else {
+      _fire(kind, Team.player, from, dir, fromVehicle: v?.id ?? -1);
+    }
+    p.ammo[kind] = ammo - 1;
+    p.fireCool = 1 / spec.rate;
+  }
+
+  /// Turns [dir] onto the nearest hostile within the aim cone, if one is in sight.
+  Vec2? _assist(Vec2 from, Vec2 dir) {
+    Actor? best;
+    var bestD = Balance.aimReach;
+    for (final a in actors) {
+      if (a.dead || a.kind != ActorKind.hostile) continue;
+      final d = a.pos - from;
+      final len = d.length;
+      if (len > bestD || len < 0.1) continue;
+      final cos = (d.x * dir.x + d.y * dir.y) / len;
+      if (cos < math.cos(Balance.aimCone)) continue;
+      if (!lineOfSight(from, a.pos)) continue;
+      best = a;
+      bestD = len;
+    }
+    return best == null ? null : _unit(best.pos - from);
+  }
+
+  /// The hostile nearest to a tapped point, for locking aim on it.
+  Actor? hostileNear(Vec2 p) {
+    Actor? best;
+    var bestD = Balance.aimLockReach;
+    for (final a in actors) {
+      if (a.dead || a.kind != ActorKind.hostile) continue;
+      final d = (a.pos - p).length;
+      if (d < bestD) {
+        best = a;
+        bestD = d;
+      }
+    }
+    return best;
+  }
+
+  void _die(PlayerState p) {
+    final v = sim.vehicleById(p.vehicleId);
+    if (v != null) _crewOut(v.id);
+    p
+      ..vehicleId = null
+      ..atHelm = false
+      ..pos = sim.spawnPoint
+      ..hp = Balance.playerMaxHp
+      ..armor = 0;
+    trail.clear();
+    sim.events.add(const SimEvent(SimEventKind.died));
+  }
+
+  /// Damage to a player on foot (a vest takes a share while it lasts).
+  void hurtPlayer(PlayerState p, double amount) {
+    if (amount <= 0) return;
+    final soak = math.min(p.armor, amount * Balance.vestShare);
+    p.armor -= soak;
+    p.hp = math.max(0, p.hp - (amount - soak));
+  }
+
+  // ---------------------------------------------------------------- firing
+
+  void _fire(WeaponKind kind, Team team, Vec2 from, Vec2 dir, {int fromVehicle = -1}) {
+    final spec = Balance.weapons[kind]!;
+    var d = dir;
+    if (spec.spread > 0) {
+      final a = (rng.nextDouble() * 2 - 1) * spec.spread;
+      final c = math.cos(a), s = math.sin(a);
+      d = Vec2(d.x * c - d.y * s, d.x * s + d.y * c);
+    }
+    final shotKind = switch (kind) {
+      WeaponKind.rocket => ShotKind.rocket,
+      WeaponKind.cannon => ShotKind.shell,
+      WeaponKind.flamer => ShotKind.flame,
+      _ => ShotKind.bullet,
+    };
+    shots.add(Shot(shotKind, team, kind, from, d * spec.speed, spec.range)..fromVehicle = fromVehicle);
+    _heard(from, kind == WeaponKind.flamer ? Balance.gunfireHeard * 0.5 : Balance.gunfireHeard);
+  }
+
+  void _throw(Team team, Vec2 from, Vec2 to) {
+    final spec = Balance.weapons[WeaponKind.grenade]!;
+    final flight = math.max(0.4, (to - from).length / spec.speed);
+    shots.add(
+      Shot(ShotKind.grenade, team, WeaponKind.grenade, from, Vec2.zero, flight)
+        ..from = from
+        ..to = to
+        ..flight = flight,
+    );
+  }
+
+  /// Walkers and drivers hear it; not more often than every couple of seconds.
+  void _heard(Vec2 at, double radius) {
+    if (sim.time - _lastAlarm < 2) return;
+    _lastAlarm = sim.time;
+    sim.alarm(at, radius);
+  }
+
+  bool lineOfSight(Vec2 a, Vec2 b) {
+    final q = _collision.move(a, b, 0.05, ignore: _shotIgnore);
+    return (q - b).length < 0.1;
+  }
+
+  static Vec2 _unit(Vec2 v) {
+    final l = v.length;
+    return l > 1e-9 ? v * (1 / l) : const Vec2(0, -1);
+  }
+
+  // ---------------------------------------------------------------- shots
+
+  void _shots() {
+    for (final s in shots) {
+      if (s.kind == ShotKind.grenade) {
+        s.left -= _dt;
+        final t = (1 - s.left / s.flight).clamp(0.0, 1.0);
+        s.pos = s.from + (s.to - s.from) * t;
+        if (s.left <= 0) {
+          s.done = true;
+          final spec = Balance.weapons[WeaponKind.grenade]!;
+          blast(s.to, spec.radius, spec.damage);
+        }
+        continue;
+      }
+      final step = math.min(s.vel.length * _dt, s.left);
+      final dir = _unit(s.vel);
+      var to = s.pos + dir * step;
+      final wall = _collision.move(s.pos, to, 0.05, ignore: _shotIgnore);
+      final hitWall = (wall - to).length > 1e-6;
+      if (hitWall) to = wall;
+      if (_hitAlong(s, s.pos, to)) {
+        s.done = true;
+        continue;
+      }
+      s.pos = to;
+      s.left -= step;
+      if (hitWall || s.left <= 1e-6) {
+        s.done = true;
+        if (s.kind == ShotKind.rocket || s.kind == ShotKind.shell) {
+          final spec = Balance.weapons[s.weapon]!;
+          blast(s.pos, spec.radius, spec.damage);
+        }
+      }
+    }
+    shots.removeWhere((s) => s.done);
+  }
+
+  /// Finds the first thing on the segment and hits it. True if something was hit.
+  bool _hitAlong(Shot s, Vec2 a, Vec2 b) {
+    final seg = b - a;
+    final len = seg.length;
+    if (len < 1e-9) return false;
+    var bestT = double.infinity;
+    void Function()? hit;
+    final spec = Balance.weapons[s.weapon]!;
+
+    void person(Vec2 p, double r, void Function() onHit) {
+      if (!_near(p, a, len + 2)) return;
+      final t = _segCircle(a, seg, len, p, r);
+      if (t != null && t < bestT) {
+        bestT = t;
+        hit = onHit;
+      }
+    }
+
+    // People on foot.
+    if (s.team == Team.enemy) {
+      for (final p in sim.players) {
+        if (p.vehicleId == null) person(p.pos, 0.5, () => hurtPlayer(p, spec.damage));
+      }
+    }
+    for (final ac in actors) {
+      if (ac.dead || ac.vehicleId != null || ac.team == s.team) continue;
+      person(ac.pos, 0.5, () => _hurtActor(ac, spec.damage, s.team));
+    }
+    for (final w in sim.pedestrians.walkers) {
+      if (w.dead) continue;
+      person(w.pos, 0.45, () => _hurtWalker(w, spec.damage));
+    }
+    // Vehicles: walk the segment.
+    for (final v in sim.vehicles) {
+      if (v.id == s.fromVehicle || !_near(v.pos, a, len + v.spec.length)) continue;
+      if (s.team == Team.enemy && !_occupiedByPlayer(v) && !v.wreck) continue;
+      final n = math.max(1, (len / 0.35).ceil());
+      for (var i = 0; i <= n; i++) {
+        final t = len * i / n;
+        if (t >= bestT) break;
+        final q = a + seg * (t / len);
+        if (v.hullContains(q, 0.05)) {
+          bestT = t;
+          hit = () {
+            if (s.kind == ShotKind.rocket || s.kind == ShotKind.shell) return;
+            damageVehicle(v, spec.damage, spec.damageKind, q);
+          };
+          break;
+        }
+      }
+    }
+    if (hit == null) return false;
+    hit!();
+    if (s.kind == ShotKind.rocket || s.kind == ShotKind.shell) blast(a + seg * (bestT / len), spec.radius, spec.damage);
+    return true;
+  }
+
+  bool _occupiedByPlayer(VehicleState v) =>
+      sim.players.any((p) => p.vehicleId == v.id) || actors.any((a) => a.vehicleId == v.id && !a.dead);
+
+  static bool _near(Vec2 p, Vec2 q, double r) => (p.x - q.x).abs() < r && (p.y - q.y).abs() < r;
+
+  /// Distance along a segment to where it enters a circle, if it does.
+  static double? _segCircle(Vec2 a, Vec2 seg, double len, Vec2 c, double r) {
+    final d = seg * (1 / len);
+    final f = a - c;
+    final b = f.x * d.x + f.y * d.y;
+    final cc = f.x * f.x + f.y * f.y - r * r;
+    if (cc <= 0) return 0;
+    final disc = b * b - cc;
+    if (disc < 0) return null;
+    final t = -b - math.sqrt(disc);
+    return t >= 0 && t <= len ? t : null;
+  }
+
+  // ---------------------------------------------------------------- damage
+
+  /// Blast at [at]: damage falls to 40 % at the edge of [radius] (plan §8.3).
+  void blast(Vec2 at, double radius, double damage) {
+    blasts.add(Blast(at, radius));
+    for (final v in List.of(sim.vehicles)) {
+      if (!_near(v.pos, at, radius + v.spec.length)) continue;
+      final d = v.hullDistance(at);
+      if (d >= radius) continue;
+      damageVehicle(v, damage * (1 - 0.6 * d / radius), DamageKind.blast, at);
+    }
+    double falloff(Vec2 p) {
+      final d = (p - at).length;
+      return d >= radius ? 0 : damage * (1 - 0.6 * d / radius);
+    }
+
+    for (final p in sim.players) {
+      if (p.vehicleId == null) hurtPlayer(p, falloff(p.pos));
+    }
+    for (final a in actors) {
+      if (!a.dead && a.vehicleId == null) _hurtActor(a, falloff(a.pos), null);
+    }
+    for (final w in sim.pedestrians.walkers) {
+      if (!w.dead) _hurtWalker(w, falloff(w.pos));
+    }
+    for (final m in List.of(mines)) {
+      // Mines nearby go off too.
+      if ((m.pos - at).length < radius * 0.6 && m.arm <= 0) {
+        mines.remove(m);
+        blast(m.pos, Balance.mineRadius, Balance.mineDamage);
+      }
+    }
+    _lastAlarm = -99;
+    _heard(at, Balance.blastHeard);
+  }
+
+  /// Damage to a vehicle by kind (plan §8.2): HP, the zone hit, fire.
+  void damageVehicle(VehicleState v, double amount, DamageKind kind, Vec2 at) {
+    if (v.wreck || amount <= 0) return;
+    if (kind == DamageKind.fire) {
+      v.scorch = v.sinceFlame < Balance.fireGap ? v.scorch + v.sinceFlame : 0;
+      v.sinceFlame = 0;
+    }
+    final eff = amount * damageFactor(kind, v.toughness, exposure: v.scorch);
+    if (kind == DamageKind.fire && v.toughness == Toughness.normal && v.scorch >= Balance.igniteAfterFlame) _ignite(v);
+    if (eff <= 0) return;
+    v.hp = math.max(0, v.hp - eff);
+    v.wear[v.zoneAt(at).index] += eff;
+    if (v.hp < v.spec.hp * Balance.burnBelow) _ignite(v);
+    // A driven car that is shot at: the driver flees, or gets out if it burns.
+    final car = sim.traffic.carOf(v.id);
+    if (car != null) {
+      if (v.burning) {
+        sim.traffic.release(v.id);
+        v.speed = 0;
+        sim.pedestrians.addRunner(v.local(0, -(v.spec.width / 2 + 0.6)), at, _collision);
+      } else {
+        car.fleeing = true;
+      }
+    }
+  }
+
+  void _ignite(VehicleState v) {
+    if (v.burning || v.wreck) return;
+    v.burning = true;
+    if (sim.players.any((p) => p.vehicleId == v.id)) sim.events.add(SimEvent(SimEventKind.burning, vehicle: v.kind));
+  }
+
+  void _hurtActor(Actor a, double amount, Team? by) {
+    if (a.dead || amount <= 0) return;
+    a.hp -= amount;
+    if (a.hp > 0) return;
+    a.dead = true;
+    if (a.kind == ActorKind.hostile && by == Team.player) {
+      for (final p in sim.players) {
+        p.money += Balance.hostileReward / sim.players.length;
+      }
+    }
+    if (a.kind == ActorKind.crew) sim.events.add(const SimEvent(SimEventKind.crewDown));
+  }
+
+  void _hurtWalker(Walker w, double amount) {
+    if (w.dead || amount <= 0) return;
+    w.hp -= amount;
+    if (w.hp <= 0) sim.pedestrians.kill(w);
+  }
+
+  // ---------------------------------------------------------------- vehicles
+
+  /// Crashes and running people over.
+  void _impacts() {
+    for (final v in sim.vehicles) {
+      final at = v.hitAt;
+      if (at != null) {
+        if (v.hitSpeed > Balance.impactMinSpeed) {
+          final dmg = (v.hitSpeed - Balance.impactMinSpeed) * Balance.impactDamage;
+          damageVehicle(v, dmg, DamageKind.impact, at);
+          final o = v.hitOther;
+          if (o != null) damageVehicle(o, dmg, DamageKind.impact, at);
+        }
+        v.hitAt = null;
+      }
+      if (v.speed.abs() <= Balance.runOverSpeed || v.spec.boat || sim.traffic.carOf(v.id) != null) continue;
+      final dmg = (v.speed.abs() - Balance.runOverSpeed) * Balance.runOverDamage;
+      for (final a in actors) {
+        if (a.dead || a.vehicleId != null || !_near(a.pos, v.pos, v.spec.length)) continue;
+        if (v.hullDistance(a.pos) < 0.4) _hurtActor(a, dmg, Team.player);
+      }
+      for (final w in sim.pedestrians.walkers) {
+        if (w.dead || !_near(w.pos, v.pos, v.spec.length)) continue;
+        if (v.hullDistance(w.pos) < 0.4) _hurtWalker(w, dmg);
+      }
+    }
+  }
+
+  /// Fire, blowing up and wrecks.
+  void _vehicles() {
+    for (final v in List.of(sim.vehicles)) {
+      v.sinceFlame += _dt;
+      if (v.sinceFlame > Balance.fireGap) v.scorch = 0;
+      if (v.wreck) {
+        v.wreckAge += _dt;
+        v.speed = 0;
+        if (v.wreckAge > Balance.wreckTime && sim.players.every((p) => (p.pos - v.pos).length > Balance.outOfView)) {
+          sim.removeVehicle(v.id);
+        }
+        continue;
+      }
+      if (!v.burning) continue;
+      v.hp = math.max(0, v.hp - v.spec.hp * Balance.burnRate * _dt);
+      if (v.hp > 0) continue;
+      if (v.fuse < 0) v.fuse = Balance.burnFuse;
+      v.fuse -= _dt;
+      if (v.fuse > 0) continue;
+      _explode(v);
+    }
+  }
+
+  void _explode(VehicleState v) {
+    v
+      ..burning = false
+      ..wreck = true
+      ..speed = 0
+      ..fuse = -1;
+    sim.traffic.release(v.id);
+    // Whoever is inside takes the full blast.
+    for (final p in sim.players) {
+      if (p.vehicleId == v.id) {
+        p.vehicleId = null;
+        p.atHelm = false;
+        hurtPlayer(p, Balance.wreckBlastDamage);
+      }
+    }
+    for (final a in actors) {
+      if (a.vehicleId == v.id) {
+        a.vehicleId = null;
+        a.pos = v.pos;
+        _hurtActor(a, Balance.wreckBlastDamage, null);
+      }
+    }
+    blast(v.pos, Balance.wreckBlastRadius, Balance.wreckBlastDamage);
+  }
+
+  /// Plating from the workshop (plan §8.2); tanks cannot have it.
+  void armor(VehicleState v) {
+    if (!v.spec.tank && !v.spec.boat) v.armored = true;
+  }
+
+  void repair(VehicleState v) {
+    if (!v.wreck) v.repair();
+  }
+
+  // ---------------------------------------------------------------- mines
+
+  void _dropMine(VehicleState v) {
+    if (mines.length >= Balance.mineMax) {
+      sim.events.add(const SimEvent(SimEventKind.mineLimit));
+      return;
+    }
+    mines.add(Mine(v.local(-v.spec.length / 2 - 1.2, 0), v.id));
+  }
+
+  void _mines() {
+    for (final m in List.of(mines)) {
+      if (m.arm > 0) {
+        m.arm -= _dt;
+        continue;
+      }
+      var go = false;
+      for (final v in sim.vehicles) {
+        if (v.spec.boat || !_near(v.pos, m.pos, v.spec.length)) continue;
+        if (v.hullDistance(m.pos) < Balance.mineTrigger * 0.3) go = true;
+      }
+      for (final a in actors) {
+        if (!a.dead && a.vehicleId == null && (a.pos - m.pos).length < Balance.mineTrigger * 0.5) go = true;
+      }
+      for (final w in sim.pedestrians.walkers) {
+        if (!w.dead && (w.pos - m.pos).length < Balance.mineTrigger * 0.5) go = true;
+      }
+      if (go && mines.remove(m)) blast(m.pos, Balance.mineRadius, Balance.mineDamage);
+    }
+  }
+
+  // ---------------------------------------------------------------- crew
+
+  /// Adds a crew member behind the player (the bar hires them in M5).
+  Actor addCrew(int name) {
+    final p = sim.players.first;
+    final at = nearestFree(
+      _collision,
+      p.pos - Vec2(math.sin(p.heading), -math.cos(p.heading)) * 1.5,
+      Balance.personRadius,
+      maxDist: 6,
+    );
+    final a = Actor(_nextActorId++, ActorKind.crew, at, Balance.crewHp, WeaponKind.pistol)..name = name;
+    actors.add(a);
+    return a;
+  }
+
+  List<Actor> get crew => [
+    for (final a in actors)
+      if (a.kind == ActorKind.crew && !a.dead) a,
+  ];
+
+  void _crewIn(PlayerState p, VehicleState v) {
+    var seats = v.spec.seats - 1 - actors.where((a) => a.vehicleId == v.id).length;
+    for (final a in crew) {
+      if (seats <= 0) break;
+      if (a.vehicleId != null || (a.pos - p.pos).length > Balance.crewBoardReach) continue;
+      a.vehicleId = v.id;
+      seats--;
+    }
+  }
+
+  void _crewOut(int vehicleId) {
+    final v = sim.vehicleById(vehicleId);
+    var k = 0;
+    for (final a in actors) {
+      if (a.vehicleId != vehicleId) continue;
+      a.vehicleId = null;
+      if (v != null) {
+        final side = k.isEven ? 1.0 : -1.0;
+        a.pos = nearestFree(
+          _collision,
+          v.local(-k * 0.8, side * (v.spec.width / 2 + 0.8)),
+          Balance.personRadius,
+          maxDist: 6,
+        );
+      }
+      k++;
+    }
+  }
+
+  void _leaveTrail(PlayerState p) {
+    if (trail.isEmpty || (trail.last - p.pos).length > 0.5) {
+      trail.add(p.pos);
+      if (trail.length > 240) trail.removeAt(0);
+    }
+  }
+
+  /// A point [back] metres behind the player along the trail.
+  Vec2 _trailBack(double back) {
+    final p = sim.players.first.pos;
+    var left = back;
+    var prev = p;
+    for (var i = trail.length - 1; i >= 0; i--) {
+      final d = (trail[i] - prev).length;
+      if (d >= left) return prev + (trail[i] - prev) * (left / d);
+      left -= d;
+      prev = trail[i];
+    }
+    return prev;
+  }
+
+  // ---------------------------------------------------------------- actors
+
+  void _actors() {
+    var k = 0;
+    for (final a in actors) {
+      if (a.dead) {
+        a.deadAge += _dt;
+        continue;
+      }
+      if (a.cool > 0) a.cool = math.max(0, a.cool - _dt);
+      if (a.kind == ActorKind.crew) {
+        _crewThink(a, k++);
+      } else {
+        _hostileThink(a);
+      }
+    }
+    actors.removeWhere((a) => a.dead && a.deadAge > Balance.deadBodyTime);
+    // Keep people apart.
+    for (var i = 0; i < actors.length; i++) {
+      final a = actors[i];
+      if (a.dead || a.vehicleId != null) continue;
+      for (var j = i + 1; j < actors.length; j++) {
+        final b = actors[j];
+        if (b.dead || b.vehicleId != null) continue;
+        final d = a.pos - b.pos;
+        final len = d.length;
+        if (len >= 0.9 || len < 1e-6) continue;
+        final push = d * ((0.9 - len) / len / 2);
+        a.pos = _collision.move(a.pos, a.pos + push, Balance.personRadius);
+        b.pos = _collision.move(b.pos, b.pos - push, Balance.personRadius);
+      }
+    }
+  }
+
+  Vec2 _bodyPos(PlayerState p) => sim.vehicleById(p.vehicleId)?.pos ?? p.pos;
+
+  void _hostileThink(Actor a) {
+    Vec2? target;
+    var best = Balance.hostileSight;
+    for (final p in sim.players) {
+      final d = (_bodyPos(p) - a.pos).length;
+      if (d < best) {
+        best = d;
+        target = _bodyPos(p);
+      }
+    }
+    for (final c in actors) {
+      if (c.dead || c.kind != ActorKind.crew || c.vehicleId != null) continue;
+      final d = (c.pos - a.pos).length;
+      if (d < best) {
+        best = d;
+        target = c.pos;
+      }
+    }
+    if (target == null) {
+      _strollAbout(a);
+      return;
+    }
+    final dir = _unit(target - a.pos);
+    a.heading = Sim.headingOf(dir);
+    if (best > Balance.hostileKeep) {
+      a.pos = _collision.move(a.pos, a.pos + dir * (Balance.hostileSpeed * _dt), Balance.personRadius);
+    }
+    if (best < Balance.hostileShootRange && a.cool <= 0 && lineOfSight(a.pos, target)) {
+      _fire(a.weapon, Team.enemy, a.pos + dir * 0.6, dir);
+      a.cool = Balance.hostileCooldown;
+    }
+  }
+
+  void _strollAbout(Actor a) {
+    if (a.strollWait > 0) {
+      a.strollWait -= _dt;
+      return;
+    }
+    final s = a.stroll;
+    if (s == null || (s - a.pos).length < 0.5) {
+      final ang = rng.nextDouble() * 2 * math.pi;
+      a.stroll = a.home + Vec2(math.sin(ang), -math.cos(ang)) * (rng.nextDouble() * 12);
+      a.strollWait = 1 + rng.nextDouble() * 3;
+      return;
+    }
+    final dir = _unit(s - a.pos);
+    final next = _collision.move(a.pos, a.pos + dir * (Balance.hostileWalk * _dt), Balance.personRadius);
+    if ((next - a.pos).length < Balance.hostileWalk * _dt * 0.3) a.stroll = null;
+    a.pos = next;
+    a.heading = Sim.headingOf(dir);
+  }
+
+  void _crewThink(Actor a, int index) {
+    if (a.vehicleId != null) {
+      final v = sim.vehicleById(a.vehicleId);
+      if (v == null) {
+        a.vehicleId = null;
+        return;
+      }
+      a.pos = v.pos;
+      _crewShoot(a, Balance.crewPassengerCooldown);
+      return;
+    }
+    final player = sim.players.first;
+    final goal = _trailBack(Balance.crewSpacing * (index + 1));
+    final toPlayer = (_bodyPos(player) - a.pos).length;
+    if (toPlayer > Balance.crewCatchUp && player.vehicleId == null) {
+      a.pos = nearestFree(_collision, goal, Balance.personRadius, maxDist: 4);
+    } else {
+      final d = goal - a.pos;
+      if (d.length > 0.6) {
+        final dir = _unit(d);
+        final speed = math.min(Balance.crewSpeed, d.length * 3);
+        a.pos = _collision.move(a.pos, a.pos + dir * (speed * _dt), Balance.personRadius);
+        a.heading = Sim.headingOf(dir);
+      }
+    }
+    _crewShoot(a, Balance.crewCooldown);
+  }
+
+  void _crewShoot(Actor a, double cooldown) {
+    if (a.cool > 0) return;
+    Actor? foe;
+    var best = Balance.crewSight;
+    for (final h in actors) {
+      if (h.dead || h.kind != ActorKind.hostile) continue;
+      final d = (h.pos - a.pos).length;
+      if (d < best && lineOfSight(a.pos, h.pos)) {
+        best = d;
+        foe = h;
+      }
+    }
+    if (foe == null) return;
+    final dir = _unit(foe.pos - a.pos);
+    a.heading = Sim.headingOf(dir);
+    final v = sim.vehicleById(a.vehicleId);
+    _fire(
+      a.weapon,
+      Team.player,
+      a.pos + dir * (v != null ? v.spec.width / 2 + 0.4 : 0.6),
+      dir,
+      fromVehicle: v?.id ?? -1,
+    );
+    a.cool = cooldown;
+  }
+
+  // ---------------------------------------------------------------- patrols
+
+  void _initPatrols() {
+    final net = sim.net;
+    if (net.walks.isEmpty) return;
+    final r = Rng(sim.worldSeed ^ 0x7F4A7C15);
+    final cand = [
+      for (final w in net.walks)
+        if (w.rank <= 3 && w.length > 20) w.id,
+    ];
+    if (cand.isEmpty) return;
+    final used = <int>{};
+    for (var i = 0; i < Balance.patrolAreas && used.length < cand.length; i++) {
+      final id = cand[r.nextInt(cand.length)];
+      if (!used.add(id)) continue;
+      final w = net.walks[id];
+      _patrols.add(_Patrol(w.path.at(w.length / 2)));
+    }
+  }
+
+  void _patrol() {
+    for (var i = 0; i < _patrols.length; i++) {
+      final pa = _patrols[i];
+      if (pa.cooldown > 0) pa.cooldown -= _dt * 30;
+      var d = double.infinity;
+      for (final p in sim.players) {
+        d = math.min(d, (_bodyPos(p) - pa.centre).length);
+      }
+      pa.group.removeWhere((a) => !actors.contains(a));
+      final alive = pa.group.where((a) => !a.dead).toList();
+      if (pa.group.isNotEmpty && alive.isEmpty) {
+        pa.group.clear();
+        pa.cooldown = Balance.patrolRespawn;
+        continue;
+      }
+      if (alive.isNotEmpty && d > Balance.patrolSleep) {
+        actors.removeWhere(pa.group.contains);
+        pa.group.clear();
+        continue;
+      }
+      if (pa.group.isEmpty && pa.cooldown <= 0 && d < Balance.patrolWake && d > Balance.patrolMinDistance) {
+        final n = Balance.patrolGroupMin + rng.nextInt(Balance.patrolGroupMax - Balance.patrolGroupMin + 1);
+        for (var k = 0; k < n; k++) {
+          final ang = rng.nextDouble() * 2 * math.pi;
+          final at = nearestFree(
+            _collision,
+            pa.centre + Vec2(math.sin(ang), -math.cos(ang)) * 2.5,
+            Balance.personRadius,
+            maxDist: 8,
+          );
+          final a = Actor(_nextActorId++, ActorKind.hostile, at, Balance.hostileHp, WeaponKind.smg)
+            ..area = i
+            ..home = pa.centre;
+          actors.add(a);
+          pa.group.add(a);
+        }
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------- pickups
+
+  void _initPickups() {
+    final n = (_spots.length * Balance.pickupShare).round();
+    if (n == 0) return;
+    // A partial shuffle seeded by the world: the same spots for the same world.
+    final r = Rng(sim.worldSeed ^ 0x1B873593);
+    final idx = [for (var i = 0; i < _spots.length; i++) i];
+    for (var i = 0; i < n; i++) {
+      final j = i + r.nextInt(idx.length - i);
+      final t = idx[i];
+      idx[i] = idx[j];
+      idx[j] = t;
+      activePickups.add(idx[i]);
+    }
+  }
+
+  /// What spot [i] holds: a vest, or ammunition for a weapon (fixed by the world seed).
+  WeaponKind? pickupContent(int i) {
+    final h = Rng(sim.worldSeed ^ (i * 0x9E3779B1)).nextDouble();
+    if (h < Balance.pickupVestShare) return null;
+    final k = ((h - Balance.pickupVestShare) / (1 - Balance.pickupVestShare) * handWeapons.length).floor();
+    return handWeapons[k.clamp(0, handWeapons.length - 1)];
+  }
+
+  void _pickups() {
+    const dt = _dt * 6;
+    for (final e in takenPickups.entries.toList()) {
+      final left = e.value - dt;
+      if (left <= 0) {
+        takenPickups.remove(e.key);
+        activePickups.add(e.key);
+      } else {
+        takenPickups[e.key] = left;
+      }
+    }
+    for (final p in sim.players) {
+      if (p.vehicleId != null) continue;
+      for (final i in activePickups.toList()) {
+        final s = _spots[i];
+        if (!_near(s.pos, p.pos, Balance.pickupReach) || (s.pos - p.pos).length > Balance.pickupReach) continue;
+        take(p, i);
+      }
+    }
+  }
+
+  /// Picks up spot [i]: ammunition or a vest; the spot fills again later.
+  void take(PlayerState p, int i) {
+    if (!activePickups.remove(i)) return;
+    takenPickups[i] = Balance.pickupRespawn;
+    final w = pickupContent(i);
+    if (w == null) {
+      p.armor = math.min(Balance.vestMax, p.armor + Balance.pickupVest);
+    } else {
+      final spec = Balance.weapons[w]!;
+      p.ammo[w] = math.min(spec.ammoCap, (p.ammo[w] ?? 0) + spec.pack);
+    }
+    sim.events.add(SimEvent(SimEventKind.pickedUp, weapon: w));
+  }
+
+  // ---------------------------------------------------------------- state
+
+  void fingerprint(void Function(int) addInt, void Function(double) addDouble) {
+    addInt(rng.state);
+    addInt(shots.length);
+    addInt(mines.length);
+    addInt(activePickups.length);
+    for (final a in actors) {
+      addInt(a.id);
+      addDouble(a.pos.x);
+      addDouble(a.pos.y);
+      addDouble(a.hp);
+    }
+  }
+
+  Map<String, Object> toJson() => {
+    'taken': {for (final e in takenPickups.entries) '${e.key}': e.value},
+  };
+
+  void loadJson(Map<String, Object?> json) {
+    final taken = (json['taken'] as Map?)?.cast<String, Object?>() ?? const {};
+    for (final e in taken.entries) {
+      final i = int.parse(e.key);
+      activePickups.remove(i);
+      takenPickups[i] = (e.value! as num).toDouble();
+    }
+  }
+}

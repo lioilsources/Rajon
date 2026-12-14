@@ -18,6 +18,7 @@ flutter run --profile -d macos              # lokálně vždy --profile
 - `docs/prototyp/` herní soubory webového prototypu, jen jako reference.
 - `lib/core/map/` čtení mapy a kolize; `lib/game/` dlaždice a kreslení.
 - `lib/core/traffic/` doprava a chodci (`docs/doprava.md`).
+- `lib/core/combat/` zbraně, poškození, nepřátelé, parta, nálezy (`docs/boj.md`).
 - `tool/map/` stavba mapy z OSM (Python), `data/osm/` snímek a ruční doplňky, `assets/map/` výstup.
 
 ## Invarianty

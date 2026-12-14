@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../core/balance.dart';
+import '../core/combat/combat.dart';
 import '../core/fixed_step.dart';
 import '../core/intent.dart';
 import '../core/map/collision_map.dart';
@@ -63,10 +64,33 @@ class RajonGame extends FlameGame with KeyboardEvents {
   int _stepsRun = 0;
   double _drawMicros = 0;
 
+  /// Aim lock (plan §7): on a hostile while it lives, or on a point.
+  Actor? _lockActor;
+  Vec2? _lockPoint;
+  Vec2? _fireAt;
+
+  /// Where the aim is locked, if anywhere.
+  Vec2? get aimLock => _lockActor?.pos ?? _lockPoint;
+
   /// Debug fly-through: puts the camera somewhere (turns fly mode on).
   void debugLookAt(Vec2 p) {
     flyMode.value = true;
     _flyCam = p;
+  }
+
+  /// Debug stand-ins for the workshop and the bar (M5): plate, repair, hire.
+  void debugArmor() {
+    final v = sim.vehicleById(sim.players.first.vehicleId);
+    if (v != null) sim.combat.armor(v);
+  }
+
+  void debugRepair() {
+    final v = sim.vehicleById(sim.players.first.vehicleId);
+    if (v != null) sim.combat.repair(v);
+  }
+
+  void debugAddCrew() {
+    if (sim.combat.crew.length < Balance.crewMax) sim.combat.addCrew(sim.combat.crew.length);
   }
 
   /// Current view width in metres (grows with vehicle speed).
@@ -93,20 +117,63 @@ class RajonGame extends FlameGame with KeyboardEvents {
     return p.vehicleId != null && p.atHelm;
   }
 
+  /// Screen pixels to world metres at ground level.
+  Vec2 _toWorld(Vec2 px) {
+    final v = WorldRenderer.projection(Size(size.x, size.y), _rig.pos.x, _rig.pos.y, _rig.width);
+    final (x, y) = v.groundAt(px.x, px.y);
+    return Vec2(x, y);
+  }
+
+  /// Taps lock the aim or clear it; a double tap fires there once.
+  void _readTaps() {
+    final player = sim.players.first;
+    if (_lockActor != null && (_lockActor!.dead || !sim.combat.actors.contains(_lockActor))) _lockActor = null;
+    if (_lockPoint != null && (_lockPoint! - player.pos).length > Balance.aimReach * 1.6) _lockPoint = null;
+    if (size.x <= 0) {
+      touch.taps.clear();
+      return;
+    }
+    for (final (px, double) in touch.taps) {
+      final at = _toWorld(px);
+      if (double) {
+        _fireAt = at;
+        continue;
+      }
+      final lock = aimLock;
+      if (lock != null && (lock - at).length < Balance.aimLockReach) {
+        _lockActor = null;
+        _lockPoint = null;
+        continue;
+      }
+      _lockActor = sim.combat.hostileNear(at);
+      _lockPoint = _lockActor == null ? at : null;
+    }
+    touch.taps.clear();
+  }
+
   PlayerIntent _intent() {
     final k = _keys.intent(driving: _driving);
     final keyMove = k.move.length > 0 || k.throttle != null;
     final lookingByTouch = touch.look.length > Balance.lookDragThreshold;
     final move = keyMove ? k.move : (lookingByTouch ? Vec2.zero : touch.move);
+    final mouse = touch.mouse;
+    final aimPoint = mouse != null && size.x > 0 ? _toWorld(mouse) : aimLock;
+    final stickFire = touch.aim.length > Balance.aimStickFire;
     return PlayerIntent(
       move: move,
       throttle: k.throttle,
       steer: k.steer,
       aimDir: touch.aim.length > 0 ? touch.aim : null,
+      aimPoint: touch.aim.length > 0 ? null : aimPoint,
+      fire: touch.fire || touch.mouseDown || stickFire,
+      fireAt: _fireAt,
       jump: k.jump || touch.jump,
       vehicle: k.vehicle || touch.vehicle,
       deck: k.deck || touch.deck,
       interact: k.interact,
+      nextWeapon: k.nextWeapon || touch.nextWeapon,
+      mine: k.mine || touch.mine,
+      dropCrew: k.dropCrew || touch.dropCrew,
     );
   }
 
@@ -133,12 +200,19 @@ class RajonGame extends FlameGame with KeyboardEvents {
     _watch
       ..reset()
       ..start();
-    final intent = _intent();
+    _readTaps();
+    var intent = _intent();
     final fly = flyMode.value;
     _stepsRun = _stepper.advance(dt);
     for (var i = 0; i < _stepsRun; i++) {
       sim.step([fly ? PlayerIntent.idle : intent]);
+      if (_fireAt != null) {
+        // A double tap fires once.
+        _fireAt = null;
+        intent = _intent();
+      }
     }
+    renderer.aimMark = aimLock;
     _watch.stop();
     if (sim.events.isNotEmpty) {
       lastEvent.value = sim.events.last;
@@ -147,7 +221,8 @@ class RajonGame extends FlameGame with KeyboardEvents {
     final p = sim.players.first;
     final car = sim.vehicleById(p.vehicleId);
     if (fly) {
-      _flyCam = _flyCam + (intent.move.length > 0 ? intent.move : _keys.dir.clampedToUnit()) * (Balance.debugFlySpeed * dt);
+      _flyCam =
+          _flyCam + (intent.move.length > 0 ? intent.move : _keys.dir.clampedToUnit()) * (Balance.debugFlySpeed * dt);
       _rig.pos = _flyCam;
     } else {
       _rig.update(

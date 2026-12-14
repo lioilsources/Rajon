@@ -100,9 +100,6 @@ class AppLocalizationsCs extends AppLocalizations {
   String get btnDeck => 'Paluba';
 
   @override
-  String get weaponFists => 'Pěsti';
-
-  @override
   String get ammoNone => '–';
 
   @override
@@ -176,4 +173,71 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get msgCarjacked => 'Řidič utekl, auto je tvoje.';
+
+  @override
+  String get weaponPistol => 'Pistole';
+
+  @override
+  String get weaponSmg => 'Samopal';
+
+  @override
+  String get weaponGrenade => 'Granáty';
+
+  @override
+  String get weaponRocket => 'Raketomet';
+
+  @override
+  String get weaponFlamer => 'Plamenomet';
+
+  @override
+  String get weaponMg => 'Kulomet';
+
+  @override
+  String get weaponCannon => 'Kanón';
+
+  @override
+  String get weaponVest => 'Vesta';
+
+  @override
+  String get btnFire => 'Pal';
+
+  @override
+  String get btnWeapon => 'Zbraň';
+
+  @override
+  String get btnMine => 'Mina';
+
+  @override
+  String get btnDrop => 'Vysadit';
+
+  @override
+  String msgNoAmmo(String weapon) {
+    return 'Došly náboje: $weapon';
+  }
+
+  @override
+  String get msgBurning => 'Hoří to! Vystup a uteč';
+
+  @override
+  String get msgCrewDown => 'Parťák padl';
+
+  @override
+  String get msgDied => 'Dostal jsi to. Zpátky na startu.';
+
+  @override
+  String get msgMineLimit => 'Už leží pět min';
+
+  @override
+  String msgPickedUp(String weapon) {
+    return 'Sebráno: $weapon';
+  }
+
+  @override
+  String get debugArmor => 'Pancíř';
+
+  @override
+  String get debugRepair => 'Oprava';
+
+  @override
+  String get debugCrew => '+ parťák';
 }

@@ -54,6 +54,19 @@ class Berth {
   final double heading;
 }
 
+/// Pickup spot kinds, as written by tool/map/extras.py.
+abstract final class SpotKind {
+  static const int bench = 1, bin = 2, bush = 3;
+}
+
+/// A place where weapons or ammunition may lie (plan §8.3).
+class PickupSpot {
+  const PickupSpot(this.kind, this.pos);
+
+  final int kind;
+  final Vec2 pos;
+}
+
 /// A kerbside spot where the world seed may park a car.
 class ParkingSlot {
   const ParkingSlot(this.pos, this.heading);
@@ -92,6 +105,7 @@ class WorldData {
     this.ferries = const [],
     this.parking = const [],
     RoadGraph? roads,
+    this.pickupSpots = const [],
   }) : surface = surface ?? SurfaceGrid.empty,
        roads = roads ?? RoadGraph.empty;
 
@@ -110,7 +124,10 @@ class WorldData {
   /// Drivable network with sidewalks and crossings.
   final RoadGraph roads;
 
-  static const int formatVersion = 3;
+  /// Benches, bins and park bushes where pickups may lie.
+  final List<PickupSpot> pickupSpots;
+
+  static const int formatVersion = 4;
 
   factory WorldData.parse(Uint8List bytes) {
     final r = ByteReader(bytes);
@@ -164,6 +181,14 @@ class WorldData {
       parking.add(ParkingSlot(Vec2(x, y), r.u8() / 256 * 2 * 3.141592653589793));
     }
     final roads = RoadGraph.read(r, inv);
+    final spotCount = r.u32();
+    final spots = <PickupSpot>[];
+    for (var i = 0; i < spotCount; i++) {
+      final x = r.i16() * inv, y = r.i16() * inv;
+      final kind = r.u8();
+      r.u8();
+      spots.add(PickupSpot(kind, Vec2(x, y)));
+    }
     return WorldData(
       minX: minX,
       minY: minY,
@@ -180,6 +205,7 @@ class WorldData {
       ferries: ferries,
       parking: parking,
       roads: roads,
+      pickupSpots: spots,
     );
   }
 }

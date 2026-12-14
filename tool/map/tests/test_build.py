@@ -88,3 +88,21 @@ def test_parking_sits_half_on_the_pavement() -> None:
     info["width"] = 9.0
     left, right = graph.park_sides(info)
     assert left == 4.6 and right is not None and right < 4.5
+
+
+def test_sample_has_pickup_spots() -> None:
+    import extras
+
+    import yaml
+
+    osm, bbox = build.load_snapshot(FIXTURE)
+    mb = build.MapBuild(osm, bbox, yaml.safe_load(OVERRIDES.read_text(encoding="utf-8")), build.Report())
+    mb.run()
+    assert mb.pickup_spots
+    kinds = {k for k, _, _ in mb.pickup_spots}
+    assert kinds <= {extras.SPOT_BENCH, extras.SPOT_BIN, extras.SPOT_BUSH}
+    from shapely.geometry import Point
+
+    for kind, x, y in mb.pickup_spots:
+        if kind == extras.SPOT_BUSH:
+            assert not mb.carriageways.contains(Point(x, y))

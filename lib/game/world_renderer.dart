@@ -8,6 +8,7 @@ import '../core/sim.dart';
 import '../core/traffic/pedestrians.dart';
 import '../core/traffic/road_net.dart';
 import '../core/vec2.dart';
+import 'combat_painter.dart';
 import 'map_style.dart';
 import 'palette.dart';
 import 'tile_cache.dart';
@@ -34,6 +35,10 @@ class WorldRenderer {
   final Expando<Float32List> _ridges = Expando();
 
   final VehiclePainter _vehicles = VehiclePainter();
+  final CombatPainter _combat = CombatPainter();
+
+  /// Where the player's aim is locked, drawn as a crosshair (set by the game).
+  Vec2? aimMark;
   final List<(double, int)> _nearVehicles = [];
 
   int drawnBuildings = 0;
@@ -52,7 +57,14 @@ class WorldRenderer {
   /// Cap on drawn building height as a fraction of the camera height (player setting).
   double heightFactor = Balance.maxDrawHeightFactor;
 
-  void render(Canvas canvas, Size size, Sim sim, double camX, double camY, {double viewWidth = Balance.viewWidthOnFoot}) {
+  void render(
+    Canvas canvas,
+    Size size,
+    Sim sim,
+    double camX,
+    double camY, {
+    double viewWidth = Balance.viewWidthOnFoot,
+  }) {
     final v = projection(size, camX, camY, viewWidth);
     final scale = v.scale;
     final (x0, y0) = v.groundAt(0, 0);
@@ -84,6 +96,7 @@ class WorldRenderer {
     canvas.restore();
 
     _drawSignals(canvas, v, sim, x0, y0, x1, y1);
+    _combat.ground(canvas, v, sim, x0, y0, x1, y1);
 
     // Vehicles, far to near, then people who are not inside one.
     _nearVehicles.clear();
@@ -100,11 +113,20 @@ class WorldRenderer {
     }
     drawnVehicles = _nearVehicles.length;
     for (final w in sim.pedestrians.walkers) {
+      if (w.dead) continue;
       if (w.pos.x < x0 - 1 || w.pos.x > x1 + 1 || w.pos.y < y0 - 1 || w.pos.y > y1 + 1) continue;
       final colour = w.mode == WalkerMode.flee ? MapStyle.runner : MapStyle.walkers[w.id % MapStyle.walkers.length];
       _drawPerson(canvas, v, w.pos.x, w.pos.y, w.heading, 0, colour: colour, scale: 0.85);
     }
     _drawHorns(canvas, v, sim, x0, y0, x1, y1);
+    _combat.actors(
+      sim,
+      x0,
+      y0,
+      x1,
+      y1,
+      (p, h, colour) => _drawPerson(canvas, v, p.x, p.y, h, 0, colour: colour, scale: 0.95),
+    );
     for (final p in sim.players) {
       final inside = p.vehicleId != null && p.atHelm;
       if (inside) continue;
@@ -143,6 +165,19 @@ class WorldRenderer {
       } else {
         _drawTree(canvas, v, o.tree!);
       }
+    }
+    _combat.air(canvas, v, sim, x0, y0, x1, y1);
+    final lock = aimMark;
+    if (lock != null) {
+      final c = Offset(v.sx(lock.x, 0), v.sy(lock.y, 0));
+      final paint = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2
+        ..color = Palette.accent;
+      canvas
+        ..drawCircle(c, 0.9 * v.scale, paint)
+        ..drawLine(c.translate(-1.3 * v.scale, 0), c.translate(-0.5 * v.scale, 0), paint)
+        ..drawLine(c.translate(1.3 * v.scale, 0), c.translate(0.5 * v.scale, 0), paint);
     }
   }
 
@@ -352,12 +387,8 @@ class WorldRenderer {
     ]);
   }
 
-  static Color _shade(Color c, double f) => Color.from(
-    alpha: c.a,
-    red: (c.r * f).clamp(0, 1),
-    green: (c.g * f).clamp(0, 1),
-    blue: (c.b * f).clamp(0, 1),
-  );
+  static Color _shade(Color c, double f) =>
+      Color.from(alpha: c.a, red: (c.r * f).clamp(0, 1), green: (c.g * f).clamp(0, 1), blue: (c.b * f).clamp(0, 1));
 }
 
 class _Obj {

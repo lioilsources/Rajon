@@ -37,7 +37,7 @@ import extras
 from common import ROOT
 
 FORMAT_VERSION = 1  # tiles
-WORLD_VERSION = 3  # world.bin
+WORLD_VERSION = 4  # world.bin
 UNITS_PER_METRE = 10  # coordinates are stored as int16 decimetres
 TILE_SIZE = 256  # metres
 OVERVIEW_M_PER_PX = 2

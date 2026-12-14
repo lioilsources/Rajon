@@ -1,14 +1,21 @@
 import 'dart:math' as math;
 
 import 'balance.dart';
+import 'combat/weapons.dart';
 import 'map/collision_map.dart';
 import 'map/world_data.dart';
 import 'vec2.dart';
 
 /// One vehicle in the world: parked, driven, or a ferry on its own.
 class VehicleState {
-  VehicleState({required this.id, required this.kind, required this.pos, required this.heading, double? hp, this.fuel = 80})
-    : hp = hp ?? Balance.vehicles[kind]!.hp;
+  VehicleState({
+    required this.id,
+    required this.kind,
+    required this.pos,
+    required this.heading,
+    double? hp,
+    this.fuel = 80,
+  }) : hp = hp ?? Balance.vehicles[kind]!.hp;
 
   final int id;
   final VehicleKind kind;
@@ -26,6 +33,69 @@ class VehicleState {
 
   /// Whether the last step ended against a wall or another vehicle.
   bool blocked = false;
+
+  /// The last step's hardest contact: world point and the speed going in.
+  Vec2? hitAt;
+  double hitSpeed = 0;
+  VehicleState? hitOther;
+
+  // ---------------------------------------------------------------- damage (plan §8.2)
+
+  /// Armour plating from the workshop (not for tanks).
+  bool armored = false;
+
+  /// Wear per zone, in HP: see [VehicleZone].
+  final List<double> wear = List.filled(VehicleZone.values.length, 0);
+
+  bool burning = false;
+
+  /// Seconds to the blast once HP is gone (negative: no fuse running).
+  double fuse = -1;
+
+  /// Continuous flame on it, seconds, and time since the last flame.
+  double scorch = 0, sinceFlame = 99;
+
+  /// Burnt out: a still obstacle for [Balance.wreckTime].
+  bool wreck = false;
+  double wreckAge = 0;
+
+  Toughness get toughness => spec.tank ? Toughness.tank : (armored ? Toughness.armored : Toughness.normal);
+
+  ZoneState zone(VehicleZone z) {
+    final w = wear[z.index] / spec.hp;
+    if (w >= Balance.zoneBreak) return ZoneState.broken;
+    if (w >= Balance.zoneDent) return ZoneState.dented;
+    return ZoneState.whole;
+  }
+
+  /// A corner light goes out with the first hit on that corner (plan §8.2).
+  bool lightOut(VehicleZone z) => wear[z.index] > 0;
+
+  /// The zone a world point falls in.
+  VehicleZone zoneAt(Vec2 p) {
+    final d = p - pos;
+    final a = d.x * forward.x + d.y * forward.y, c = d.x * right.x + d.y * right.y;
+    final edge = spec.length / 2 * 0.4;
+    if (a > edge) return c < 0 ? VehicleZone.frontLeft : VehicleZone.frontRight;
+    if (a < -edge) return c < 0 ? VehicleZone.rearLeft : VehicleZone.rearRight;
+    return c < 0 ? VehicleZone.left : VehicleZone.right;
+  }
+
+  /// Top speed and acceleration factors from damage and plating.
+  double get speedFactor =>
+      zone(VehicleZone.frontLeft) == ZoneState.broken && zone(VehicleZone.frontRight) == ZoneState.broken
+      ? Balance.brokenFrontSpeed
+      : 1;
+  double get accelFactor => armored ? Balance.armoredAccel : 1;
+
+  /// Workshop repair: HP, zones and fire.
+  void repair() {
+    hp = spec.hp;
+    wear.fillRange(0, wear.length, 0);
+    burning = false;
+    fuse = -1;
+    scorch = 0;
+  }
 
   VehicleSpec get spec => Balance.vehicles[kind]!;
   Vec2 get forward => Vec2(math.sin(heading), -math.cos(heading));
@@ -64,6 +134,11 @@ class VehicleState {
   }
 }
 
+/// Where on a vehicle a hit lands: four corners and two sides (plan §8.2).
+enum VehicleZone { frontLeft, frontRight, rearLeft, rearRight, left, right }
+
+enum ZoneState { whole, dented, broken }
+
 /// Converts a world-space stick direction into throttle and steering (scheme A):
 /// the vehicle turns towards the stick; pulling against the way it faces
 /// brakes and then reverses.
@@ -94,16 +169,22 @@ class VehiclePhysics {
   final SurfaceGrid surface;
 
   /// Barrier kinds a boat ignores: it is kept on the water by the surface grid.
-  static final int boatIgnore = (1 << BarrierKind.water) | (1 << BarrierKind.building) | (1 << BarrierKind.fence) |
-      (1 << BarrierKind.wall) | (1 << BarrierKind.hedge) | (1 << BarrierKind.cliff) | (1 << BarrierKind.rail);
+  static final int boatIgnore =
+      (1 << BarrierKind.water) |
+      (1 << BarrierKind.building) |
+      (1 << BarrierKind.fence) |
+      (1 << BarrierKind.wall) |
+      (1 << BarrierKind.hedge) |
+      (1 << BarrierKind.cliff) |
+      (1 << BarrierKind.rail);
 
   /// Drives [v] one step with [throttle] and [steer]; [others] are vehicles to bump into.
   void drive(VehicleState v, double throttle, double steer, Iterable<VehicleState> others, double dt) {
     final s = v.spec;
     if (v.fuel <= 0 && throttle > 0) throttle = 0;
     final paved = s.boat || surface.cells.isEmpty || surface.at(v.pos.x, v.pos.y) & (Surface.road | Surface.foot) != 0;
-    final accel = s.accel * (paved || s.tank ? 1 : Balance.offRoadAccel);
-    final max = s.maxSpeed * (paved ? 1 : (s.tank ? Balance.offRoadMaxTank : Balance.offRoadMax));
+    final accel = s.accel * (paved || s.tank ? 1 : Balance.offRoadAccel) * v.accelFactor;
+    final max = s.maxSpeed * (paved ? 1 : (s.tank ? Balance.offRoadMaxTank : Balance.offRoadMax)) * v.speedFactor;
     v.speed += throttle * accel * dt;
     v.speed -= v.speed * Balance.vehicleDrag * dt;
     v.speed = v.speed.clamp(-max * Balance.reverseFraction, max);
@@ -123,6 +204,9 @@ class VehiclePhysics {
     final r = v.circleRadius;
     final steps = math.max(1, (dist.abs() / (r * 0.6)).ceil());
     v.blocked = false;
+    v.hitAt = null;
+    v.hitOther = null;
+    v.hitSpeed = 0;
     for (var k = 0; k < steps; k++) {
       final before = v.pos;
       v.pos = v.pos + v.forward * (dist / steps);
@@ -146,7 +230,16 @@ class VehiclePhysics {
   bool _afloat(VehicleState v) {
     if (surface.cells.isEmpty) return true;
     final hl = v.spec.length / 2, hw = v.spec.width / 2;
-    for (final (a, c) in [(hl, 0.0), (-hl, 0.0), (hl * 0.6, hw), (hl * 0.6, -hw), (-hl * 0.6, hw), (-hl * 0.6, -hw), (0.0, hw), (0.0, -hw)]) {
+    for (final (a, c) in [
+      (hl, 0.0),
+      (-hl, 0.0),
+      (hl * 0.6, hw),
+      (hl * 0.6, -hw),
+      (-hl * 0.6, hw),
+      (-hl * 0.6, -hw),
+      (0.0, hw),
+      (0.0, -hw),
+    ]) {
       final p = v.local(a, c);
       if (!surface.has(p.x, p.y, Surface.water)) return false;
     }
@@ -167,10 +260,18 @@ class VehiclePhysics {
           v.pos = v.pos + d;
           moved = true;
           v.blocked = true;
+          _hit(v, c - d * (r / math.max(d.length, 1e-9)), null);
         }
       }
       if (!moved) return;
     }
+  }
+
+  void _hit(VehicleState v, Vec2 at, VehicleState? other) {
+    if (v.hitAt != null) return;
+    v.hitAt = at;
+    v.hitOther = other;
+    v.hitSpeed = v.speed.abs();
   }
 
   void _resolveVehicles(VehicleState v, Iterable<VehicleState> others) {
@@ -191,6 +292,7 @@ class VehiclePhysics {
           if (len >= min || len == 0) continue;
           v.pos = v.pos + d * ((min - len) / len);
           v.blocked = true;
+          _hit(v, q + d * (o.circleRadius / len), o);
         }
       }
     }

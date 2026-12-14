@@ -1,6 +1,7 @@
 /// Every tunable game number lives here. A gameplay constant anywhere else is a bug.
 ///
 /// Units: metres, seconds, radians.
+import 'combat/weapons.dart';
 import 'vehicle_kind.dart';
 
 export 'vehicle_kind.dart';
@@ -125,21 +126,141 @@ abstract final class Balance {
   /// Look-around: drag threshold (logical px) that tells a drag from a tap,
   /// and the camera offset limit as a fraction of the view height.
   static const double lookDragThreshold = 14;
+
+  /// Touch: a tap is shorter than this (s); a second tap within [doubleTapTime] fires there.
+  static const double tapMaxTime = 0.35, doubleTapTime = 0.3;
+
+  /// Scheme B: the aim stick fires past this deflection (plan §7).
+  static const double aimStickFire = 0.45;
   static const double lookMaxFraction = 1;
 
   /// Vehicle table (plan §8.2; prototype sizes and speeds divided by ten).
   static const Map<VehicleKind, VehicleSpec> vehicles = {
-    VehicleKind.compact: VehicleSpec(length: 3.6, width: 1.8, height: 1.4, accel: 46, maxSpeed: 37, turn: 2.5, hp: 300, fuelUse: 0.32, seats: 2),
-    VehicleKind.sedan: VehicleSpec(length: 4.4, width: 2.0, height: 1.5, accel: 34, maxSpeed: 31, turn: 2.2, hp: 450, fuelUse: 0.35, seats: 4),
-    VehicleKind.taxi: VehicleSpec(length: 4.4, width: 2.0, height: 1.5, accel: 32, maxSpeed: 29, turn: 2.15, hp: 420, fuelUse: 0.34, seats: 4),
-    VehicleKind.van: VehicleSpec(length: 5.2, width: 2.1, height: 2.3, accel: 26, maxSpeed: 24, turn: 1.6, hp: 700, fuelUse: 0.42, seats: 3),
-    VehicleKind.bus: VehicleSpec(length: 7.4, width: 2.6, height: 3.0, accel: 17, maxSpeed: 17.5, turn: 1.15, hp: 1000, fuelUse: 0.52, seats: 8),
-    VehicleKind.truck: VehicleSpec(length: 6.4, width: 2.4, height: 2.6, accel: 15.5, maxSpeed: 16.5, turn: 1.2, hp: 1200, fuelUse: 0.5, seats: 2),
-    VehicleKind.lorry: VehicleSpec(length: 9.5, width: 2.5, height: 3.6, accel: 12, maxSpeed: 18, turn: 0.85, hp: 1600, fuelUse: 0.7, seats: 2),
-    VehicleKind.tankSmall: VehicleSpec(length: 4.2, width: 2.8, height: 1.8, accel: 15, maxSpeed: 15, turn: 1.4, hp: 3000, fuelUse: 0.65, seats: 2, tank: true),
-    VehicleKind.tankLarge: VehicleSpec(length: 6.0, width: 3.6, height: 2.6, accel: 10, maxSpeed: 11.5, turn: 0.9, hp: 6000, fuelUse: 0.8, seats: 2, tank: true),
-    VehicleKind.boat: VehicleSpec(length: 8.0, width: 3.0, height: 1.4, accel: 24, maxSpeed: 25, turn: 1.55, hp: 600, fuelUse: 0.4, seats: 6, boat: true),
-    VehicleKind.ferry: VehicleSpec(length: 12, width: 4.5, height: 1.2, accel: 3, maxSpeed: 3, turn: 0.6, hp: 2000, fuelUse: 0, seats: 20, boat: true),
+    VehicleKind.compact: VehicleSpec(
+      length: 3.6,
+      width: 1.8,
+      height: 1.4,
+      accel: 46,
+      maxSpeed: 37,
+      turn: 2.5,
+      hp: 300,
+      fuelUse: 0.32,
+      seats: 2,
+    ),
+    VehicleKind.sedan: VehicleSpec(
+      length: 4.4,
+      width: 2.0,
+      height: 1.5,
+      accel: 34,
+      maxSpeed: 31,
+      turn: 2.2,
+      hp: 450,
+      fuelUse: 0.35,
+      seats: 4,
+    ),
+    VehicleKind.taxi: VehicleSpec(
+      length: 4.4,
+      width: 2.0,
+      height: 1.5,
+      accel: 32,
+      maxSpeed: 29,
+      turn: 2.15,
+      hp: 420,
+      fuelUse: 0.34,
+      seats: 4,
+    ),
+    VehicleKind.van: VehicleSpec(
+      length: 5.2,
+      width: 2.1,
+      height: 2.3,
+      accel: 26,
+      maxSpeed: 24,
+      turn: 1.6,
+      hp: 700,
+      fuelUse: 0.42,
+      seats: 3,
+    ),
+    VehicleKind.bus: VehicleSpec(
+      length: 7.4,
+      width: 2.6,
+      height: 3.0,
+      accel: 17,
+      maxSpeed: 17.5,
+      turn: 1.15,
+      hp: 1000,
+      fuelUse: 0.52,
+      seats: 8,
+    ),
+    VehicleKind.truck: VehicleSpec(
+      length: 6.4,
+      width: 2.4,
+      height: 2.6,
+      accel: 15.5,
+      maxSpeed: 16.5,
+      turn: 1.2,
+      hp: 1200,
+      fuelUse: 0.5,
+      seats: 2,
+    ),
+    VehicleKind.lorry: VehicleSpec(
+      length: 9.5,
+      width: 2.5,
+      height: 3.6,
+      accel: 12,
+      maxSpeed: 18,
+      turn: 0.85,
+      hp: 1600,
+      fuelUse: 0.7,
+      seats: 2,
+    ),
+    VehicleKind.tankSmall: VehicleSpec(
+      length: 4.2,
+      width: 2.8,
+      height: 1.8,
+      accel: 15,
+      maxSpeed: 15,
+      turn: 1.4,
+      hp: 3000,
+      fuelUse: 0.65,
+      seats: 2,
+      tank: true,
+    ),
+    VehicleKind.tankLarge: VehicleSpec(
+      length: 6.0,
+      width: 3.6,
+      height: 2.6,
+      accel: 10,
+      maxSpeed: 11.5,
+      turn: 0.9,
+      hp: 6000,
+      fuelUse: 0.8,
+      seats: 2,
+      tank: true,
+    ),
+    VehicleKind.boat: VehicleSpec(
+      length: 8.0,
+      width: 3.0,
+      height: 1.4,
+      accel: 24,
+      maxSpeed: 25,
+      turn: 1.55,
+      hp: 600,
+      fuelUse: 0.4,
+      seats: 6,
+      boat: true,
+    ),
+    VehicleKind.ferry: VehicleSpec(
+      length: 12,
+      width: 4.5,
+      height: 1.2,
+      accel: 3,
+      maxSpeed: 3,
+      turn: 0.6,
+      hp: 2000,
+      fuelUse: 0,
+      seats: 20,
+      boat: true,
+    ),
   };
 
   /// Kinds a world seed parks at the kerb, with weights.
@@ -253,4 +374,146 @@ abstract final class Balance {
 
   /// Running away from gunfire: speed and how long.
   static const double pedFleeSpeed = 4.5, pedFleeTime = 7;
+
+  // ---------------------------------------------------------------- combat (plan §8.2, §8.3)
+
+  /// Weapon table (plan §8.3); speeds and reaches are game choices.
+  static const Map<WeaponKind, WeaponSpec> weapons = {
+    WeaponKind.pistol: WeaponSpec(
+      damageKind: DamageKind.bullet,
+      damage: 18,
+      rate: 4,
+      speed: 90,
+      range: 30,
+      ammoStart: 150,
+      ammoCap: 400,
+      spread: 0.03,
+      pack: 30,
+    ),
+    WeaponKind.smg: WeaponSpec(
+      damageKind: DamageKind.bullet,
+      damage: 9,
+      rate: 12,
+      speed: 90,
+      range: 26,
+      ammoStart: 400,
+      ammoCap: 1200,
+      spread: 0.07,
+      pack: 70,
+    ),
+    WeaponKind.grenade: WeaponSpec(
+      damageKind: DamageKind.blast,
+      damage: 90,
+      rate: 0.85,
+      speed: 14,
+      range: 22,
+      radius: 7,
+      ammoStart: 12,
+      ammoCap: 30,
+      pack: 2,
+    ),
+    WeaponKind.rocket: WeaponSpec(
+      damageKind: DamageKind.blast,
+      damage: 160,
+      rate: 0.55,
+      speed: 32,
+      range: 45,
+      radius: 8.5,
+      ammoStart: 8,
+      ammoCap: 20,
+      pack: 1,
+    ),
+    WeaponKind.flamer: WeaponSpec(
+      damageKind: DamageKind.fire,
+      damage: 8,
+      rate: 16,
+      speed: 14,
+      range: 11,
+      ammoStart: 400,
+      ammoCap: 1000,
+      spread: 0.12,
+      pack: 50,
+    ),
+    WeaponKind.mg: WeaponSpec(damageKind: DamageKind.bullet, damage: 9, rate: 12, speed: 95, range: 30, spread: 0.05),
+    WeaponKind.cannon: WeaponSpec(damageKind: DamageKind.blast, damage: 60, rate: 1, speed: 40, range: 45, radius: 5),
+  };
+
+  /// Damage multipliers (plan §8.2): blast, fire after continuous seconds, impact.
+  static const double blastArmored = 0.6, blastTank = 0.35;
+  static const double fireArmored = 0.3, fireTank = 0.1;
+  static const double fireArmoredAfter = 2, fireTankAfter = 4;
+  static const double impactArmored = 0.5, impactTank = 0.1;
+
+  /// A flame contact counts as continuous if the next comes within this gap (s).
+  static const double fireGap = 0.4;
+
+  /// Vehicle zones: worn by this fraction of the vehicle's HP a zone is dented, then broken.
+  static const double zoneDent = 0.08, zoneBreak = 0.2;
+
+  /// Both front corners broken: top speed falls to this fraction.
+  static const double brokenFrontSpeed = 0.8;
+
+  /// Armour plating slows acceleration (plan §8.2).
+  static const double armoredAccel = 0.85;
+
+  /// Fire (plan §8.2): starts below this HP share or after this long under flame;
+  /// burns this share of HP per second; at zero it blows up after a fuse.
+  static const double burnBelow = 0.2, igniteAfterFlame = 3, burnRate = 0.02, burnFuse = 3;
+  static const double wreckBlastRadius = 8, wreckBlastDamage = 120;
+
+  /// A wreck stays this long, then goes once out of view.
+  static const double wreckTime = 60;
+
+  /// Crashes: no damage below this speed, then this much per m/s above it.
+  static const double impactMinSpeed = 4, impactDamage = 14;
+
+  /// A vehicle hits people for this much per m/s above [runOverSpeed].
+  static const double runOverSpeed = 3, runOverDamage = 9;
+
+  /// Mines (plan §8.3): damage, blast, how many at once, arming time, trigger reach.
+  static const double mineDamage = 120, mineRadius = 7, mineArm = 1.2, mineTrigger = 2.2;
+  static const int mineMax = 5;
+
+  /// Gunfire is heard this far (walkers and drivers react).
+  static const double gunfireHeard = 60, blastHeard = 110;
+
+  /// Aim assist: half-angle of the cone and reach; tap lock grabs an enemy this close.
+  static const double aimCone = 0.4, aimReach = 25, aimLockReach = 3;
+
+  /// A vest soaks up this share of damage while it lasts.
+  static const double vestShare = 0.5;
+
+  /// People.
+  static const double walkerHp = 40, deadBodyTime = 12;
+
+  // ---------------------------------------------------------------- enemies and crew (plan §8.7)
+
+  /// Patrol areas chosen by the world seed, and groups in them.
+  static const int patrolAreas = 26;
+  static const int patrolGroupMin = 2, patrolGroupMax = 3;
+
+  /// A group appears when a player is within [patrolWake] but not closer than
+  /// [patrolMinDistance]; it goes when all players are beyond [patrolSleep].
+  static const double patrolWake = 150, patrolMinDistance = 50, patrolSleep = 230, patrolRespawn = 120;
+
+  static const double hostileHp = 55, hostileSpeed = 3, hostileWalk = 1.4;
+
+  /// Hostiles see this far, keep this distance and shoot within [hostileShootRange].
+  static const double hostileSight = 25, hostileKeep = 7.8, hostileShootRange = 20, hostileCooldown = 0.42;
+  static const double hostileReward = 40;
+
+  static const double crewHp = 60, crewSpeed = 5.5, crewSight = 21, crewCooldown = 0.7, crewPassengerCooldown = 0.85;
+
+  /// Crew follow the player's trail, this far apart; they board within [crewBoardReach].
+  static const double crewSpacing = 1.6, crewBoardReach = 20, crewCatchUp = 40;
+  static const int crewMax = 5;
+
+  // ---------------------------------------------------------------- pickups (plan §8.3)
+
+  /// Share of pickup spots active at once; a taken one comes back after [pickupRespawn] s.
+  static const double pickupShare = 0.05, pickupRespawn = 600, pickupReach = 1.2;
+
+  /// A pickup is a vest this often (else ammunition), and how much vest it gives.
+  static const double pickupVestShare = 0.12, pickupVest = 50;
+  static const double vestMax = 100;
 }
