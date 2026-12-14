@@ -86,13 +86,13 @@ jobs:
           name: Rajon ${{ github.ref_name }}
           tag_name: ${{ github.ref_name }}
           draft: false
-          prerelease: true
+          prerelease: ${{ contains(github.ref_name, 'alpha') || contains(github.ref_name, 'beta') || contains(github.ref_name, 'rc') }}
 
       - name: Upload to Firebase App Distribution
         uses: wzieba/Firebase-Distribution-Github-Action@v1
         with:
           appId: ${{ secrets.FIREBASE_ANDROID_APP_ID }}
           serviceCredentialsFileContent: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_KEY }}
-          groups: Alfa
+          groups: alfa
           releaseNotes: "Rajon ${{ github.ref_name }} (build ${{ github.run_number }})"
           file: ./build/app/outputs/flutter-apk/app-release.apk

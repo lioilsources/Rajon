@@ -28,13 +28,13 @@ jobs:
         working-directory: .
         run: flutter pub get
 
-      - name: Build macOS (debug)
+      - name: Build macOS (release)
         working-directory: .
-        run: flutter build macos --debug
+        run: flutter build macos --release
 
       - name: Package as ZIP
         run: |
-          cd "./build/macos/Build/Products/Debug"
+          cd "./build/macos/Build/Products/Release"
           zip -r "$OLDPWD/Rajon-${{ github.ref_name }}-macOS.zip" "rajon.app"
 
       - name: Upload to GitHub Release
@@ -44,4 +44,4 @@ jobs:
           name: Rajon ${{ github.ref_name }}
           tag_name: ${{ github.ref_name }}
           draft: false
-          prerelease: true
+          prerelease: ${{ contains(github.ref_name, 'alpha') || contains(github.ref_name, 'beta') || contains(github.ref_name, 'rc') }}
