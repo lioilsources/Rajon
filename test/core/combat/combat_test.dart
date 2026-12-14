@@ -114,6 +114,21 @@ void main() {
     }
   });
 
+  test('crashing a corner into another car puts its light out', () {
+    final sim = bare();
+    final car = sim.addVehicle(VehicleKind.sedan, Vec2.zero, 0);
+    // A parked car ahead and a little to the left: our front left corner hits it.
+    final other = sim.addVehicle(VehicleKind.sedan, Vec2(-car.spec.width * 0.6, -car.spec.length - 4), 0);
+    sim.players.first
+      ..vehicleId = car.id
+      ..atHelm = true;
+    car.speed = 12;
+    run(sim, 1.5, const PlayerIntent(throttle: 1, steer: 0));
+    expect(other.hp, lessThan(other.spec.hp));
+    expect(car.lightOut(VehicleZone.frontLeft), isTrue);
+    expect(car.lightOut(VehicleZone.frontRight), isFalse);
+  });
+
   test('a car under 20 % burns, blows up after burning out and hurts within 8 m', () {
     final sim = bare();
     final car = sim.addVehicle(VehicleKind.sedan, const Vec2(0, -10), 0);
