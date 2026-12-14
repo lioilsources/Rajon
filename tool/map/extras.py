@@ -16,6 +16,8 @@ from PIL import Image, ImageDraw
 from scipy import ndimage
 from shapely.geometry import Point
 
+import graph
+
 SURFACE_CELL = 1.0  # metres
 S_ROAD, S_FOOT, S_WATER = 1, 2, 4
 
@@ -52,6 +54,7 @@ def build_extras(mb) -> None:
     surface_grid(mb)
     berths(mb)
     parking(mb)
+    graph.build_graph(mb)
 
 
 def surface_grid(mb) -> None:
@@ -205,16 +208,10 @@ def parking(mb) -> None:
     tree = shapely.STRtree(avoid) if avoid else None
     slots = []
     for info in mb.road_info:
-        tags = info["tags"]
-        if info["class"] not in PARK_CLASSES or tags.get("bridge") or tags.get("tunnel"):
-            continue
-        if tags.get("parking:both") == "no" or tags.get("parking:lane:both") == "no_stopping":
-            continue
-        width = info["width"]
-        if width < 5.5:
+        left, right = graph.park_sides(info)
+        if left is None and right is None:
             continue
         ln = info["line"]
-        off = width / 2 - (PARK_CAR_WIDTH / 2 + 0.2)
         t = 5.0
         while t < ln.length - 5.0:
             p = ln.interpolate(t)
@@ -224,7 +221,9 @@ def parking(mb) -> None:
             if d > 0 and (tree is None or len(tree.query(p.buffer(14))) == 0):
                 ux, uy = dx / d, dy / d
                 # Right of travel direction in x-east/y-south numbers is (-uy, ux).
-                for side in (1, -1):
+                for side, off in ((1, right), (-1, left)):
+                    if off is None:
+                        continue
                     x, y = p.x + side * -uy * off, p.y + side * ux * off
                     if mb.world_box.contains(Point(x, y)):
                         hd = heading_of(ux, uy) if side == 1 else heading_of(-ux, -uy)
@@ -250,3 +249,4 @@ def write_world_extras(mb, out) -> None:
     out.write(struct.pack("<I", len(mb.parking)))
     for x, y, hd in mb.parking:
         out.write(struct.pack("<hhB", B.clamp16(B.q(x)), B.clamp16(B.q(y)), int(round(hd / (2 * math.pi) * 256)) % 256))
+    graph.write_graph(mb, out)

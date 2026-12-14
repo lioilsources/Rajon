@@ -50,4 +50,21 @@ void main() {
     expect(t.meshes.where((m) => m.kind == GroundKind.sidewalk), isNotEmpty);
     expect(t.buildings, isNotEmpty);
   });
+
+  test('world.bin carries the road graph with junctions, signals and crossings', () {
+    final g = loadWorld().roads;
+    expect(g.nodes.length, greaterThan(1000));
+    expect(g.edges.length, greaterThan(1000));
+    expect(g.nodes.where((n) => n.signal), isNotEmpty);
+    expect(g.edges.expand((e) => e.crossings), isNotEmpty);
+    final degree = List.filled(g.nodes.length, 0);
+    for (final e in g.edges) {
+      degree[e.a]++;
+      degree[e.b]++;
+      expect(e.points.length, greaterThanOrEqualTo(2));
+      expect((e.points.first - g.nodes[e.a].pos).length, lessThan(0.2));
+      expect((e.points.last - g.nodes[e.b].pos).length, lessThan(0.2));
+    }
+    expect(degree.where((d) => d >= 3).length, greaterThan(300));
+  });
 }
