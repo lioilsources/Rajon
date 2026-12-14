@@ -1,0 +1,73 @@
+import 'package:flutter/material.dart';
+
+import '../game/palette.dart';
+import '../l10n/app_localizations.dart';
+import 'game_screen.dart';
+
+class TitleScreen extends StatelessWidget {
+  const TitleScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    return Scaffold(
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(28),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Spacer(flex: 3),
+              Text(
+                l.titleKicker,
+                style: theme.textTheme.labelLarge?.copyWith(
+                  color: Palette.accent,
+                  letterSpacing: 3,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                l.appTitle,
+                key: const Key('title'),
+                style: theme.textTheme.displayLarge?.copyWith(color: Palette.text, fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 16),
+              Text(l.titleTagline, style: theme.textTheme.bodyLarge?.copyWith(color: Palette.muted, height: 1.5)),
+              const Spacer(flex: 2),
+              SizedBox(
+                width: double.infinity,
+                height: 56,
+                child: FilledButton(
+                  key: const Key('play'),
+                  onPressed: () =>
+                      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const GameScreen())),
+                  child: Text(l.playButton, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Center(
+                child: TextButton(
+                  onPressed: () => _about(context, l),
+                  child: Text(l.aboutButton, style: const TextStyle(color: Palette.muted)),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _about(BuildContext context, AppLocalizations l) {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l.aboutTitle),
+        content: Text(l.aboutBody),
+        actions: [TextButton(onPressed: () => Navigator.of(ctx).pop(), child: Text(l.closeButton))],
+      ),
+    );
+  }
+}

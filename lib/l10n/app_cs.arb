@@ -1,0 +1,13 @@
+{
+  "@@locale": "cs",
+  "appTitle": "Rajón",
+  "titleKicker": "HANSPAULKA",
+  "titleTagline": "Vystup z auta, ber zakázky a naber partu. Čtvrť si to pamatuje.",
+  "playButton": "Hrát",
+  "aboutButton": "O hře",
+  "aboutTitle": "O hře Rajón",
+  "aboutBody": "Mapová data © přispěvatelé OpenStreetMap, k dispozici pod licencí Open Database License.",
+  "closeButton": "Zavřít",
+  "backButton": "Zpět",
+  "debugOverlay": "{fps} fps · krok {stepMs} ms · kresba {drawMs} ms"
+}

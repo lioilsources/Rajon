@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- the car, turning -->
+  <g transform="translate(512 512) rotate(-35) scale(1.15)">
+    <ellipse cx="0" cy="0" rx="150" ry="70" fill="#E25B2A" opacity="0.18"/>
+    <rect x="-66" y="-120" width="132" height="240" rx="34" fill="#E25B2A"/>
+    <rect x="-50" y="-70" width="100" height="56" rx="12" fill="#1C1916"/>
+    <rect x="-50" y="44" width="100" height="40" rx="10" fill="#1C1916"/>
+    <rect x="-56" y="-120" width="34" height="18" rx="6" fill="#F4EFE4"/>
+    <rect x="22" y="-120" width="34" height="18" rx="6" fill="#F4EFE4"/>
+    <polygon points="-56,-122 -150,-330 40,-330 -22,-122" fill="#F0C36A" opacity="0.16"/>
+    <polygon points="22,-122 -40,-330 150,-330 56,-122" fill="#F0C36A" opacity="0.16"/>
+  </g>
+</svg>
