@@ -100,9 +100,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get btnDeck => 'Deck';
 
   @override
-  String get weaponFists => 'Fists';
-
-  @override
   String get ammoNone => '–';
 
   @override
@@ -176,4 +173,71 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get msgCarjacked => 'The driver ran off. The car is yours.';
+
+  @override
+  String get weaponPistol => 'Pistol';
+
+  @override
+  String get weaponSmg => 'SMG';
+
+  @override
+  String get weaponGrenade => 'Grenades';
+
+  @override
+  String get weaponRocket => 'Rocket launcher';
+
+  @override
+  String get weaponFlamer => 'Flamethrower';
+
+  @override
+  String get weaponMg => 'Machine gun';
+
+  @override
+  String get weaponCannon => 'Cannon';
+
+  @override
+  String get weaponVest => 'Vest';
+
+  @override
+  String get btnFire => 'Fire';
+
+  @override
+  String get btnWeapon => 'Weapon';
+
+  @override
+  String get btnMine => 'Mine';
+
+  @override
+  String get btnDrop => 'Drop off';
+
+  @override
+  String msgNoAmmo(String weapon) {
+    return 'No ammo: $weapon';
+  }
+
+  @override
+  String get msgBurning => 'It is burning! Get out and stand back';
+
+  @override
+  String get msgCrewDown => 'A crew member is down';
+
+  @override
+  String get msgDied => 'You were knocked out. Back at the start.';
+
+  @override
+  String get msgMineLimit => 'Five mines are already down';
+
+  @override
+  String msgPickedUp(String weapon) {
+    return 'Picked up: $weapon';
+  }
+
+  @override
+  String get debugArmor => 'Plating';
+
+  @override
+  String get debugRepair => 'Repair';
+
+  @override
+  String get debugCrew => '+ crew';
 }

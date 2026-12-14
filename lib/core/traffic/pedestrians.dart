@@ -46,6 +46,10 @@ class Walker {
   bool onRoad = false;
   double timer = 0;
   Vec2 fleeFrom = Vec2.zero;
+
+  double hp = Balance.walkerHp;
+  bool dead = false;
+  double deadAge = 0;
 }
 
 /// Pedestrians on the sidewalk network (plan §8.5).
@@ -72,8 +76,18 @@ class Pedestrians {
   /// Walkers in the roadway outside crossings (running away).
   Iterable<Vec2> get inRoad sync* {
     for (final w in walkers) {
-      if (w.mode == WalkerMode.flee) yield w.pos;
+      if (w.mode == WalkerMode.flee && !w.dead) yield w.pos;
     }
+  }
+
+  /// A walker is killed: it lies where it fell for a while.
+  void kill(Walker w) {
+    if (w.dead) return;
+    _leaveCrossing(w);
+    w
+      ..dead = true
+      ..hp = 0
+      ..route.clear();
   }
 
   Walker add(int walk, double s, {int dir = 1, int? track}) {
@@ -118,7 +132,7 @@ class Pedestrians {
   /// Gunfire at [at]: walkers within [radius] run away.
   void alarm(Vec2 at, double radius) {
     for (final w in walkers) {
-      if ((w.pos - at).length > radius) continue;
+      if (w.dead || (w.pos - at).length > radius) continue;
       _leaveCrossing(w);
       w
         ..mode = WalkerMode.flee
@@ -134,9 +148,13 @@ class Pedestrians {
     _tick++;
     _onWalk.clear();
     for (final w in walkers) {
-      if (w.mode == WalkerMode.walk) (_onWalk[w.walk] ??= []).add(w);
+      if (w.mode == WalkerMode.walk && !w.dead) (_onWalk[w.walk] ??= []).add(w);
     }
     for (final w in walkers) {
+      if (w.dead) {
+        w.deadAge += _dt;
+        continue;
+      }
       switch (w.mode) {
         case WalkerMode.walk:
           _walk(w, host);
@@ -397,6 +415,7 @@ class Pedestrians {
 
   void _cull(TrafficHost host) {
     walkers.removeWhere((w) {
+      if (w.dead && w.deadAge > Balance.deadBodyTime) return true;
       if (_nearestViewer(host, w.pos) <= Balance.bubbleRadius + 10) return false;
       _leaveCrossing(w);
       return true;

@@ -9,6 +9,7 @@ class PlayerIntent {
     this.move = Vec2.zero,
     this.aimPoint,
     this.aimDir,
+    this.fireAt,
     this.fire = false,
     this.interact = false,
     this.vehicle = false,
@@ -31,6 +32,9 @@ class PlayerIntent {
 
   /// Aim direction in world space, if any (used when there is no point).
   final Vec2? aimDir;
+
+  /// Fire once at this world point (a double tap), whatever is held.
+  final Vec2? fireAt;
 
   final bool fire;
   final bool interact;

@@ -59,7 +59,6 @@
   "btnVehicle": "Car",
   "btnJump": "Jump",
   "btnDeck": "Deck",
-  "weaponFists": "Fists",
   "ammoNone": "–",
   "money": "CZK {amount}",
   "@money": {
@@ -106,5 +105,40 @@
   "msgEmptyTank": "Empty tank",
   "msgOnDeck": "You are on deck",
   "msgAtHelm": "You are at the helm",
-  "msgCarjacked": "The driver ran off. The car is yours."
+  "msgCarjacked": "The driver ran off. The car is yours.",
+  "weaponPistol": "Pistol",
+  "weaponSmg": "SMG",
+  "weaponGrenade": "Grenades",
+  "weaponRocket": "Rocket launcher",
+  "weaponFlamer": "Flamethrower",
+  "weaponMg": "Machine gun",
+  "weaponCannon": "Cannon",
+  "weaponVest": "Vest",
+  "btnFire": "Fire",
+  "btnWeapon": "Weapon",
+  "btnMine": "Mine",
+  "btnDrop": "Drop off",
+  "msgNoAmmo": "No ammo: {weapon}",
+  "@msgNoAmmo": {
+    "placeholders": {
+      "weapon": {
+        "type": "String"
+      }
+    }
+  },
+  "msgBurning": "It is burning! Get out and stand back",
+  "msgCrewDown": "A crew member is down",
+  "msgDied": "You were knocked out. Back at the start.",
+  "msgMineLimit": "Five mines are already down",
+  "msgPickedUp": "Picked up: {weapon}",
+  "@msgPickedUp": {
+    "placeholders": {
+      "weapon": {
+        "type": "String"
+      }
+    }
+  },
+  "debugArmor": "Plating",
+  "debugRepair": "Repair",
+  "debugCrew": "+ crew"
 }

@@ -11,5 +11,16 @@ class TouchInput {
   bool vehicle = false;
   bool jump = false;
   bool deck = false;
+  bool fire = false;
+  bool nextWeapon = false;
+  bool mine = false;
+  bool dropCrew = false;
   Vec2 look = Vec2.zero;
+
+  /// Taps on the world in screen pixels since the last frame; `true` marks a double tap.
+  final List<(Vec2, bool)> taps = [];
+
+  /// Mouse pointer over the world (screen pixels) and its button, on desktop.
+  Vec2? mouse;
+  bool mouseDown = false;
 }

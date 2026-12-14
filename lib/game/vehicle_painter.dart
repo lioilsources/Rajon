@@ -31,13 +31,16 @@ class VehiclePainter {
   static const Color _head = Color(0xFFFFF1C2);
   static const Color _tail = Color(0xFFD8322A);
   static const Color _shadow = Color(0x55000000);
+  static const Color _lightOut = Color(0xFF2A2724);
+  static const Color _charred = Color(0xFF2B2622);
+  static const Color _plate = Color(0xFF7D7F7A);
 
   void paint(Canvas canvas, ViewProjection v, VehicleState car) {
     final s = car.spec;
     final scale = s.boat ? 1.0 : Balance.spriteScale;
     final l = s.length * scale / 2, w = s.width * scale / 2;
     final h = math.min(s.height, v.height * 0.4);
-    final body = bodyColours[car.kind]!;
+    final body = car.wreck ? _charred : bodyColours[car.kind]!;
 
     _quad(canvas, v, car, -l + 0.3, l + 0.3, -w + 0.3, w + 0.3, 0, _shadow);
     if (s.boat) {
@@ -89,11 +92,36 @@ class VehiclePainter {
           _quad(canvas, v, car, -0.25, 0.25, -w * 0.3, w * 0.3, h + 0.1, const Color(0xFFFFF6D8));
         }
     }
-    // Four lights.
+    if (car.armored) {
+      _quad(canvas, v, car, -l, l, -w, -w + 0.14, mid, _plate);
+      _quad(canvas, v, car, -l, l, w - 0.14, w, mid, _plate);
+    }
+    _damage(canvas, v, car, l, w, mid);
+    // Four lights; a hit corner's light is out.
     final lw = math.min(0.32 * scale, w * 0.3);
     for (final c in [w - lw, -w + lw]) {
-      _quad(canvas, v, car, l - 0.25, l, c - lw * 0.6, c + lw * 0.6, mid, _head);
-      _quad(canvas, v, car, -l, -l + 0.2, c - lw * 0.6, c + lw * 0.6, mid, _tail);
+      final right = c > 0;
+      final front = car.lightOut(right ? VehicleZone.frontRight : VehicleZone.frontLeft) || car.wreck;
+      final rear = car.lightOut(right ? VehicleZone.rearRight : VehicleZone.rearLeft) || car.wreck;
+      _quad(canvas, v, car, l - 0.25, l, c - lw * 0.6, c + lw * 0.6, mid, front ? _lightOut : _head);
+      _quad(canvas, v, car, -l, -l + 0.2, c - lw * 0.6, c + lw * 0.6, mid, rear ? _lightOut : _tail);
+    }
+  }
+
+  /// Dark patches on dented and broken zones.
+  void _damage(Canvas canvas, ViewProjection v, VehicleState car, double l, double w, double z) {
+    for (final zone in VehicleZone.values) {
+      final st = car.zone(zone);
+      if (st == ZoneState.whole) continue;
+      final col = st == ZoneState.broken ? const Color(0xCC1A1715) : const Color(0x66000000);
+      final (a0, a1) = switch (zone) {
+        VehicleZone.frontLeft || VehicleZone.frontRight => (l * 0.55, l),
+        VehicleZone.rearLeft || VehicleZone.rearRight => (-l, -l * 0.55),
+        _ => (-l * 0.4, l * 0.4),
+      };
+      final left = zone == VehicleZone.frontLeft || zone == VehicleZone.rearLeft || zone == VehicleZone.left;
+      final (c0, c1) = left ? (-w, -w * 0.35) : (w * 0.35, w);
+      _quad(canvas, v, car, a0, a1, c0, c1, z + 0.02, col);
     }
   }
 
@@ -124,7 +152,17 @@ class VehiclePainter {
   }
 
   /// A rectangle in the vehicle's frame at height [z].
-  void _quad(Canvas canvas, ViewProjection v, VehicleState c, double a0, double a1, double c0, double c1, double z, Color col) {
+  void _quad(
+    Canvas canvas,
+    ViewProjection v,
+    VehicleState c,
+    double a0,
+    double a1,
+    double c0,
+    double c1,
+    double z,
+    Color col,
+  ) {
     final p0 = c.local(a0, c0), p1 = c.local(a1, c0), p2 = c.local(a1, c1), p3 = c.local(a0, c1);
     _path
       ..reset()
@@ -136,10 +174,6 @@ class VehiclePainter {
     canvas.drawPath(_path, _fill..color = col);
   }
 
-  static Color _shade(Color c, double f) => Color.from(
-    alpha: c.a,
-    red: (c.r * f).clamp(0, 1),
-    green: (c.g * f).clamp(0, 1),
-    blue: (c.b * f).clamp(0, 1),
-  );
+  static Color _shade(Color c, double f) =>
+      Color.from(alpha: c.a, red: (c.r * f).clamp(0, 1), green: (c.g * f).clamp(0, 1), blue: (c.b * f).clamp(0, 1));
 }

@@ -55,6 +55,7 @@ def build_extras(mb) -> None:
     berths(mb)
     parking(mb)
     graph.build_graph(mb)
+    pickup_spots(mb)
 
 
 def surface_grid(mb) -> None:
@@ -233,6 +234,48 @@ def parking(mb) -> None:
     mb.report.counts["parking slots"] = len(slots)
 
 
+# Pickup spot kinds; keep in sync with lib/core/map/world_data.dart.
+SPOT_BENCH, SPOT_BIN, SPOT_BUSH = 1, 2, 3
+BUSH_STEP = 28.0  # metres between seeded spots in parks and woods
+
+
+def pickup_spots(mb) -> None:
+    """Where weapons and ammunition can lie (plan §8.3): benches, bins and bushes in parks."""
+    import build as B
+
+    import random
+
+    spots = []
+    for kind, _, _, x, y in mb.props:
+        if kind == B.P_BENCH:
+            spots.append((SPOT_BENCH, x, y))
+        elif kind == B.P_BIN:
+            spots.append((SPOT_BIN, x, y))
+    rng = random.Random(20261215)
+    box = mb.world_box.buffer(-5)
+    road = shapely.prepared.prep(mb.carriageways) if not mb.carriageways.is_empty else None
+    for (layer, kind), polys in sorted(mb.ground.items()):
+        if kind not in (B.GRASS, B.FOREST) or layer != 0:
+            continue
+        for poly in polys:
+            if poly.area < 2500:
+                continue
+            pp = shapely.prepared.prep(poly)
+            minx, miny, maxx, maxy = poly.bounds
+            y = miny + BUSH_STEP / 2
+            while y < maxy:
+                x = minx + BUSH_STEP / 2
+                while x < maxx:
+                    jx, jy = x + rng.uniform(-6, 6), y + rng.uniform(-6, 6)
+                    pt = Point(jx, jy)
+                    if pp.contains(pt) and box.contains(pt) and (road is None or not road.contains(pt)):
+                        spots.append((SPOT_BUSH, jx, jy))
+                    x += BUSH_STEP
+                y += BUSH_STEP
+    mb.pickup_spots = spots
+    mb.report.counts["pickup spots"] = len(spots)
+
+
 def write_world_extras(mb, out) -> None:
     import build as B
 
@@ -250,3 +293,6 @@ def write_world_extras(mb, out) -> None:
     for x, y, hd in mb.parking:
         out.write(struct.pack("<hhB", B.clamp16(B.q(x)), B.clamp16(B.q(y)), int(round(hd / (2 * math.pi) * 256)) % 256))
     graph.write_graph(mb, out)
+    out.write(struct.pack("<I", len(mb.pickup_spots)))
+    for kind, x, y in mb.pickup_spots:
+        out.write(struct.pack("<hhBx", B.clamp16(B.q(x)), B.clamp16(B.q(y)), kind))

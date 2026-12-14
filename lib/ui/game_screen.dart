@@ -1,5 +1,6 @@
 import 'package:flame/game.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
 import '../core/balance.dart';
@@ -41,7 +42,9 @@ class _GameScreenState extends State<GameScreen> {
         builder: (context, snap) {
           if (snap.hasError) {
             _mapLoad = null;
-            return Center(child: Text('${snap.error}', style: const TextStyle(color: Palette.muted)));
+            return Center(
+              child: Text('${snap.error}', style: const TextStyle(color: Palette.muted)),
+            );
           }
           if (!snap.hasData) {
             return Center(
@@ -86,7 +89,9 @@ class _GameViewState extends State<_GameView> {
   Future<void> _openMap() async {
     _game.pauseEngine();
     await Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => MapScreen(map: widget.map, player: _game.sim.players.first.pos)),
+      MaterialPageRoute<void>(
+        builder: (_) => MapScreen(map: widget.map, player: _game.sim.players.first.pos),
+      ),
     );
     if (mounted) _game.resumeEngine();
   }
@@ -170,7 +175,11 @@ class _Controls extends StatelessWidget {
       height: band + 120,
       child: Stack(
         children: [
-          Positioned(left: 12, top: 0, child: SafeArea(top: false, bottom: false, child: StatusHud(game: game))),
+          Positioned(
+            left: 12,
+            top: 0,
+            child: SafeArea(top: false, bottom: false, child: StatusHud(game: game)),
+          ),
           Positioned(
             left: 0,
             bottom: 0,
@@ -190,7 +199,10 @@ class _Controls extends StatelessWidget {
             right: 16,
             bottom: b ? band * 0.62 : 24,
             width: size.width * (b ? 0.46 : 0.34),
-            child: SafeArea(top: false, child: ActionButtons(game: game, touch: touch)),
+            child: SafeArea(
+              top: false,
+              child: ActionButtons(game: game, touch: touch),
+            ),
           ),
         ],
       ),
@@ -211,29 +223,78 @@ class _LookArea extends StatefulWidget {
 class _LookAreaState extends State<_LookArea> {
   int? _pointer;
   Offset _start = Offset.zero;
+  final Stopwatch _held = Stopwatch();
+  final Stopwatch _sinceTap = Stopwatch();
+  bool _moved = false;
 
-  void _end(int pointer) {
+  void _end(int pointer, {bool cancel = false}) {
     if (pointer != _pointer) return;
     _pointer = null;
     widget.touch.look = Vec2.zero;
+    final tap = !cancel && !_moved && _held.elapsedMilliseconds < Balance.tapMaxTime * 1000;
+    if (!tap) return;
+    final double = _sinceTap.isRunning && _sinceTap.elapsedMilliseconds < Balance.doubleTapTime * 1000;
+    widget.touch.taps.add((Vec2(_start.dx, _start.dy), double));
+    if (double) {
+      _sinceTap
+        ..stop()
+        ..reset();
+    } else {
+      _sinceTap
+        ..reset()
+        ..start();
+    }
   }
+
+  static bool _isMouse(PointerEvent e) => e.kind == PointerDeviceKind.mouse;
 
   @override
   Widget build(BuildContext context) {
     return Listener(
       behavior: HitTestBehavior.translucent,
+      onPointerHover: (e) {
+        if (_isMouse(e)) widget.touch.mouse = Vec2(e.localPosition.dx, e.localPosition.dy);
+      },
       onPointerDown: (e) {
+        if (_isMouse(e)) {
+          // Desktop: the mouse aims and the left button fires (plan §7).
+          widget.touch
+            ..mouse = Vec2(e.localPosition.dx, e.localPosition.dy)
+            ..mouseDown = true;
+          return;
+        }
         if (_pointer != null) return;
         _pointer = e.pointer;
         _start = e.localPosition;
+        _moved = false;
+        _held
+          ..reset()
+          ..start();
       },
       onPointerMove: (e) {
+        if (_isMouse(e)) {
+          widget.touch.mouse = Vec2(e.localPosition.dx, e.localPosition.dy);
+          return;
+        }
         if (e.pointer != _pointer) return;
         final d = e.localPosition - _start;
+        if (d.distance > Balance.lookDragThreshold) _moved = true;
         widget.touch.look = Vec2(d.dx, d.dy);
       },
-      onPointerUp: (e) => _end(e.pointer),
-      onPointerCancel: (e) => _end(e.pointer),
+      onPointerUp: (e) {
+        if (_isMouse(e)) {
+          widget.touch.mouseDown = false;
+          return;
+        }
+        _end(e.pointer);
+      },
+      onPointerCancel: (e) {
+        if (_isMouse(e)) {
+          widget.touch.mouseDown = false;
+          return;
+        }
+        _end(e.pointer, cancel: true);
+      },
     );
   }
 }
@@ -251,10 +312,7 @@ class _DebugOverlay extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(top: 8),
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: Palette.surface.withValues(alpha: 0.85),
-        borderRadius: BorderRadius.circular(6),
-      ),
+      decoration: BoxDecoration(color: Palette.surface.withValues(alpha: 0.85), borderRadius: BorderRadius.circular(6)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -274,6 +332,26 @@ class _DebugOverlay extends StatelessWidget {
                 Text(l.debugMap(stats.tiles, stats.buildings), style: style),
               ],
             ),
+          ),
+          // Workshop stand-ins until M5 (plan §9, M4).
+          Wrap(
+            spacing: 4,
+            children: [
+              for (final (key, label, action) in [
+                ('dbgArmor', l.debugArmor, game.debugArmor),
+                ('dbgRepair', l.debugRepair, game.debugRepair),
+                ('dbgCrew', l.debugCrew, game.debugAddCrew),
+              ])
+                TextButton(
+                  key: Key(key),
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    minimumSize: const Size(48, 32),
+                  ),
+                  onPressed: action,
+                  child: Text(label, style: style.copyWith(color: Palette.text)),
+                ),
+            ],
           ),
           ValueListenableBuilder<bool>(
             valueListenable: game.flyMode,

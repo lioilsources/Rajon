@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../core/balance.dart';
+import '../core/combat/weapons.dart';
 import '../core/sim.dart';
+import '../core/vehicle.dart';
 import '../game/palette.dart';
 import '../game/rajon_game.dart';
 import '../game/touch_input.dart';
@@ -34,6 +36,24 @@ String eventText(AppLocalizations l, SimEvent e) => switch (e.kind) {
   SimEventKind.emptyTank => l.msgEmptyTank,
   SimEventKind.onDeck => l.msgOnDeck,
   SimEventKind.atHelm => l.msgAtHelm,
+  SimEventKind.noAmmo => l.msgNoAmmo(weaponName(l, e.weapon)),
+  SimEventKind.burning => l.msgBurning,
+  SimEventKind.crewDown => l.msgCrewDown,
+  SimEventKind.died => l.msgDied,
+  SimEventKind.mineLimit => l.msgMineLimit,
+  SimEventKind.pickedUp => l.msgPickedUp(weaponName(l, e.weapon)),
+};
+
+/// Player-facing weapon name; null is the vest.
+String weaponName(AppLocalizations l, WeaponKind? w) => switch (w) {
+  null => l.weaponVest,
+  WeaponKind.pistol => l.weaponPistol,
+  WeaponKind.smg => l.weaponSmg,
+  WeaponKind.grenade => l.weaponGrenade,
+  WeaponKind.rocket => l.weaponRocket,
+  WeaponKind.flamer => l.weaponFlamer,
+  WeaponKind.mg => l.weaponMg,
+  WeaponKind.cannon => l.weaponCannon,
 };
 
 /// Top left: health, vest and money.
@@ -56,7 +76,7 @@ class PlayerHud extends StatelessWidget {
             children: [
               _Bar(icon: Icons.favorite, value: p.hp / Balance.playerMaxHp, colour: Palette.accent),
               const SizedBox(height: 4),
-              _Bar(icon: Icons.shield, value: p.armor / Balance.playerMaxHp, colour: const Color(0xFF6E8FA8)),
+              _Bar(icon: Icons.shield, value: p.armor / Balance.vestMax, colour: const Color(0xFF6E8FA8)),
               const SizedBox(height: 4),
               Text(l.money(p.money.round().toString()), style: _style.copyWith(color: Palette.warm)),
             ],
@@ -88,7 +108,11 @@ class StatusHud extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (car != null) ...[
-                Text(vehicleName(l, car.kind), key: const Key('vehicleName'), style: _style.copyWith(fontWeight: FontWeight.w800)),
+                Text(
+                  vehicleName(l, car.kind),
+                  key: const Key('vehicleName'),
+                  style: _style.copyWith(fontWeight: FontWeight.w800),
+                ),
                 const SizedBox(height: 2),
                 SizedBox(
                   width: 120,
@@ -97,13 +121,21 @@ class StatusHud extends StatelessWidget {
                 Text(l.vehicleStatus(car.hp.round(), car.fuel.round()), style: _small),
                 const SizedBox(height: 4),
               ],
-              Text('${l.weaponFists}  ${l.ammoNone}', style: _style),
+              Text(_weaponLine(l, p, car), key: const Key('weapon'), style: _style),
             ],
           ),
         );
       },
     );
   }
+}
+
+String _weaponLine(AppLocalizations l, PlayerState p, VehicleState? car) {
+  if (car != null && p.atHelm && !car.spec.boat) {
+    final w = car.spec.tank ? WeaponKind.cannon : WeaponKind.mg;
+    return '${weaponName(l, w)}  ∞';
+  }
+  return '${weaponName(l, p.weapon)}  ${p.ammo[p.weapon] ?? 0}';
 }
 
 /// Short messages under the top edge; each fades after a moment.
@@ -147,7 +179,9 @@ class _MessageHudState extends State<MessageHud> {
     return AnimatedOpacity(
       opacity: e == null ? 0 : 1,
       duration: const Duration(milliseconds: 200),
-      child: e == null ? const SizedBox.shrink() : _Panel(child: Text(eventText(AppLocalizations.of(context), e), style: _style)),
+      child: e == null
+          ? const SizedBox.shrink()
+          : _Panel(child: Text(eventText(AppLocalizations.of(context), e), style: _style)),
     );
   }
 }
@@ -189,11 +223,16 @@ class _HoldButtonState extends State<HoldButton> {
           alignment: Alignment.center,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: (_down ? Palette.accent : (widget.highlight ? Palette.accent.withValues(alpha: 0.55) : Palette.surface))
-                .withValues(alpha: _down ? 0.95 : 0.75),
+            color:
+                (_down ? Palette.accent : (widget.highlight ? Palette.accent.withValues(alpha: 0.55) : Palette.surface))
+                    .withValues(alpha: _down ? 0.95 : 0.75),
             border: Border.all(color: Palette.border, width: 2),
           ),
-          child: Text(widget.label, style: _style.copyWith(fontSize: 13, fontWeight: FontWeight.w700)),
+          padding: const EdgeInsets.all(6),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(widget.label, maxLines: 1, style: _style.copyWith(fontSize: 13, fontWeight: FontWeight.w700)),
+          ),
         ),
       ),
     );
@@ -216,20 +255,41 @@ class ActionButtons extends StatelessWidget {
         final p = game.sim.players.first;
         final car = game.sim.vehicleById(p.vehicleId);
         final onBoat = car != null && car.kind == VehicleKind.boat;
+        final driving = car != null && p.atHelm && !onBoat;
+        final crewAboard = car != null && game.sim.combat.actors.any((a) => a.vehicleId == car.id);
         return Wrap(
           spacing: 10,
           runSpacing: 10,
           alignment: WrapAlignment.end,
           crossAxisAlignment: WrapCrossAlignment.end,
           children: [
-            if (onBoat) HoldButton(key: const Key('btnDeck'), label: l.btnDeck, size: 56, onHeld: (v) => touch.deck = v),
+            if (onBoat)
+              HoldButton(key: const Key('btnDeck'), label: l.btnDeck, size: 56, onHeld: (v) => touch.deck = v),
+            if (crewAboard)
+              HoldButton(key: const Key('btnDrop'), label: l.btnDrop, size: 56, onHeld: (v) => touch.dropCrew = v),
+            if (driving)
+              HoldButton(key: const Key('btnMine'), label: l.btnMine, size: 56, onHeld: (v) => touch.mine = v),
+            if (car == null)
+              HoldButton(
+                key: const Key('btnWeapon'),
+                label: l.btnWeapon,
+                size: 56,
+                onHeld: (v) => touch.nextWeapon = v,
+              ),
             HoldButton(key: const Key('btnJump'), label: l.btnJump, onHeld: (v) => touch.jump = v),
             HoldButton(
               key: const Key('btnVehicle'),
               label: l.btnVehicle,
-              size: 72,
+              size: 64,
               highlight: car != null,
               onHeld: (v) => touch.vehicle = v,
+            ),
+            HoldButton(
+              key: const Key('btnFire'),
+              label: l.btnFire,
+              size: 84,
+              highlight: true,
+              onHeld: (v) => touch.fire = v,
             ),
           ],
         );
@@ -268,14 +328,17 @@ class _Bar extends StatelessWidget {
       child: SizedBox(
         width: icon == null ? null : 90,
         height: 7,
-        child: LinearProgressIndicator(
-          value: value.clamp(0, 1),
-          color: colour,
-          backgroundColor: Palette.border,
-        ),
+        child: LinearProgressIndicator(value: value.clamp(0, 1), color: colour, backgroundColor: Palette.border),
       ),
     );
     if (icon == null) return bar;
-    return Row(mainAxisSize: MainAxisSize.min, children: [Icon(icon, size: 14, color: colour), const SizedBox(width: 6), bar]);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 14, color: colour),
+        const SizedBox(width: 6),
+        bar,
+      ],
+    );
   }
 }

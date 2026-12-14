@@ -257,12 +257,6 @@ abstract class AppLocalizations {
   /// **'Deck'**
   String get btnDeck;
 
-  /// No description provided for @weaponFists.
-  ///
-  /// In en, this message translates to:
-  /// **'Fists'**
-  String get weaponFists;
-
   /// No description provided for @ammoNone.
   ///
   /// In en, this message translates to:
@@ -400,6 +394,132 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The driver ran off. The car is yours.'**
   String get msgCarjacked;
+
+  /// No description provided for @weaponPistol.
+  ///
+  /// In en, this message translates to:
+  /// **'Pistol'**
+  String get weaponPistol;
+
+  /// No description provided for @weaponSmg.
+  ///
+  /// In en, this message translates to:
+  /// **'SMG'**
+  String get weaponSmg;
+
+  /// No description provided for @weaponGrenade.
+  ///
+  /// In en, this message translates to:
+  /// **'Grenades'**
+  String get weaponGrenade;
+
+  /// No description provided for @weaponRocket.
+  ///
+  /// In en, this message translates to:
+  /// **'Rocket launcher'**
+  String get weaponRocket;
+
+  /// No description provided for @weaponFlamer.
+  ///
+  /// In en, this message translates to:
+  /// **'Flamethrower'**
+  String get weaponFlamer;
+
+  /// No description provided for @weaponMg.
+  ///
+  /// In en, this message translates to:
+  /// **'Machine gun'**
+  String get weaponMg;
+
+  /// No description provided for @weaponCannon.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannon'**
+  String get weaponCannon;
+
+  /// No description provided for @weaponVest.
+  ///
+  /// In en, this message translates to:
+  /// **'Vest'**
+  String get weaponVest;
+
+  /// No description provided for @btnFire.
+  ///
+  /// In en, this message translates to:
+  /// **'Fire'**
+  String get btnFire;
+
+  /// No description provided for @btnWeapon.
+  ///
+  /// In en, this message translates to:
+  /// **'Weapon'**
+  String get btnWeapon;
+
+  /// No description provided for @btnMine.
+  ///
+  /// In en, this message translates to:
+  /// **'Mine'**
+  String get btnMine;
+
+  /// No description provided for @btnDrop.
+  ///
+  /// In en, this message translates to:
+  /// **'Drop off'**
+  String get btnDrop;
+
+  /// No description provided for @msgNoAmmo.
+  ///
+  /// In en, this message translates to:
+  /// **'No ammo: {weapon}'**
+  String msgNoAmmo(String weapon);
+
+  /// No description provided for @msgBurning.
+  ///
+  /// In en, this message translates to:
+  /// **'It is burning! Get out and stand back'**
+  String get msgBurning;
+
+  /// No description provided for @msgCrewDown.
+  ///
+  /// In en, this message translates to:
+  /// **'A crew member is down'**
+  String get msgCrewDown;
+
+  /// No description provided for @msgDied.
+  ///
+  /// In en, this message translates to:
+  /// **'You were knocked out. Back at the start.'**
+  String get msgDied;
+
+  /// No description provided for @msgMineLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Five mines are already down'**
+  String get msgMineLimit;
+
+  /// No description provided for @msgPickedUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Picked up: {weapon}'**
+  String msgPickedUp(String weapon);
+
+  /// No description provided for @debugArmor.
+  ///
+  /// In en, this message translates to:
+  /// **'Plating'**
+  String get debugArmor;
+
+  /// No description provided for @debugRepair.
+  ///
+  /// In en, this message translates to:
+  /// **'Repair'**
+  String get debugRepair;
+
+  /// No description provided for @debugCrew.
+  ///
+  /// In en, this message translates to:
+  /// **'+ crew'**
+  String get debugCrew;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

@@ -2,6 +2,8 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'balance.dart';
+import 'combat/combat.dart';
+import 'combat/weapons.dart';
 import 'intent.dart';
 import 'map/collision_map.dart';
 import 'map/world_data.dart';
@@ -43,18 +45,48 @@ class PlayerState {
 
   bool get jumping => jumpLeft > 0;
 
+  /// Selected hand weapon (index in [handWeapons]) and ammunition per weapon.
+  int weaponSlot = 0;
+  final Map<WeaponKind, int> ammo = {for (final w in handWeapons) w: Balance.weapons[w]!.ammoStart};
+  double fireCool = 0;
+
+  WeaponKind get weapon => handWeapons[weaponSlot];
+
+  /// The vehicle the crew last boarded with the player (combat bookkeeping).
+  int? lastVehicle;
+
   // Previous button states, to act on presses only.
   bool _prevVehicle = false, _prevJump = false, _prevDeck = false;
+  bool prevNext = false, prevMine = false, prevDrop = false;
 }
 
 /// Things the player should hear about; the game turns them into messages.
-enum SimEventKind { carjacked, boarded, leftVehicle, noVehicle, dockFirst, splash, emptyTank, onDeck, atHelm }
+enum SimEventKind {
+  carjacked,
+  boarded,
+  leftVehicle,
+  noVehicle,
+  dockFirst,
+  splash,
+  emptyTank,
+  onDeck,
+  atHelm,
+  noAmmo,
+  burning,
+  crewDown,
+  died,
+  mineLimit,
+  pickedUp,
+}
 
 class SimEvent {
-  const SimEvent(this.kind, {this.vehicle});
+  const SimEvent(this.kind, {this.vehicle, this.weapon});
 
   final SimEventKind kind;
   final VehicleKind? vehicle;
+
+  /// The weapon (no ammunition, ammunition picked up); null with [pickedUp] means a vest.
+  final WeaponKind? weapon;
 }
 
 /// A ferry shuttling between two berths on its own.
@@ -81,13 +113,21 @@ class Sim implements TrafficHost {
   }) : worldSeed = seed,
        rng = Rng(seed),
        collision = collision ?? CollisionMap.empty(),
+       spawnPoint = spawn,
        players = [PlayerState(pos: spawn)] {
     physics = VehiclePhysics(this.collision, world?.surface ?? SurfaceGrid.empty);
     net = roads ?? (world != null ? RoadNet.build(world!.roads) : RoadNet.empty);
     traffic = Traffic(net, seed)..autoSpawn = populate;
     pedestrians = Pedestrians(net, seed)..autoSpawn = populate;
     if (world != null) _populate(world!, spawn);
+    combat = Combat(this);
   }
+
+  /// Where a player comes back after dying.
+  final Vec2 spawnPoint;
+
+  /// Weapons, damage, fire, hostiles, crew and pickups (plan §8.2, §8.3, §8.7).
+  late final Combat combat;
 
   final int worldSeed;
 
@@ -131,6 +171,9 @@ class Sim implements TrafficHost {
     vehicles.removeWhere((v) => v.id == id);
     for (final p in players) {
       if (p.vehicleId == id) p.vehicleId = null;
+    }
+    for (final a in combat.actors) {
+      if (a.vehicleId == id) a.vehicleId = null;
     }
   }
 
@@ -182,6 +225,7 @@ class Sim implements TrafficHost {
     for (var i = 0; i < players.length; i++) {
       _stepPlayer(players[i], intents[i]);
     }
+    combat.step(intents);
     tick++;
   }
 
@@ -321,6 +365,7 @@ class Sim implements TrafficHost {
     VehicleState? best;
     var bestD = Balance.boardReach;
     for (final v in vehicles) {
+      if (v.wreck) continue;
       final d = v.hullDistance(p.pos);
       if (d <= bestD) {
         best = v;
@@ -558,6 +603,7 @@ class Sim implements TrafficHost {
     }
     traffic.fingerprint(h.addInt, h.addDouble);
     pedestrians.fingerprint(h.addInt, h.addDouble);
+    combat.fingerprint(h.addInt, h.addDouble);
     for (final v in vehicles) {
       h.addInt(v.id);
       h.addDouble(v.pos.x);
@@ -565,6 +611,7 @@ class Sim implements TrafficHost {
       h.addDouble(v.heading);
       h.addDouble(v.speed);
       h.addDouble(v.fuel);
+      h.addDouble(v.hp);
     }
     return h.value;
   }
@@ -582,7 +629,10 @@ class Sim implements TrafficHost {
           'y': p.pos.y,
           'h': p.heading,
           'hp': p.hp,
+          'armor': p.armor,
           'money': p.money,
+          'slot': p.weaponSlot,
+          'ammo': {for (final e in p.ammo.entries) e.key.name: e.value},
           'veh': ?p.vehicleId,
           'helm': p.atHelm,
           'da': p.deckAlong,
@@ -592,8 +642,22 @@ class Sim implements TrafficHost {
     'vehicles': [
       for (final v in vehicles)
         if (traffic.carOf(v.id) == null)
-        {'id': v.id, 'k': v.kind.name, 'x': v.pos.x, 'y': v.pos.y, 'h': v.heading, 's': v.speed, 'hp': v.hp, 'f': v.fuel},
+          {
+            'id': v.id,
+            'k': v.kind.name,
+            'x': v.pos.x,
+            'y': v.pos.y,
+            'h': v.heading,
+            's': v.speed,
+            'hp': v.hp,
+            'f': v.fuel,
+            'arm': v.armored,
+            'wear': v.wear,
+            'burn': v.burning,
+            'wreck': v.wreck,
+          },
     ],
+    'combat': combat.toJson(),
   };
 
   /// Restores a snapshot made by [toJson]. Ferry routes come from [world].
@@ -615,12 +679,21 @@ class Sim implements TrafficHost {
             hp: d(v['hp']),
             fuel: d(v['f']),
           )
-          ..speed = d(v['s']),
+          ..speed = d(v['s'])
+          ..armored = v['arm'] as bool? ?? false
+          ..burning = v['burn'] as bool? ?? false
+          ..wreck = v['wreck'] as bool? ?? false
+          ..wear.setAll(0, [
+            for (final w in (v['wear'] as List? ?? const []).take(VehicleZone.values.length)) (w as num).toDouble(),
+          ]),
       );
     }
     sim._nextVehicleId = sim.vehicles.fold(0, (m, v) => math.max(m, v.id)) + 1;
     if (world != null) {
-      final ferryIds = [for (final v in sim.vehicles) if (v.kind == VehicleKind.ferry) v.id];
+      final ferryIds = [
+        for (final v in sim.vehicles)
+          if (v.kind == VehicleKind.ferry) v.id,
+      ];
       for (var i = 0; i < world.ferries.length && i < ferryIds.length; i++) {
         final (a, b) = world.ferries[i];
         sim.ferries.add(FerryState(ferryIds[i], world.berths[a], world.berths[b]));
@@ -633,12 +706,22 @@ class Sim implements TrafficHost {
         for (final p in saved)
           PlayerState(pos: Vec2(d(p['x']), d(p['y'])), heading: d(p['h']))
             ..hp = d(p['hp'])
+            ..armor = (p['armor'] as num?)?.toDouble() ?? 0
+            ..weaponSlot = (p['slot'] as int? ?? 0).clamp(0, handWeapons.length - 1)
+            ..ammo.addAll({
+              for (final e in ((p['ammo'] as Map?) ?? const {}).entries)
+                ?WeaponKind.values.asNameMap()[e.key]: (e.value as num).toInt(),
+            })
             ..money = d(p['money'])
             ..vehicleId = p['veh'] as int?
             ..atHelm = p['helm']! as bool
             ..deckAlong = d(p['da'])
             ..deckAcross = d(p['dc']),
       ]);
+    for (final p in sim.players) {
+      p.lastVehicle = p.vehicleId;
+    }
+    sim.combat.loadJson((json['combat'] as Map?)?.cast<String, Object?>() ?? const {});
     return sim;
   }
 }
