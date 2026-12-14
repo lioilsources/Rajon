@@ -37,7 +37,7 @@ import extras
 from common import ROOT
 
 FORMAT_VERSION = 1  # tiles
-WORLD_VERSION = 2  # world.bin
+WORLD_VERSION = 3  # world.bin
 UNITS_PER_METRE = 10  # coordinates are stored as int16 decimetres
 TILE_SIZE = 256  # metres
 OVERVIEW_M_PER_PX = 2
@@ -393,12 +393,15 @@ class MapBuild:
                     for d in dashes(ln, 3, 6):
                         self.add_ground(MARKING, d.buffer(0.08, cap_style="flat"), layer)
                 left, right = sidewalk_sides(tags)
+                info = self.road_info[-1]
+                info["sidewalk"] = (0.0, 0.0)
                 if hw in SIDEWALK_CLASSES:
                     if left is None and right is None:
                         left, right = self.detect_separate(ln, width, sidewalk_index, sidewalk_lines)
                     if left is None and right is None:
                         left, right = default_sidewalks(tags, wid)
                     sw = sidewalk_width(tags, wid)
+                    info["sidewalk"] = (sw if left else 0.0, sw if right else 0.0)
                     for side, has in (("left", left), ("right", right)):
                         if not has:
                             continue

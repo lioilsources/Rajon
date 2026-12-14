@@ -2,6 +2,9 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import '../vec2.dart';
+import 'road_graph.dart';
+
+export 'road_graph.dart';
 
 /// Barrier kinds, as written by tool/map/build.py.
 abstract final class BarrierKind {
@@ -88,7 +91,9 @@ class WorldData {
     this.berths = const [],
     this.ferries = const [],
     this.parking = const [],
-  }) : surface = surface ?? SurfaceGrid.empty;
+    RoadGraph? roads,
+  }) : surface = surface ?? SurfaceGrid.empty,
+       roads = roads ?? RoadGraph.empty;
 
   final double minX, minY, maxX, maxY;
   final int tileSize, tilesX, tilesY;
@@ -102,7 +107,10 @@ class WorldData {
   final List<(int, int)> ferries;
   final List<ParkingSlot> parking;
 
-  static const int formatVersion = 2;
+  /// Drivable network with sidewalks and crossings.
+  final RoadGraph roads;
+
+  static const int formatVersion = 3;
 
   factory WorldData.parse(Uint8List bytes) {
     final r = ByteReader(bytes);
@@ -155,6 +163,7 @@ class WorldData {
       final x = r.i16() * inv, y = r.i16() * inv;
       parking.add(ParkingSlot(Vec2(x, y), r.u8() / 256 * 2 * 3.141592653589793));
     }
+    final roads = RoadGraph.read(r, inv);
     return WorldData(
       minX: minX,
       minY: minY,
@@ -170,6 +179,7 @@ class WorldData {
       berths: berths,
       ferries: ferries,
       parking: parking,
+      roads: roads,
     );
   }
 }

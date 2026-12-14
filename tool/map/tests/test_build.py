@@ -55,3 +55,36 @@ def test_sample_has_surface_and_parking(tmp_path: Path) -> None:
     assert (mb.surface & extras.S_ROAD).any()
     assert (mb.surface & extras.S_FOOT).any()
     assert len(mb.parking) > 20
+
+
+def test_sample_has_road_graph(tmp_path: Path) -> None:
+    import graph
+
+    import yaml
+
+    osm, bbox = build.load_snapshot(FIXTURE)
+    mb = build.MapBuild(osm, bbox, yaml.safe_load(OVERRIDES.read_text(encoding="utf-8")), build.Report())
+    mb.run()
+    assert len(mb.road_nodes) > 10 and len(mb.road_edges) > 10
+    for e in mb.road_edges:
+        assert 0 <= e["a"] < len(mb.road_nodes) and 0 <= e["b"] < len(mb.road_nodes)
+        assert len(e["pts"]) >= 2
+        assert all(0 <= t <= e["line"].length + 1e-6 for t, _ in e["crossings"])
+    # Edges meet: some node joins three or more edges.
+    degree = [0] * len(mb.road_nodes)
+    for e in mb.road_edges:
+        degree[e["a"]] += 1
+        degree[e["b"]] += 1
+    assert max(degree) >= 3
+    assert graph.RANK["primary"] > graph.RANK["residential"]
+
+
+def test_parking_sits_half_on_the_pavement() -> None:
+    import graph
+
+    info = {"class": "residential", "width": 6.0, "tags": {}, "sidewalk": (3.0, 0.0)}
+    left, right = graph.park_sides(info)
+    assert left == 3.1 and right is None
+    info["width"] = 9.0
+    left, right = graph.park_sides(info)
+    assert left == 4.6 and right is not None and right < 4.5
