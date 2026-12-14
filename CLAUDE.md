@@ -26,7 +26,7 @@ flutter run --profile -d macos              # lokálně vždy --profile
 - Veřejné repo: žádné LAN IP, domovské cesty ani ID.
 
 ## Odchylky
-- Android Gradle verze srovnané s Kaceny (Gradle 9.1.0, AGP 9.0.1, Kotlin 2.3.20); šablona `flutter create` s Gradle 9.3.1 na tomto stroji nesestavila plugin Flutteru.
+Žádné.
 
 ## Kam dál
 `Prompts/` plány, `docs/release.md` ruční kroky vydání, `docs/prototyp/` reference.
