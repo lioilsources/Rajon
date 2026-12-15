@@ -24,7 +24,7 @@ Pěšky, autem i lodí
 Zakázky
 - Na dispečinku si vyber taxi, rozvoz, ochranu, sabotáž nebo práci na objednávku.
 - Vydělané peníze utrať v bistru, v dílně, na pumpě nebo ve zbrojnici.
-- Najmi si partu, která tě kryje a jezdí s tebou.
+- V baru si najmi partu, která tě kryje a jezdí s tebou.
 
 Boj
 - Pistole, samopal, granáty, raketomet, plamenomet a miny, z auta kulomet, z tanku kanón. Nálezy jsou schované v křoví a u laviček.
@@ -59,7 +59,7 @@ On foot, by car and by boat
 Jobs
 - At a dispatch, pick a taxi run, a delivery, a guard job, a sabotage or a contract.
 - Spend what you earn at the bistro, the workshop, the fuel station or the armory.
-- Hire a crew to cover you and ride along.
+- Hire a crew at the bar to cover you and ride along.
 
 Combat
 - Pistol, SMG, grenades, rocket launcher, flamethrower and mines; a machine gun from the car, a cannon from the tank. Finds hide in bushes and by benches.

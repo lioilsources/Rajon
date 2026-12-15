@@ -18,6 +18,16 @@ kill -INT %1
 ```
 Zvuk: `recordVideo` zvuk nenahrává. Zvukové efekty jsou v `assets/audio/` (vlastní syntéza, `tool/audio/make_sounds.py`), lze je podložit ve ffmpeg, nebo nahrát obrazovku Macu i se zvukem (QuickTime).
 
+## Skripty
+```
+bin/store-video.sh <udid> cs 2     # run/store-video/raw-cs.mp4 a marks-cs.txt (sekunda → scéna)
+V="scale=-2:1920,pad=1080:1920:(ow-iw)/2:0:0x13110E"
+bin/video-cut.sh run/store-video/raw-cs.mp4 run/store-video/app-preview-cs.mp4 "scale=886:1920" 2.5:24.5 52:56 58:61
+bin/video-cut.sh run/store-video/raw-cs.mp4 run/store-video/play-promo-cs.mp4 "$V" 2:61
+bin/video-cut.sh run/store-video/raw-cs.mp4 run/store-video/short-vybuch-cs.mp4 "$V" 16:26
+```
+Časy úseků platí pro hold 2; po změně scén je vezmi z `marks-cs.txt` (značka je konec scény).
+
 ## Formáty
 - App Preview: 886 × 1920 (pro 6,9″ vstup 1320 × 2868 zmenšit), H.264, 30 fps, 15–30 s, bez okrajů a bez prstů.
 ```
