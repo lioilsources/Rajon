@@ -11,6 +11,10 @@ import 'road_net.dart';
 abstract interface class TrafficHost {
   double get time;
 
+  /// Share of the usual number of cars and of walkers (fewer at night).
+  double get trafficScale;
+  double get walkerScale;
+
   /// Where the players are: the bubble is around them.
   List<Vec2> get viewers;
 
@@ -663,7 +667,7 @@ class Traffic {
         want += inside * Balance.trafficDensity[l.rank.clamp(1, 6)]!;
       }
     }
-    return math.min(Balance.trafficMax, want.round());
+    return math.min(Balance.trafficMax, (want * host.trafficScale).round());
   }
 
   static double _insideLength(Polyline path, Vec2 p, double r) {

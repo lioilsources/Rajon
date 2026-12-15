@@ -898,7 +898,7 @@ class Combat {
 
   void _hostileThink(Actor a) {
     Vec2? target;
-    var best = Balance.hostileSight;
+    var best = Balance.hostileSight * sim.sightScale;
     for (final p in sim.players) {
       final d = (_bodyPos(p) - a.pos).length;
       if (d < best) {
@@ -981,7 +981,7 @@ class Combat {
   void _crewShoot(Actor a, double cooldown) {
     if (a.cool > 0) return;
     Actor? foe;
-    var best = Balance.crewSight;
+    var best = Balance.crewSight * sim.sightScale;
     for (final h in actors) {
       if (h.dead || h.kind != ActorKind.hostile) continue;
       final d = (h.pos - a.pos).length;

@@ -175,5 +175,8 @@
   "priceFree": "zdarma",
   "reputation": "Pověst {value}",
   "msgCrewLevel": "{name} má úroveň {level}",
-  "msgCrewBack": "{name} čeká v baru"
+  "msgCrewBack": "{name} čeká v baru",
+  "dayNightToggle": "Den a noc",
+  "dayNightHint": "Vypnuto: věčný soumrak.",
+  "clock": "{h}:{m}"
 }

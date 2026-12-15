@@ -588,4 +588,15 @@ class AppLocalizationsCs extends AppLocalizations {
   String msgCrewBack(String name) {
     return '$name čeká v baru';
   }
+
+  @override
+  String get dayNightToggle => 'Den a noc';
+
+  @override
+  String get dayNightHint => 'Vypnuto: věčný soumrak.';
+
+  @override
+  String clock(String h, String m) {
+    return '$h:$m';
+  }
 }

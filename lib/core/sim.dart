@@ -212,6 +212,44 @@ class Sim implements TrafficHost {
   @override
   double get time => tick * Balance.tickDt;
 
+  // ---------------------------------------------------------------- day and night (M7a.2)
+
+  /// Game time in seconds since midnight of the first day; one day is [Balance.dayLength].
+  double clock = Balance.newGameHour / 24 * Balance.dayLength;
+
+  /// Day and night on; off keeps the endless dusk (a player setting, set by the game).
+  bool dayNight = true;
+
+  /// Hour of the day, 0 to 24.
+  double get hour => (clock % Balance.dayLength) / Balance.dayLength * 24;
+
+  /// How dark the scene is: 0 day, 0.5 dusk, 1 deep night.
+  double get darkness => dayNight ? darknessAt(hour) : Balance.duskDarkness;
+
+  static double darknessAt(double hour) {
+    const t = Balance.darknessByHour;
+    for (var i = 1; i < t.length; i++) {
+      if (hour <= t[i].$1) {
+        final (h0, d0) = t[i - 1];
+        final (h1, d1) = t[i];
+        return d0 + (d1 - d0) * ((hour - h0) / (h1 - h0)).clamp(0, 1);
+      }
+    }
+    return t.last.$2;
+  }
+
+  /// How deep into the night, 0 at dusk or brighter, 1 in deep night.
+  double get night => ((darkness - Balance.duskDarkness) / (1 - Balance.duskDarkness)).clamp(0, 1).toDouble();
+
+  /// Sight of hostiles and crew as a share of the daytime one.
+  double get sightScale => 1 - (1 - Balance.nightSight) * night;
+
+  @override
+  double get trafficScale => 1 - (1 - Balance.nightTraffic) * night;
+
+  @override
+  double get walkerScale => 1 - (1 - Balance.nightWalkers) * night;
+
   // ---------------------------------------------------------------- traffic host
 
   @override
@@ -293,6 +331,7 @@ class Sim implements TrafficHost {
     jobs.step(players.first, intents.first.interact);
     if (tick % Balance.ticksPerSecond == 0) _clearAbandoned();
     tick++;
+    clock += _dt;
   }
 
   /// Traffic cars whose drivers ran off pile up as the traffic sends new ones:
@@ -740,6 +779,7 @@ class Sim implements TrafficHost {
     final h = _Fnv32();
     h.addInt(worldSeed);
     h.addInt(tick);
+    h.addDouble(clock);
     h.addInt(rng.state);
     for (final p in players) {
       h.addDouble(p.pos.x);
@@ -774,6 +814,7 @@ class Sim implements TrafficHost {
     'spawn': [spawnPoint.x, spawnPoint.y],
     'seed': worldSeed,
     'tick': tick,
+    'clock': clock,
     'rng': rng.state,
     'players': [
       for (final p in players)
@@ -838,6 +879,7 @@ class Sim implements TrafficHost {
             spawn: spawn == null ? Vec2.zero : Vec2(spawn[0].toDouble(), spawn[1].toDouble()),
           )
           ..tick = json['tick']! as int
+          ..clock = (json['clock'] as num?)?.toDouble() ?? Balance.newGameHour / 24 * Balance.dayLength
           ..rng.state = json['rng']! as int;
     sim.vehicles.clear();
     sim.ferries.clear();

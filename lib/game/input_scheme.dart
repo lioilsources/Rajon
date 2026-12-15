@@ -31,6 +31,15 @@ class Settings {
   static final ValueNotifier<bool> sound = ValueNotifier(true), vibration = ValueNotifier(true);
   static const _soundKey = 'sound', _vibrationKey = 'vibration';
 
+  /// Day and night (M7a.2), on by default; off keeps the endless dusk.
+  static final ValueNotifier<bool> dayNight = ValueNotifier(true);
+  static const _dayNightKey = 'day_night';
+
+  static Future<void> setDayNight(bool v) async {
+    dayNight.value = v;
+    await (await SharedPreferences.getInstance()).setBool(_dayNightKey, v);
+  }
+
   static Future<void> setSound(bool v) async {
     sound.value = v;
     await (await SharedPreferences.getInstance()).setBool(_soundKey, v);
@@ -46,6 +55,7 @@ class Settings {
     info.value = prefs.getBool(_infoKey) ?? false;
     sound.value = prefs.getBool(_soundKey) ?? true;
     vibration.value = prefs.getBool(_vibrationKey) ?? true;
+    dayNight.value = prefs.getBool(_dayNightKey) ?? true;
     scheme.value = InputScheme.values.asNameMap()[prefs.getString(_schemeKey)] ?? InputScheme.a;
     buildingHeight.value = _clampHeight(prefs.getDouble(_heightKey) ?? Balance.maxDrawHeightFactor);
   }

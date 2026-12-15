@@ -73,6 +73,9 @@ abstract final class MapStyle {
   static const Color lampRed = Color(0xFFE8412C), lampYellow = Color(0xFFF2B233), lampGreen = Color(0xFF4CD26B);
   static const Color lampBox = Color(0xFF101010);
 
+  /// The foot of a street lamp, seen from above.
+  static const Color lampPost = Color(0xFF55524C);
+
   /// Pedestrians' coats, picked by id.
   static const List<Color> walkers = [
     Color(0xFF5B7DB1), Color(0xFF8A6FB0), Color(0xFF6F9E7A), Color(0xFFB98A54),

@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:flutter/painting.dart';
 
@@ -13,6 +14,7 @@ import '../core/vec2.dart';
 import 'combat_painter.dart';
 import 'map_style.dart';
 import 'palette.dart';
+import 'scene_light.dart';
 import 'input_scheme.dart';
 import 'site_style.dart';
 import 'tile_cache.dart';
@@ -39,6 +41,16 @@ class WorldRenderer {
   final Expando<Float32List> _ridges = Expando();
 
   final VehiclePainter _vehicles = VehiclePainter();
+
+  /// Time-of-day colour; read by the game for the HUD too.
+  final SceneLight light = SceneLight();
+  final Paint _glow = Paint()..blendMode = BlendMode.plus;
+  static final ui.Gradient _pool = ui.Gradient.radial(
+    Offset.zero,
+    1,
+    const [Color(0x99F0C36A), Color(0x40F0C36A), Color(0x00F0C36A)],
+    const [0, 0.5, 1],
+  );
   final CombatPainter _combat = CombatPainter();
 
   /// Where the player's aim is locked, drawn as a crosshair (set by the game).
@@ -51,9 +63,11 @@ class WorldRenderer {
   String Function(Site site)? siteLabel;
   final Map<Site, TextPainter> _labels = {};
   final List<(double, int)> _nearVehicles = [];
+  final List<PropData> _lamps = [];
 
   int drawnBuildings = 0;
   int drawnVehicles = 0;
+  int drawnLamps = 0;
 
   /// Projection for a view [viewWidth] metres wide; the camera rises with it.
   static ViewProjection projection(Size size, double camX, double camY, double viewWidth) => ViewProjection(
@@ -81,6 +95,10 @@ class WorldRenderer {
     final (x0, y0) = v.groundAt(0, 0);
     final (x1, y1) = v.groundAt(size.width, size.height);
     tiles.ensure(x0, y0, x1, y1);
+    light.update(sim.darkness, sim.hour);
+    final tint = light.filter;
+    // The ground and what moves on it take the time-of-day colour in one layer.
+    if (tint != null) canvas.saveLayer(Offset.zero & size, Paint()..colorFilter = tint);
 
     canvas.drawRect(Offset.zero & size, _fill..color = MapStyle.ground);
     final w = tiles.assets.world;
@@ -106,9 +124,7 @@ class WorldRenderer {
     }
     canvas.restore();
 
-    _drawSignals(canvas, v, sim, x0, y0, x1, y1);
     _combat.ground(canvas, v, sim, x0, y0, x1, y1);
-    _drawSiteDoors(canvas, v, x0, y0, x1, y1);
 
     // Vehicles, far to near, then people who are not inside one.
     _nearVehicles.clear();
@@ -130,7 +146,6 @@ class WorldRenderer {
       final colour = w.mode == WalkerMode.flee ? MapStyle.runner : MapStyle.walkers[w.id % MapStyle.walkers.length];
       _drawPerson(canvas, v, w.pos.x, w.pos.y, w.heading, 0, colour: colour, scale: 0.85);
     }
-    _drawHorns(canvas, v, sim, x0, y0, x1, y1);
     _combat.actors(
       sim,
       x0,
@@ -139,6 +154,11 @@ class WorldRenderer {
       y1,
       (p, h, colour) => _drawPerson(canvas, v, p.x, p.y, h, 0, colour: colour, scale: 0.95),
     );
+    if (tint != null) canvas.restore();
+    _drawLights(canvas, v, sim, x0, y0, x1, y1);
+    _drawSignals(canvas, v, sim, x0, y0, x1, y1);
+    _drawSiteDoors(canvas, v, x0, y0, x1, y1);
+    _drawHorns(canvas, v, sim, x0, y0, x1, y1);
     for (final p in sim.players) {
       final inside = p.vehicleId != null && p.atHelm;
       if (inside || p.roof != null) continue;
@@ -334,6 +354,77 @@ class WorldRenderer {
     }
   }
 
+  /// Pools of light under the street lamps, headlight cones and the lamp heads (M7a.2).
+  void _drawLights(Canvas canvas, ViewProjection v, Sim sim, double x0, double y0, double x1, double y1) {
+    final g = light.glow;
+    drawnLamps = 0;
+    if (g <= 0) return;
+    final reach = Balance.lampReach;
+    final w = tiles.assets.world;
+    final ts = w.tileSize.toDouble();
+    final ix0 = ((x0 - reach - w.minX) / ts).floor(), ix1 = ((x1 + reach - w.minX) / ts).floor();
+    final iy0 = ((y0 - reach - w.minY) / ts).floor(), iy1 = ((y1 + reach - w.minY) / ts).floor();
+    _glow
+      ..shader = _pool
+      ..color = Color.from(alpha: g, red: 1, green: 1, blue: 1);
+    _lamps.clear();
+    for (var iy = iy0; iy <= iy1; iy++) {
+      for (var ix = ix0; ix <= ix1; ix++) {
+        final t = tiles.at(ix, iy);
+        if (t == null) continue;
+        for (final p in t.data.props) {
+          if (p.kind != PropKind.lamp) continue;
+          if (p.x + reach < x0 || p.x - reach > x1 || p.y + reach < y0 || p.y - reach > y1) continue;
+          _lamps.add(p);
+          canvas
+            ..save()
+            ..translate(v.sx(p.x, 0), v.sy(p.y, 0))
+            ..scale(reach * v.scale)
+            ..drawCircle(Offset.zero, 1, _glow)
+            ..restore();
+        }
+      }
+    }
+    _glow.shader = null;
+    // Headlights of every car with someone at the wheel.
+    final driven = <int>{for (final p in sim.players) ?p.vehicleId};
+    final beam = Paint()..blendMode = BlendMode.plus;
+    final spot = Paint()..color = Color.from(alpha: g, red: 1, green: 0.95, blue: 0.8);
+    for (final c in sim.vehicles) {
+      if (c.wreck || (!driven.contains(c.id) && sim.traffic.carOf(c.id) == null)) continue;
+      final far = c.spec.length / 2 + Balance.headlightReach;
+      if (c.pos.x + far < x0 || c.pos.x - far > x1 || c.pos.y + far < y0 || c.pos.y - far > y1) continue;
+      final half = c.spec.width / 2 * 0.8, front = c.spec.length / 2;
+      final widen = half + Balance.headlightReach * Balance.headlightSpread;
+      final a = c.local(front, -half), b = c.local(front, half);
+      final fa = c.local(far, -widen), fb = c.local(far, widen);
+      Offset o(Vec2 p) => Offset(v.sx(p.x, 0), v.sy(p.y, 0));
+      _path
+        ..reset()
+        ..moveTo(o(a).dx, o(a).dy)
+        ..lineTo(o(fa).dx, o(fa).dy)
+        ..lineTo(o(fb).dx, o(fb).dy)
+        ..lineTo(o(b).dx, o(b).dy)
+        ..close();
+      beam.shader = ui.Gradient.linear(o(c.local(front, 0)), o(c.local(far, 0)), [
+        Color.from(alpha: 0.26 * g, red: 1, green: 0.95, blue: 0.8),
+        const Color(0x00FFF2CC),
+      ]);
+      canvas.drawPath(_path, beam);
+      final z = c.spec.height * 0.5, r = 0.18 * v.scale;
+      canvas
+        ..drawCircle(Offset(v.sx(a.x, z), v.sy(a.y, z)), r, spot)
+        ..drawCircle(Offset(v.sx(b.x, z), v.sy(b.y, z)), r, spot);
+    }
+    drawnLamps = _lamps.length;
+    // Lamp heads above the pools.
+    const h = Balance.lampHeight;
+    final head = Paint()..color = Color.from(alpha: 0.6 + 0.4 * g, red: 1, green: 0.88, blue: 0.6);
+    for (final p in _lamps) {
+      canvas.drawCircle(Offset(v.sx(p.x, h), v.sy(p.y, h)), 0.28 * v.scale * v.k(h), head);
+    }
+  }
+
   /// A lamp at the stop line of every lane into a signalled junction in view.
   void _drawSignals(Canvas canvas, ViewProjection v, Sim sim, double x0, double y0, double x1, double y1) {
     final net = sim.net;
@@ -386,8 +477,8 @@ class WorldRenderer {
     final k = v.k(z);
     final c = Offset(v.sx(t.x, z), v.sy(t.y, z));
     final r = t.a / 10 * v.scale * k;
-    canvas.drawCircle(c, r, _fill..color = MapStyle.treeCrown);
-    canvas.drawCircle(c.translate(-r * 0.2, -r * 0.2), r * 0.6, _fill..color = MapStyle.treeCrownLight);
+    canvas.drawCircle(c, r, _fill..color = light.apply(MapStyle.treeCrown));
+    canvas.drawCircle(c.translate(-r * 0.2, -r * 0.2), r * 0.6, _fill..color = light.apply(MapStyle.treeCrownLight));
   }
 
   void _drawBuilding(Canvas canvas, ViewProjection v, BuildingData b) {
@@ -423,11 +514,11 @@ class WorldRenderer {
         final len = math.sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay));
         final nx = (by - ay) / len, ny = -(bx - ax) / len;
         final light = 0.62 + 0.25 * (-nx * 0.6 + ny * 0.8);
-        canvas.drawPath(_path, _fill..color = _shade(wallBase, light));
+        canvas.drawPath(_path, _fill..color = this.light.apply(_shade(wallBase, light)));
         if (hasWindows && len >= 2.5) _drawWindows(canvas, v, b, ax, ay, bx, by, len, z, i);
       }
     }
-    final roofColour = MapStyle.roof(b);
+    final roofColour = light.apply(MapStyle.roof(b));
     _path.reset();
     for (final ring in b.rings) {
       final n = ring.length ~/ 2;
@@ -469,6 +560,9 @@ class WorldRenderer {
     if (floors <= 0 || perFloor <= 0) return;
     final ux = (bx - ax) / len, uy = (by - ay) / len;
     final pad = (len - perFloor * 3) / 2;
+    // No lights by day, every fifth window at dusk, every third at night.
+    final d = light.darkness;
+    final litEvery = d < 0.25 ? 0 : (d < 0.75 ? 5 : 3);
     _lit.reset();
     _dark.reset();
     for (var f = 0; f < floors; f++) {
@@ -477,7 +571,7 @@ class WorldRenderer {
       for (var k = 0; k < perFloor; k++) {
         final t0 = pad + k * 3 + 0.9, t1 = t0 + 1.2;
         final p0x = ax + ux * t0, p0y = ay + uy * t0, p1x = ax + ux * t1, p1y = ay + uy * t1;
-        final lit = ((b.id * 31 + wall * 17 + f * 7 + k * 13) & 0xFFFF) % 5 == 0;
+        final lit = litEvery > 0 && ((b.id * 31 + wall * 17 + f * 7 + k * 13) & 0xFFFF) % litEvery == 0;
         (lit ? _lit : _dark)
           ..moveTo(v.sx(p0x, z0), v.sy(p0y, z0))
           ..lineTo(v.sx(p1x, z0), v.sy(p1y, z0))
@@ -486,7 +580,7 @@ class WorldRenderer {
           ..close();
       }
     }
-    canvas.drawPath(_dark, _fill..color = MapStyle.windowDark);
+    canvas.drawPath(_dark, _fill..color = light.apply(MapStyle.windowDark));
     canvas.drawPath(_lit, _fill..color = MapStyle.window);
   }
 

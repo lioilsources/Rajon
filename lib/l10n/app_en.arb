@@ -388,5 +388,18 @@
         "type": "String"
       }
     }
+  },
+  "dayNightToggle": "Day and night",
+  "dayNightHint": "Off: endless dusk.",
+  "clock": "{h}:{m}",
+  "@clock": {
+    "placeholders": {
+      "h": {
+        "type": "String"
+      },
+      "m": {
+        "type": "String"
+      }
+    }
   }
 }
