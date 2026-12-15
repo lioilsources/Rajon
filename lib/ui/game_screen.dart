@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flame/game.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
 import '../core/balance.dart';
+import '../core/sim.dart';
 import '../core/map/world_data.dart';
 import '../core/vec2.dart';
 import '../game/debug_stats.dart';
@@ -11,6 +14,7 @@ import '../game/input_scheme.dart';
 import '../game/map_assets.dart';
 import '../game/palette.dart';
 import '../game/rajon_game.dart';
+import '../game/save_store.dart';
 import '../game/touch_input.dart';
 import '../l10n/app_localizations.dart';
 import 'hud.dart';
@@ -26,20 +30,32 @@ Future<MapAssets>? _mapLoad;
 final ValueNotifier<RajonGame?> debugCurrentGame = ValueNotifier(null);
 
 class GameScreen extends StatefulWidget {
-  const GameScreen({super.key});
+  const GameScreen({super.key, this.fresh = false});
+
+  /// Start a new game instead of the saved one.
+  final bool fresh;
 
   @override
   State<GameScreen> createState() => _GameScreenState();
 }
 
 class _GameScreenState extends State<GameScreen> {
-  late final Future<MapAssets> _map = _mapLoad ??= MapAssets.load();
+  late final Future<(MapAssets, Sim?)> _map = _load();
+
+  Future<(MapAssets, Sim?)> _load() async {
+    final map = await (_mapLoad ??= MapAssets.load());
+    if (widget.fresh) {
+      await SaveStore.clear();
+      return (map, null);
+    }
+    return (map, await SaveStore.load(map.world, map.collision));
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Palette.night,
-      body: FutureBuilder<MapAssets>(
+      body: FutureBuilder<(MapAssets, Sim?)>(
         future: _map,
         builder: (context, snap) {
           if (snap.hasError) {
@@ -54,7 +70,8 @@ class _GameScreenState extends State<GameScreen> {
               child: Text(AppLocalizations.of(context).loadingMap, style: const TextStyle(color: Palette.muted)),
             );
           }
-          return _GameView(map: snap.data!);
+          final (map, saved) = snap.data!;
+          return _GameView(map: map, saved: saved);
         },
       ),
     );
@@ -62,9 +79,12 @@ class _GameScreenState extends State<GameScreen> {
 }
 
 class _GameView extends StatefulWidget {
-  const _GameView({required this.map});
+  const _GameView({required this.map, this.saved});
 
   final MapAssets map;
+
+  /// The saved game to go on with, if any.
+  final Sim? saved;
 
   @override
   State<_GameView> createState() => _GameViewState();
@@ -73,16 +93,26 @@ class _GameView extends StatefulWidget {
 class _GameViewState extends State<_GameView> {
   final DebugStats _stats = DebugStats();
   final TouchInput _touch = TouchInput();
-  late final RajonGame _game = RajonGame(map: widget.map, stats: _stats, touch: _touch);
+  late final RajonGame _game = RajonGame(map: widget.map, sim: widget.saved, stats: _stats, touch: _touch);
+  Timer? _autosave;
+  AppLifecycleListener? _life;
 
   @override
   void initState() {
     super.initState();
     debugCurrentGame.value = _game;
+    // Saved every 30 s, when the app goes to the background and on leaving (plan §8.8).
+    _autosave = Timer.periodic(const Duration(seconds: Balance.autosaveSeconds), (_) => _save());
+    _life = AppLifecycleListener(onInactive: _save, onHide: _save, onPause: _save);
   }
+
+  void _save() => unawaited(SaveStore.save(_game.sim));
 
   @override
   void dispose() {
+    _save();
+    _autosave?.cancel();
+    _life?.dispose();
     if (debugCurrentGame.value == _game) debugCurrentGame.value = null;
     _stats.dispose();
     super.dispose();
@@ -90,6 +120,7 @@ class _GameViewState extends State<_GameView> {
 
   Future<void> _openMap() async {
     _game.pauseEngine();
+    _save();
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => MapScreen(map: widget.map, player: _game.sim.players.first.pos),
@@ -100,6 +131,7 @@ class _GameViewState extends State<_GameView> {
 
   Future<void> _openPlace(Site site) async {
     _game.pauseEngine();
+    _save();
     await showModalBottomSheet<void>(
       context: context,
       backgroundColor: Palette.surface,

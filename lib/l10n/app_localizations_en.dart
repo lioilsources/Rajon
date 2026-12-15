@@ -509,4 +509,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get btnAct => 'Act';
+
+  @override
+  String get newGameButton => 'New game';
 }

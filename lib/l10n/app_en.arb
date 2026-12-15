@@ -299,5 +299,6 @@
   "msgParcelIn": "Parcel on board.",
   "msgGuardStart": "They are coming. Stay close.",
   "msgBombSet": "Charge set. Run!",
-  "btnAct": "Act"
+  "btnAct": "Act",
+  "newGameButton": "New game"
 }

@@ -19,7 +19,7 @@ void main() {
   testWidgets('combat tour', (tester) async {
     app.main();
     await tester.pumpAndSettle(const Duration(seconds: 2));
-    await tester.tap(find.byKey(const Key('play')));
+    await tester.tap(find.byKey(const Key('newGame')));
     for (var i = 0; i < 200 && debugCurrentGame.value == null; i++) {
       await tester.pump(const Duration(milliseconds: 50));
     }

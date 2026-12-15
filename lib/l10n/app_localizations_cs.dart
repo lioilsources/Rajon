@@ -509,4 +509,7 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get btnAct => 'Čin';
+
+  @override
+  String get newGameButton => 'Nová hra';
 }

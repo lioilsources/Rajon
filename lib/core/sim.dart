@@ -649,9 +649,13 @@ class Sim implements TrafficHost {
     return h.value;
   }
 
+  /// Version of [toJson]; a save of another version starts a new game.
+  static const int saveVersion = 3;
+
   /// Versioned, JSON-ready snapshot of the state.
   Map<String, Object> toJson() => {
-    'v': 2,
+    'v': saveVersion,
+    'spawn': [spawnPoint.x, spawnPoint.y],
     'seed': worldSeed,
     'tick': tick,
     'rng': rng.state,
@@ -699,12 +703,19 @@ class Sim implements TrafficHost {
 
   /// Restores a snapshot made by [toJson]. Ferry routes come from [world].
   static Sim fromJson(Map<String, Object?> json, {CollisionMap? collision, WorldData? world}) {
-    if (json['v'] != 2) {
+    if (json['v'] != saveVersion) {
       throw FormatException('unsupported save version ${json['v']}');
     }
     // Built with the world so places and pickups exist; its own parked cars
     // and ferries are dropped for the saved ones.
-    final sim = Sim(seed: json['seed']! as int, collision: collision, world: world, populate: false)
+    final spawn = (json['spawn'] as List?)?.cast<num>();
+    final sim = Sim(
+      seed: json['seed']! as int,
+      collision: collision,
+      world: world,
+      populate: false,
+      spawn: spawn == null ? Vec2.zero : Vec2(spawn[0].toDouble(), spawn[1].toDouble()),
+    )
       ..tick = json['tick']! as int
       ..rng.state = json['rng']! as int;
     sim.vehicles.clear();

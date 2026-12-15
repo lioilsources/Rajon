@@ -52,6 +52,13 @@ class TitleScreen extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   TextButton(
+                    key: const Key('newGame'),
+                    onPressed: () => Navigator.of(
+                      context,
+                    ).push(MaterialPageRoute<void>(builder: (_) => const GameScreen(fresh: true))),
+                    child: Text(l.newGameButton, style: const TextStyle(color: Palette.muted)),
+                  ),
+                  TextButton(
                     key: const Key('settings'),
                     onPressed: () =>
                         Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SettingsScreen())),

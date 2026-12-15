@@ -1024,6 +1024,9 @@ class Combat {
 
   Map<String, Object> toJson() => {
     'taken': {for (final e in takenPickups.entries) '${e.key}': e.value},
+    'crew': [
+      for (final a in crew) {'n': a.name, 'hp': a.hp, 'w': a.weapon.name},
+    ],
   };
 
   void loadJson(Map<String, Object?> json) {
@@ -1032,6 +1035,12 @@ class Combat {
       final i = int.parse(e.key);
       activePickups.remove(i);
       takenPickups[i] = (e.value! as num).toDouble();
+    }
+    // The crew comes back next to the player.
+    for (final c in ((json['crew'] as List?) ?? const []).cast<Map<String, Object?>>()) {
+      addCrew(c['n'] as int? ?? 0)
+        ..hp = (c['hp'] as num?)?.toDouble() ?? Balance.crewHp
+        ..weapon = WeaponKind.values.asNameMap()[c['w']] ?? WeaponKind.pistol;
     }
   }
 }

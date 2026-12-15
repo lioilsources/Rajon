@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rajon/main.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   // Regression: the debug overlay used to be notified from render, which
   // schedules a build during paint and throws.
   testWidgets('game loads the map and runs frames with the debug overlay', (tester) async {
+    SharedPreferences.setMockInitialValues({});
     await tester.pumpWidget(const RajonApp());
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('play')));
