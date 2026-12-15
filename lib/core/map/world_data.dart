@@ -2,8 +2,10 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import '../vec2.dart';
+import 'rail_graph.dart';
 import 'road_graph.dart';
 
+export 'rail_graph.dart';
 export 'road_graph.dart';
 
 /// Barrier kinds, as written by tool/map/build.py.
@@ -153,8 +155,10 @@ class WorldData {
     this.pickupSpots = const [],
     this.sites = const [],
     this.roofs = const [],
+    RailGraph? rail,
   }) : surface = surface ?? SurfaceGrid.empty,
-       roads = roads ?? RoadGraph.empty;
+       roads = roads ?? RoadGraph.empty,
+       rail = rail ?? RailGraph.empty;
 
   final double minX, minY, maxX, maxY;
   final int tileSize, tilesX, tilesY;
@@ -171,6 +175,9 @@ class WorldData {
   /// Drivable network with sidewalks and crossings.
   final RoadGraph roads;
 
+  /// Tram and train tracks, stops, level crossings and routes (M7b).
+  final RailGraph rail;
+
   /// Benches, bins and park bushes where pickups may lie.
   final List<PickupSpot> pickupSpots;
 
@@ -180,7 +187,7 @@ class WorldData {
   /// Roofs with stairs.
   final List<Roof> roofs;
 
-  static const int formatVersion = 6;
+  static const int formatVersion = 7;
 
   factory WorldData.parse(Uint8List bytes) {
     final r = ByteReader(bytes);
@@ -257,6 +264,7 @@ class WorldData {
       final n = r.u8();
       roofs.add(Roof(h, foot, top, [for (var k = 0; k < n; k++) Vec2(r.i16() * inv, r.i16() * inv)]));
     }
+    final rail = RailGraph.read(r, inv);
     return WorldData(
       minX: minX,
       minY: minY,
@@ -276,6 +284,7 @@ class WorldData {
       pickupSpots: spots,
       sites: sites,
       roofs: roofs,
+      rail: rail,
     );
   }
 }

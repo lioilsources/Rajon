@@ -116,3 +116,30 @@ def test_sites_spread_and_doors() -> None:
     assert [p[2] for p in picked] == ["a", "c", "d"]
     fixed = [items[1]]
     assert sites._spread(items, 2, fixed)[0] == items[1]
+
+
+def test_sample_has_rail_graph(monkeypatch) -> None:
+    import rail
+
+    import yaml
+
+    # The sample's tracks are short; let short routes through.
+    monkeypatch.setattr(rail, "ROUTE_MIN", 100.0)
+    osm, bbox = build.load_snapshot(FIXTURE)
+    mb = build.MapBuild(osm, bbox, yaml.safe_load(OVERRIDES.read_text(encoding="utf-8")), build.Report())
+    mb.run()
+    assert len(mb.rail_edges) > 3
+    assert all(e["kind"] == rail.K_TRAM for e in mb.rail_edges)
+    # Every stop lies on its edge.
+    assert mb.rail_stops
+    for i, t in mb.rail_stops:
+        assert 0 <= t <= mb.rail_edges[i]["line"].length + 1e-6
+    # Each route is a connected walk from one track end to another.
+    assert mb.rail_routes
+    for kind, path in mb.rail_routes:
+        at = None
+        for i, fwd in path:
+            e = mb.rail_edges[i]
+            a, b = (e["a"], e["b"]) if fwd else (e["b"], e["a"])
+            assert at is None or at == a
+            at = b

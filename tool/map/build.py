@@ -34,10 +34,11 @@ from shapely.geometry.polygon import orient
 from shapely.ops import polygonize, unary_union
 
 import extras
+import rail
 from common import ROOT
 
 FORMAT_VERSION = 1  # tiles
-WORLD_VERSION = 6  # world.bin
+WORLD_VERSION = 7  # world.bin
 UNITS_PER_METRE = 10  # coordinates are stored as int16 decimetres
 TILE_SIZE = 256  # metres
 OVERVIEW_M_PER_PX = 2
@@ -705,6 +706,7 @@ class MapBuild:
         self.finish_barriers()
         self.build_props()
         extras.build_extras(self)
+        rail.build_rail_graph(self)
 
 
 # ---------------------------------------------------------------- tag logic
@@ -984,6 +986,7 @@ class TileWriter:
                 out.write(struct.pack("<BxH", kind, len(part)))
                 out.write(np.array([(clamp16(q(x)), clamp16(q(y))) for x, y in part], dtype="<i2").tobytes())
         extras.write_world_extras(mb, out)
+        rail.write_rail(mb, out)
         return out.getvalue()
 
 
