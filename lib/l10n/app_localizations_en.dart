@@ -512,4 +512,28 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get newGameButton => 'New game';
+
+  @override
+  String get msgRoofUp => 'On the roof. Act at the stairs takes you down.';
+
+  @override
+  String get msgRoofDown => 'Back on the ground';
+
+  @override
+  String get msgRoofFall => 'Ouch! That was a long way down.';
+
+  @override
+  String get pauseTitle => 'Pause';
+
+  @override
+  String get infoToggle => 'Info';
+
+  @override
+  String get infoHint => 'Place names over the buildings';
+
+  @override
+  String get resumeButton => 'Carry on';
+
+  @override
+  String get quitButton => 'To the title (the game is saved)';
 }

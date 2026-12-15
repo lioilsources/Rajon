@@ -64,6 +64,9 @@ class Shot {
   /// The vehicle it was fired from, which it cannot hit.
   int fromVehicle = -1;
 
+  /// Fired from a roof: it flies over walls.
+  bool overWalls = false;
+
   /// Grenades: where from, where to and the whole flight time.
   Vec2 from = Vec2.zero, to = Vec2.zero;
   double flight = 0;
@@ -218,7 +221,7 @@ class Combat {
       if ((to - p.pos).length > spec.range) to = p.pos + dir * spec.range;
       _throw(Team.player, from, to);
     } else {
-      _fire(kind, Team.player, from, dir, fromVehicle: v?.id ?? -1);
+      _fire(kind, Team.player, from, dir, fromVehicle: v?.id ?? -1, overWalls: p.roof != null);
     }
     p.ammo[kind] = ammo - 1;
     p.fireCool = 1 / spec.rate;
@@ -288,7 +291,7 @@ class Combat {
 
   // ---------------------------------------------------------------- firing
 
-  void _fire(WeaponKind kind, Team team, Vec2 from, Vec2 dir, {int fromVehicle = -1}) {
+  void _fire(WeaponKind kind, Team team, Vec2 from, Vec2 dir, {int fromVehicle = -1, bool overWalls = false}) {
     final spec = Balance.weapons[kind]!;
     var d = dir;
     if (spec.spread > 0) {
@@ -302,7 +305,11 @@ class Combat {
       WeaponKind.flamer => ShotKind.flame,
       _ => ShotKind.bullet,
     };
-    shots.add(Shot(shotKind, team, kind, from, d * spec.speed, spec.range)..fromVehicle = fromVehicle);
+    shots.add(
+      Shot(shotKind, team, kind, from, d * spec.speed, spec.range)
+        ..fromVehicle = fromVehicle
+        ..overWalls = overWalls,
+    );
     _heard(from, kind == WeaponKind.flamer ? Balance.gunfireHeard * 0.5 : Balance.gunfireHeard);
   }
 
@@ -352,7 +359,7 @@ class Combat {
       final step = math.min(s.vel.length * _dt, s.left);
       final dir = _unit(s.vel);
       var to = s.pos + dir * step;
-      final wall = _collision.move(s.pos, to, 0.05, ignore: _shotIgnore);
+      final wall = s.overWalls ? to : _collision.move(s.pos, to, 0.05, ignore: _shotIgnore);
       final hitWall = (wall - to).length > 1e-6;
       if (hitWall) to = wall;
       if (_hitAlong(s, s.pos, to)) {
@@ -984,7 +991,7 @@ class Combat {
       }
     }
     for (final p in sim.players) {
-      if (p.vehicleId != null) continue;
+      if (p.vehicleId != null || p.roof != null) continue;
       for (final i in activePickups.toList()) {
         final s = _spots[i];
         if (!_near(s.pos, p.pos, Balance.pickupReach) || (s.pos - p.pos).length > Balance.pickupReach) continue;

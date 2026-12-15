@@ -17,6 +17,7 @@ from scipy import ndimage
 from shapely.geometry import Point
 
 import graph
+import roofs
 import sites
 
 SURFACE_CELL = 1.0  # metres
@@ -58,6 +59,7 @@ def build_extras(mb) -> None:
     graph.build_graph(mb)
     pickup_spots(mb)
     sites.build_sites(mb)
+    roofs.build_roofs(mb)
 
 
 def surface_grid(mb) -> None:
@@ -299,3 +301,4 @@ def write_world_extras(mb, out) -> None:
     for kind, x, y in mb.pickup_spots:
         out.write(struct.pack("<hhBx", B.clamp16(B.q(x)), B.clamp16(B.q(y)), kind))
     sites.write_sites(mb, out)
+    roofs.write_roofs(mb, out)

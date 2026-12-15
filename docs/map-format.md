@@ -38,10 +38,11 @@ Místní metry kolem středu výřezu: x na východ, y na jih (na obrazovce dol�
 | úseky: počet; uzel A, uzel B, třída, příznaky, šířka (dm), chodník vlevo a vpravo (dm), počet bodů, body, počet přechodů; přechod: vzdálenost od A (dm), příznaky (1 semafor), rezerva | u32; u32, u32, u8, u8, u16, u8, u8, u16, i16 × 2n, u8; u16, u8, u8 |
 | místa nálezů: počet; x, y, druh (1 lavička, 2 koš, 3 křoví), rezerva | u32; i16, i16, u8, u8 |
 | místa s rolí: počet; x, y, vchod x, y, role (1 dispečink, 2 benzín, 3 dílna, 4 bistro, 5 bar, 6 zbrojnice, 7 přístav), pořadí v roli | u16; i16 ×4, u8, u8 |
+| střechy se schody: počet; výška dm, pata schodů x, y, horní konec x, y; počet bodů obrysu, body | u16; u16, i16 ×4; u8, (i16, i16)… |
 
 Druhy překážek: 1 budova, 2 plot, 3 zeď, 4 živý plot, 5 skalní hrana, 6 trať, 7 břeh, 8 hranice mapy. Branky, přechody silnic přes ploty a koleje, mosty a mola už jsou z překážek vyříznuté. Kolize se staví z celé mapy najednou, aby nezávisely na načtených dlaždicích.
 
-Verze `world.bin` je 5 (dlaždice mají dál verzi 1). Povrch po 1 m má příznaky 1 silnice, 2 chůze (chodník, cesta, schody, náměstí, molo, přechod), 4 splavná voda (voda bez mol). Stání lodí hledá `tool/map/extras.py` u konců mol, marín a přístavišť přívozu: místo ve vodě, kam se vejde trup 8 × 3 m souběžně s břehem a jeho bok je do 2 m od břehu. Přívoz je cesta `route=ferry` se stáním na obou koncích. Parkovací místa leží podél obytných ulic širokých aspoň 5,5 m po 7 m, ne blíž než 14 m ke křižovatce, přechodu nebo semaforu; která z nich obsadí auto, rozhoduje semínko světa ve hře.
+Verze `world.bin` je 6 (dlaždice mají dál verzi 1). Povrch po 1 m má příznaky 1 silnice, 2 chůze (chodník, cesta, schody, náměstí, molo, přechod), 4 splavná voda (voda bez mol). Stání lodí hledá `tool/map/extras.py` u konců mol, marín a přístavišť přívozu: místo ve vodě, kam se vejde trup 8 × 3 m souběžně s břehem a jeho bok je do 2 m od břehu. Přívoz je cesta `route=ferry` se stáním na obou koncích. Parkovací místa leží podél obytných ulic širokých aspoň 5,5 m po 7 m, ne blíž než 14 m ke křižovatce, přechodu nebo semaforu; která z nich obsadí auto, rozhoduje semínko světa ve hře.
 
 Parkuje se napůl na chodníku, kde chodník je; bez chodníku jen v ulicích širokých aspoň 8 m, celou šířkou auta na vozovce.
 
@@ -50,6 +51,8 @@ Silniční síť (`tool/map/graph.py`) obsahuje jen třídy, po kterých jezdí 
 Místa nálezů jsou lavičky a koše z OSM a body v parcích a lesích po zhruba 28 m (rozmístěné pevným semínkem, mimo vozovku). Které z nich jsou aktivní, rozhoduje semínko světa ve hře.
 
 Místa s rolí (plán §8.6) se berou z OSM (`amenity=fuel`, `shop=car_repair`, `fast_food` a `restaurant`, `pub` a `bar`, kotviště lodí) a z `sites:` v `overrides.yaml` (dispečinky, zbrojnice). Z každé role se vybere několik co nejvíc rozprostřených. Vchod je nejbližší bod hlavní souvislé silniční sítě: do 90 m, u přístavu do 360 m. Méně než tři místa jedné role jsou chyba stavby.
+
+Střechy se schody (plán §8.1) jsou všechny vily na Babě a zhruba 3 % plochých střech (podle stabilního hashe id budovy), s plochou 80–3000 m² a výškou do 20 m. Schody vedou u nejdelší stěny, kde je pata venku mimo jiné budovy.
 
 Molo zakreslené jen čarou (`man_made=pier` bez uzavření) dostane plochu podle `width`, jinak 2,5 m.
 

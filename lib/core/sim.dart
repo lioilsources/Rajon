@@ -57,8 +57,11 @@ class PlayerState {
   /// The vehicle the crew last boarded with the player (combat bookkeeping).
   int? lastVehicle;
 
+  /// The roof the player stands on (index into the world's roofs), if any.
+  int? roof;
+
   // Previous button states, to act on presses only.
-  bool _prevVehicle = false, _prevJump = false, _prevDeck = false;
+  bool _prevVehicle = false, _prevJump = false, _prevDeck = false, _prevInteract = false;
   bool prevNext = false, prevMine = false, prevDrop = false;
 }
 
@@ -89,6 +92,9 @@ enum SimEventKind {
   parcelIn,
   guardStart,
   bombSet,
+  roofUp,
+  roofDown,
+  roofFall,
 }
 
 class SimEvent {
@@ -271,9 +277,16 @@ class Sim implements TrafficHost {
     p._prevVehicle = intent.vehicle;
     p._prevJump = intent.jump;
     p._prevDeck = intent.deck;
+    final interactPress = intent.interact && !p._prevInteract;
+    p._prevInteract = intent.interact;
     if (p.jumpCooldown > 0) p.jumpCooldown = math.max(0, p.jumpCooldown - _dt);
 
     final v = vehicleById(p.vehicleId);
+    if (v == null && p.roof != null) {
+      _onRoof(p, intent, jumpPress, interactPress);
+      return;
+    }
+    if (v == null && interactPress && !p.jumping && _climb(p)) return;
     if (v == null) {
       if (p.jumping) {
         _continueJump(p);
@@ -325,6 +338,62 @@ class Sim implements TrafficHost {
     if (vehiclePress) {
       boat ? _stepOff(p, v) : _leaveLand(p, v);
     }
+  }
+
+  List<Roof> get roofs => world?.roofs ?? const [];
+
+  /// Up the stairs when at their foot.
+  bool _climb(PlayerState p) {
+    for (var i = 0; i < roofs.length; i++) {
+      if ((roofs[i].foot - p.pos).length < Balance.stairsReach) {
+        p
+          ..roof = i
+          ..pos = roofs[i].top;
+        events.add(const SimEvent(SimEventKind.roofUp));
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /// On a roof: walk inside its outline, take the stairs down, or jump off (and get hurt).
+  void _onRoof(PlayerState p, PlayerIntent intent, bool jumpPress, bool interactPress) {
+    final r = roofs[p.roof!];
+    if (interactPress && (r.top - p.pos).length < Balance.stairsReach) {
+      p
+        ..roof = null
+        ..pos = r.foot;
+      events.add(const SimEvent(SimEventKind.roofDown));
+      return;
+    }
+    final m = intent.move.clampedToUnit();
+    if (jumpPress && p.jumpCooldown == 0) {
+      final dir = m.length > 0.1 ? m * (1 / m.length) : Vec2(math.sin(p.heading), -math.cos(p.heading));
+      final land = p.pos + dir * Balance.jumpDistance;
+      p.jumpCooldown = Balance.jumpCooldown;
+      if (r.contains(land, Balance.personRadius)) {
+        p.pos = land;
+        return;
+      }
+      // Over the edge: down to the ground, hurt by the fall.
+      var out = land;
+      for (var k = 0; k < 40 && r.contains(out); k++) {
+        out = out + dir * 0.5;
+      }
+      p
+        ..roof = null
+        ..pos = nearestFree(collision, out + dir * (Balance.personRadius + 0.2), Balance.personRadius, maxDist: 8)
+        ..hp = math.max(0, p.hp - Balance.roofFallDamage);
+      events.add(const SimEvent(SimEventKind.roofFall));
+      return;
+    }
+    if (m.length > 0) {
+      final target = p.pos + m * (Balance.walkSpeed * _dt);
+      if (r.contains(target, Balance.personRadius)) p.pos = target;
+      p.heading = headingOf(m);
+    }
+    final aim = intent.aimDir;
+    if (aim != null && aim.length > 0.2) p.heading = headingOf(aim);
   }
 
   void _walk(PlayerState p, Vec2 move) {
@@ -673,6 +742,7 @@ class Sim implements TrafficHost {
           'veh': ?p.vehicleId,
           'helm': p.atHelm,
           'da': p.deckAlong,
+          'roof': ?p.roof,
           'dc': p.deckAcross,
         },
     ],
@@ -772,7 +842,8 @@ class Sim implements TrafficHost {
             ..vehicleId = p['veh'] as int?
             ..atHelm = p['helm']! as bool
             ..deckAlong = d(p['da'])
-            ..deckAcross = d(p['dc']),
+            ..deckAcross = d(p['dc'])
+            ..roof = p['roof'] as int?,
       ]);
     for (final p in sim.players) {
       p.lastVehicle = p.vehicleId;

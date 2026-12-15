@@ -20,6 +20,7 @@ import '../l10n/app_localizations.dart';
 import 'hud.dart';
 import 'map_view.dart';
 import 'place_panel.dart';
+import 'site_names.dart';
 import 'stick.dart';
 
 /// Map data is loaded once per app run and shared by later games.
@@ -142,9 +143,60 @@ class _GameViewState extends State<_GameView> {
     if (mounted) _game.resumeEngine();
   }
 
+  /// Pause (plan §7): the game stops; Info and leaving are here.
+  Future<void> _pause() async {
+    _game.pauseEngine();
+    _save();
+    final l = AppLocalizations.of(context);
+    final leave = await showModalBottomSheet<bool>(
+      context: context,
+      backgroundColor: Palette.surface,
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            key: const Key('pausePanel'),
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(l.pauseTitle, style: const TextStyle(color: Palette.text, fontSize: 18, fontWeight: FontWeight.w800)),
+              ValueListenableBuilder<bool>(
+                valueListenable: Settings.info,
+                builder: (context, info, _) => SwitchListTile(
+                  key: const Key('infoSwitch'),
+                  title: Text(l.infoToggle, style: const TextStyle(color: Palette.text)),
+                  subtitle: Text(l.infoHint, style: const TextStyle(color: Palette.muted)),
+                  value: info,
+                  onChanged: Settings.setInfo,
+                ),
+              ),
+              FilledButton(
+                key: const Key('resume'),
+                onPressed: () => Navigator.of(ctx).pop(false),
+                child: Text(l.resumeButton),
+              ),
+              TextButton(
+                key: const Key('quit'),
+                onPressed: () => Navigator.of(ctx).pop(true),
+                child: Text(l.quitButton),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (!mounted) return;
+    if (leave ?? false) {
+      await Navigator.of(context).maybePop();
+    } else {
+      _game.resumeEngine();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
+    _game.renderer.siteLabel = (s) => siteName(l, s);
     return Stack(
       key: const Key('game'),
       children: [
@@ -187,9 +239,10 @@ class _GameViewState extends State<_GameView> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     IconButton.filledTonal(
-                      tooltip: l.backButton,
-                      onPressed: () => Navigator.of(context).maybePop(),
-                      icon: const Icon(Icons.arrow_back),
+                      key: const Key('pause'),
+                      tooltip: l.pauseTitle,
+                      onPressed: _pause,
+                      icon: const Icon(Icons.pause),
                     ),
                     const SizedBox(height: 8),
                     PlayerHud(game: _game),

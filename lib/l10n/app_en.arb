@@ -300,5 +300,13 @@
   "msgGuardStart": "They are coming. Stay close.",
   "msgBombSet": "Charge set. Run!",
   "btnAct": "Act",
-  "newGameButton": "New game"
+  "newGameButton": "New game",
+  "msgRoofUp": "On the roof. Act at the stairs takes you down.",
+  "msgRoofDown": "Back on the ground",
+  "msgRoofFall": "Ouch! That was a long way down.",
+  "pauseTitle": "Pause",
+  "infoToggle": "Info",
+  "infoHint": "Place names over the buildings",
+  "resumeButton": "Carry on",
+  "quitButton": "To the title (the game is saved)"
 }

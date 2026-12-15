@@ -572,4 +572,7 @@ abstract final class Balance {
 
   /// Autosave interval, seconds (plan §8.8).
   static const int autosaveSeconds = 30;
+
+  /// Roofs (plan §8.1): take the stairs within this reach; jumping off hurts this much.
+  static const double stairsReach = 1.6, roofFallDamage = 25;
 }

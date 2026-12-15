@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rajon/game/input_scheme.dart';
 import 'package:rajon/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -27,6 +28,20 @@ void main() {
     for (var i = 0; i < 10; i++) {
       await tester.pump(const Duration(milliseconds: 16));
     }
+    expect(tester.takeException(), isNull);
+    // Pause: Info turns place names on; carrying on closes the panel.
+    await tester.tap(find.byKey(const Key('pause')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('pausePanel')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('infoSwitch')));
+    await tester.pump();
+    expect(Settings.info.value, isTrue);
+    await tester.tap(find.byKey(const Key('resume')));
+    // The game runs again and never settles: plain frames.
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(find.byKey(const Key('pausePanel')), findsNothing);
     expect(tester.takeException(), isNull);
   });
 

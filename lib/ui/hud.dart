@@ -54,6 +54,9 @@ String eventText(AppLocalizations l, SimEvent e) => switch (e.kind) {
   SimEventKind.parcelIn => l.msgParcelIn,
   SimEventKind.guardStart => l.msgGuardStart,
   SimEventKind.bombSet => l.msgBombSet,
+  SimEventKind.roofUp => l.msgRoofUp,
+  SimEventKind.roofDown => l.msgRoofDown,
+  SimEventKind.roofFall => l.msgRoofFall,
 };
 
 String jobName(AppLocalizations l, JobKind k) => switch (k) {
