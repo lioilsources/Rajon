@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flame_audio/flame_audio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import 'feedback.dart';
@@ -12,7 +13,12 @@ class FeedbackOut {
   /// Widget tests have no audio plugin.
   static final bool _silent = Platform.environment.containsKey('FLUTTER_TEST');
 
+  /// Store video: every sound goes to the log with its wall-clock time, so
+  /// bin/video-sound.py can lay the sounds under the silent screen recording.
+  static const bool _log = bool.fromEnvironment('STORE_SHOTS');
+
   AudioPlayer? _engine;
+  double _loggedVolume = 0, _loggedRate = 1;
   bool _engineStarting = false;
   double _rate = 1;
 
@@ -27,6 +33,7 @@ class FeedbackOut {
 
   void play(FeedbackFrame f) {
     if (_silent) return;
+    if (_log) _logFrame(f);
     final sound = Settings.sound.value;
     if (sound) {
       for (final (cue, volume) in f.sounds) {
@@ -45,6 +52,21 @@ class FeedbackOut {
         case null:
           break;
       }
+    }
+  }
+
+  void _logFrame(FeedbackFrame f) {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    for (final (cue, volume) in f.sounds) {
+      debugPrint('CUE $now ${cue.file} ${volume.toStringAsFixed(2)}');
+    }
+    final v = f.engineVolume, r = f.engineRate;
+    if ((v - _loggedVolume).abs() > 0.05 ||
+        (v > 0 && (r - _loggedRate).abs() > 0.05) ||
+        (v == 0 && _loggedVolume > 0)) {
+      _loggedVolume = v;
+      _loggedRate = r;
+      debugPrint('ENGINE $now ${v.toStringAsFixed(2)} ${r.toStringAsFixed(2)}');
     }
   }
 
