@@ -4,6 +4,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
 import '../core/balance.dart';
+import '../core/map/world_data.dart';
 import '../core/vec2.dart';
 import '../game/debug_stats.dart';
 import '../game/input_scheme.dart';
@@ -14,6 +15,7 @@ import '../game/touch_input.dart';
 import '../l10n/app_localizations.dart';
 import 'hud.dart';
 import 'map_view.dart';
+import 'place_panel.dart';
 import 'stick.dart';
 
 /// Map data is loaded once per app run and shared by later games.
@@ -96,6 +98,18 @@ class _GameViewState extends State<_GameView> {
     if (mounted) _game.resumeEngine();
   }
 
+  Future<void> _openPlace(Site site) async {
+    _game.pauseEngine();
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Palette.surface,
+      isScrollControlled: true,
+      constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.7),
+      builder: (_) => PlacePanel(game: _game, site: site),
+    );
+    if (mounted) _game.resumeEngine();
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
@@ -112,6 +126,15 @@ class _GameViewState extends State<_GameView> {
           child: ValueListenableBuilder<InputScheme>(
             valueListenable: Settings.scheme,
             builder: (context, scheme, _) => _Controls(game: _game, touch: _touch, scheme: scheme),
+          ),
+        ),
+        // At a place's door: the way in.
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: MediaQuery.sizeOf(context).height / 3 + 130,
+          child: Center(
+            child: PlaceButton(game: _game, onOpen: _openPlace),
           ),
         ),
         // Messages under the top edge, below the minimap row.

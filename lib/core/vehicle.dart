@@ -44,6 +44,10 @@ class VehicleState {
   /// Armour plating from the workshop (not for tanks).
   bool armored = false;
 
+  /// Dirt 0..1 (grows off the road; the workshop washes it off) and a repaint, if any.
+  double dirt = 0;
+  int? paint;
+
   /// Wear per zone, in HP: see [VehicleZone].
   final List<double> wear = List.filled(VehicleZone.values.length, 0);
 
@@ -193,6 +197,7 @@ class VehiclePhysics {
     if (v.speed.abs() > 0.05 || s.tank) v.heading = wrapAngle(v.heading + steer * s.turn * sf * reverse * dt);
     if (throttle.abs() > 0.2 && v.speed.abs() > 3) {
       v.fuel = math.max(0, v.fuel - s.fuelUse * dt * throttle.abs());
+      if (!paved) v.dirt = math.min(1, v.dirt + v.speed.abs() * dt * Balance.dirtPerMetre);
     }
     advance(v, others, dt);
   }

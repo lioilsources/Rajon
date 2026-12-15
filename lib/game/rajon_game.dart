@@ -11,6 +11,7 @@ import '../core/combat/combat.dart';
 import '../core/fixed_step.dart';
 import '../core/intent.dart';
 import '../core/map/collision_map.dart';
+import '../core/places/shops.dart';
 import '../core/sim.dart';
 import '../core/vec2.dart';
 import 'camera_rig.dart';
@@ -91,6 +92,20 @@ class RajonGame extends FlameGame with KeyboardEvents {
 
   void debugAddCrew() {
     if (sim.combat.crew.length < Balance.crewMax) sim.combat.addCrew(sim.combat.crew.length);
+  }
+
+  /// Buys at the place the player stands at: one fixed step with the order
+  /// (the game is paused while a panel is open). Returns the outcome.
+  SimEvent? buy(ShopOrder order) {
+    sim.events.clear();
+    sim.step([PlayerIntent(order: order)]);
+    SimEvent? out;
+    for (final e in sim.events) {
+      if (e.kind == SimEventKind.paid || e.kind == SimEventKind.refused) out = e;
+    }
+    sim.events.clear();
+    hudTick.value++;
+    return out;
   }
 
   /// Current view width in metres (grows with vehicle speed).

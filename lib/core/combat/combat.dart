@@ -256,17 +256,25 @@ class Combat {
     return best;
   }
 
+  /// Wakes the player at the nearest bistro and takes the fine (plan M5).
   void _die(PlayerState p) {
     final v = sim.vehicleById(p.vehicleId);
     if (v != null) _crewOut(v.id);
+    final (at, fine) = sim.shops.wake(p);
     p
       ..vehicleId = null
       ..atHelm = false
-      ..pos = sim.spawnPoint
+      ..pos = nearestFree(_collision, at, Balance.personRadius, maxDist: 12)
       ..hp = Balance.playerMaxHp
-      ..armor = 0;
+      ..armor = 0
+      ..money -= fine;
     trail.clear();
-    sim.events.add(const SimEvent(SimEventKind.died));
+    // The crew comes round with the player.
+    for (final a in crew) {
+      a.vehicleId = null;
+      a.pos = nearestFree(_collision, p.pos, Balance.personRadius, maxDist: 6);
+    }
+    sim.events.add(SimEvent(SimEventKind.died, amount: fine));
   }
 
   /// Damage to a player on foot (a vest takes a share while it lasts).

@@ -1,0 +1,177 @@
+import 'package:flutter/material.dart';
+
+import '../core/balance.dart';
+import '../core/combat/weapons.dart';
+import '../core/map/world_data.dart';
+import '../core/places/shops.dart';
+import '../core/sim.dart';
+import '../game/palette.dart';
+import '../game/rajon_game.dart';
+import '../game/site_style.dart';
+import '../l10n/app_localizations.dart';
+import 'hud.dart';
+import 'site_names.dart';
+
+/// What each role sells, in panel order.
+List<ShopOrder> ordersFor(SiteRole role) => switch (role) {
+  SiteRole.bistro => const [ShopOrder(ShopItem.food)],
+  SiteRole.armory => [
+    const ShopOrder(ShopItem.vest),
+    for (var i = 0; i < handWeapons.length; i++) ShopOrder(ShopItem.ammo, i),
+  ],
+  SiteRole.fuel => const [ShopOrder(ShopItem.refuel)],
+  SiteRole.workshop => [
+    const ShopOrder(ShopItem.repair),
+    const ShopOrder(ShopItem.plate),
+    const ShopOrder(ShopItem.wash),
+    for (var i = 0; i < Balance.paints.length; i++) ShopOrder(ShopItem.paint, i),
+  ],
+  SiteRole.bar => const [ShopOrder(ShopItem.recruit)],
+  SiteRole.dispatch || SiteRole.harbour => const [],
+};
+
+String itemName(AppLocalizations l, ShopOrder o) => switch (o.item) {
+  ShopItem.food => l.itemFood,
+  ShopItem.vest => l.itemVest,
+  ShopItem.ammo => l.itemAmmo(weaponName(l, handWeapons[o.arg])),
+  ShopItem.refuel => l.itemRefuel,
+  ShopItem.repair => l.itemRepair,
+  ShopItem.plate => l.itemPlate,
+  ShopItem.wash => l.itemWash,
+  ShopItem.paint => l.itemPaint,
+  ShopItem.recruit => l.itemRecruit,
+};
+
+String refusalText(AppLocalizations l, SimEvent e) => switch (e.refusal) {
+  ShopRefusal.noMoney => l.msgNoMoney(e.amount.ceil().toString()),
+  ShopRefusal.notHere => l.msgNotHere,
+  ShopRefusal.notNeeded => l.msgNotNeeded,
+  ShopRefusal.needVehicle => l.msgNeedVehicle,
+  ShopRefusal.cannot || null => l.msgCannot,
+};
+
+/// The button that appears at a place's door.
+class PlaceButton extends StatelessWidget {
+  const PlaceButton({super.key, required this.game, required this.onOpen});
+
+  final RajonGame game;
+  final ValueChanged<Site> onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return ValueListenableBuilder<int>(
+      valueListenable: game.hudTick,
+      builder: (context, _, _) {
+        final site = game.sim.shops.siteAt(game.sim.players.first);
+        if (site == null) return const SizedBox.shrink();
+        return FilledButton.icon(
+          key: const Key('placeButton'),
+          style: FilledButton.styleFrom(backgroundColor: SiteStyle.colour(site.role), foregroundColor: Palette.night),
+          onPressed: () => onOpen(site),
+          icon: Icon(SiteStyle.icon(site.role)),
+          label: Text(l.placeOpen(siteName(l, site))),
+        );
+      },
+    );
+  }
+}
+
+/// A place's panel: what it sells, prices, money. The game is paused meanwhile.
+class PlacePanel extends StatefulWidget {
+  const PlacePanel({super.key, required this.game, required this.site});
+
+  final RajonGame game;
+  final Site site;
+
+  @override
+  State<PlacePanel> createState() => _PlacePanelState();
+}
+
+class _PlacePanelState extends State<PlacePanel> {
+  String? _note;
+
+  void _buy(ShopOrder o) {
+    final e = widget.game.buy(o);
+    final l = AppLocalizations.of(context);
+    setState(() {
+      _note = e == null
+          ? null
+          : e.kind == SimEventKind.paid
+          ? l.msgPaid(e.amount.round().toString())
+          : refusalText(l, e);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final sim = widget.game.sim;
+    final p = sim.players.first;
+    final orders = ordersFor(widget.site.role);
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+        child: Column(
+          key: const Key('placePanel'),
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Icon(SiteStyle.icon(widget.site.role), color: SiteStyle.colour(widget.site.role)),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    siteName(l, widget.site),
+                    style: const TextStyle(color: Palette.text, fontSize: 18, fontWeight: FontWeight.w800),
+                  ),
+                ),
+                Text(l.money(p.money.round().toString()), style: const TextStyle(color: Palette.warm, fontSize: 16)),
+              ],
+            ),
+            const SizedBox(height: 8),
+            if (orders.isEmpty) Text(l.placeNothing, style: const TextStyle(color: Palette.muted)),
+            Flexible(
+              child: ListView(
+                shrinkWrap: true,
+                children: [
+                  for (final o in orders)
+                    ListTile(
+                      key: Key('buy_${o.item.name}_${o.arg}'),
+                      dense: true,
+                      leading: o.item == ShopItem.paint
+                          ? CircleAvatar(radius: 10, backgroundColor: Color(Balance.paints[o.arg]))
+                          : null,
+                      title: Text(itemName(l, o), style: const TextStyle(color: Palette.text)),
+                      trailing: Text(
+                        sim.shops.price(p, o) == null ? '–' : l.money(sim.shops.price(p, o)!.round().toString()),
+                        style: const TextStyle(color: Palette.warm),
+                      ),
+                      enabled: sim.shops.price(p, o) != null,
+                      onTap: () => _buy(o),
+                    ),
+                ],
+              ),
+            ),
+            if (_note != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  _note!,
+                  key: const Key('placeNote'),
+                  style: const TextStyle(color: Palette.text),
+                ),
+              ),
+            const SizedBox(height: 8),
+            TextButton(
+              key: const Key('placeClose'),
+              onPressed: () => Navigator.of(context).pop(),
+              child: Text(l.placeClose),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

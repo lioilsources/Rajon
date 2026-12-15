@@ -176,5 +176,59 @@
   "siteHarbour1": "Footbridge Harbour",
   "siteHarbour2": "Ripple Harbour",
   "siteHarbour3": "Mooring Harbour",
-  "mapLegend": "Legend"
+  "mapLegend": "Legend",
+  "itemFood": "Hot meal (+40 health)",
+  "itemVest": "Vest",
+  "itemAmmo": "Ammo: {weapon}",
+  "@itemAmmo": {
+    "placeholders": {
+      "weapon": {
+        "type": "String"
+      }
+    }
+  },
+  "itemRefuel": "Fill the tank",
+  "itemRepair": "Repair",
+  "itemPlate": "Armour plating",
+  "itemWash": "Wash",
+  "itemPaint": "Repaint",
+  "itemRecruit": "Hire a crew member",
+  "msgPaid": "Paid {amount} CZK",
+  "@msgPaid": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "msgNoMoney": "{amount} CZK short",
+  "@msgNoMoney": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "msgNotHere": "Not sold here",
+  "msgNotNeeded": "Not needed now",
+  "msgNeedVehicle": "Drive in first",
+  "msgCannot": "Not for this vehicle",
+  "placeOpen": "Enter: {name}",
+  "@placeOpen": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "placeNothing": "Nothing to buy here yet.",
+  "placeClose": "Close",
+  "msgDiedFine": "You came round at the bistro. Fine {amount} CZK.",
+  "@msgDiedFine": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  }
 }

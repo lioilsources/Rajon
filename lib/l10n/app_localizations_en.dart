@@ -348,4 +348,71 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mapLegend => 'Legend';
+
+  @override
+  String get itemFood => 'Hot meal (+40 health)';
+
+  @override
+  String get itemVest => 'Vest';
+
+  @override
+  String itemAmmo(String weapon) {
+    return 'Ammo: $weapon';
+  }
+
+  @override
+  String get itemRefuel => 'Fill the tank';
+
+  @override
+  String get itemRepair => 'Repair';
+
+  @override
+  String get itemPlate => 'Armour plating';
+
+  @override
+  String get itemWash => 'Wash';
+
+  @override
+  String get itemPaint => 'Repaint';
+
+  @override
+  String get itemRecruit => 'Hire a crew member';
+
+  @override
+  String msgPaid(String amount) {
+    return 'Paid $amount CZK';
+  }
+
+  @override
+  String msgNoMoney(String amount) {
+    return '$amount CZK short';
+  }
+
+  @override
+  String get msgNotHere => 'Not sold here';
+
+  @override
+  String get msgNotNeeded => 'Not needed now';
+
+  @override
+  String get msgNeedVehicle => 'Drive in first';
+
+  @override
+  String get msgCannot => 'Not for this vehicle';
+
+  @override
+  String placeOpen(String name) {
+    return 'Enter: $name';
+  }
+
+  @override
+  String get placeNothing => 'Nothing to buy here yet.';
+
+  @override
+  String get placeClose => 'Close';
+
+  @override
+  String msgDiedFine(String amount) {
+    return 'You came round at the bistro. Fine $amount CZK.';
+  }
 }

@@ -348,4 +348,71 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get mapLegend => 'Legenda';
+
+  @override
+  String get itemFood => 'Teplé jídlo (+40 zdraví)';
+
+  @override
+  String get itemVest => 'Vesta';
+
+  @override
+  String itemAmmo(String weapon) {
+    return 'Náboje: $weapon';
+  }
+
+  @override
+  String get itemRefuel => 'Natankovat plnou';
+
+  @override
+  String get itemRepair => 'Oprava';
+
+  @override
+  String get itemPlate => 'Pancíř';
+
+  @override
+  String get itemWash => 'Mytí';
+
+  @override
+  String get itemPaint => 'Nový lak';
+
+  @override
+  String get itemRecruit => 'Najmout parťáka';
+
+  @override
+  String msgPaid(String amount) {
+    return 'Zaplaceno $amount Kč';
+  }
+
+  @override
+  String msgNoMoney(String amount) {
+    return 'Chybí $amount Kč';
+  }
+
+  @override
+  String get msgNotHere => 'Tady se to neprodává';
+
+  @override
+  String get msgNotNeeded => 'Teď není potřeba';
+
+  @override
+  String get msgNeedVehicle => 'Nejdřív sem zajeď';
+
+  @override
+  String get msgCannot => 'Na tohle vozidlo ne';
+
+  @override
+  String placeOpen(String name) {
+    return 'Vstoupit: $name';
+  }
+
+  @override
+  String get placeNothing => 'Tady zatím nic nekoupíš.';
+
+  @override
+  String get placeClose => 'Zavřít';
+
+  @override
+  String msgDiedFine(String amount) {
+    return 'Probral ses v bistru. Pokuta $amount Kč.';
+  }
 }
