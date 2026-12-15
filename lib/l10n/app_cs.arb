@@ -158,5 +158,10 @@
   "newGameButton": "Nová hra",
   "msgRoofUp": "Jsi na střeše. Čin u schodů tě vrátí dolů.",
   "msgRoofDown": "Zpátky na zemi",
-  "msgRoofFall": "Au! Ze střechy to bolí."
+  "msgRoofFall": "Au! Ze střechy to bolí.",
+  "pauseTitle": "Pauza",
+  "infoToggle": "Info",
+  "infoHint": "Názvy míst nad budovami",
+  "resumeButton": "Pokračovat",
+  "quitButton": "Na úvod (hra je uložená)"
 }

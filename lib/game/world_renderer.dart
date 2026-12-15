@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
-import 'dart:ui';
+
+import 'package:flutter/painting.dart';
 
 import '../core/balance.dart';
 import '../core/map/tile_data.dart';
@@ -12,6 +13,7 @@ import '../core/vec2.dart';
 import 'combat_painter.dart';
 import 'map_style.dart';
 import 'palette.dart';
+import 'input_scheme.dart';
 import 'site_style.dart';
 import 'tile_cache.dart';
 import 'vehicle_painter.dart';
@@ -44,6 +46,10 @@ class WorldRenderer {
 
   /// The running job's marker; off screen it shows as an arrow at the edge.
   Vec2? jobTarget;
+
+  /// With Info on: the name to write under a place's sign (set by the UI, which has l10n).
+  String Function(Site site)? siteLabel;
+  final Map<Site, TextPainter> _labels = {};
   final List<(double, int)> _nearVehicles = [];
 
   int drawnBuildings = 0;
@@ -305,6 +311,25 @@ class WorldRenderer {
         if (p.x < x0 - 6 || p.x > x1 + 6 || p.y < y0 - 6 || p.y > y1 + 6) continue;
         final c = Offset(v.sx(p.x, big ? z : 0.2), v.sy(p.y, big ? z : 0.2));
         SiteStyle.paintBadge(canvas, c, (big ? 1.4 : 0.9) * v.scale * (big ? v.k(z) : 1), s.role);
+        final label = siteLabel;
+        if (big && label != null && Settings.info.value) {
+          final tp = _labels.putIfAbsent(
+            s,
+            () => TextPainter(
+              text: TextSpan(
+                text: label(s),
+                style: const TextStyle(
+                  color: Palette.text,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  shadows: [Shadow(blurRadius: 3)],
+                ),
+              ),
+              textDirection: TextDirection.ltr,
+            )..layout(),
+          );
+          tp.paint(canvas, c + Offset(-tp.width / 2, 1.6 * v.scale * v.k(z)));
+        }
       }
     }
   }

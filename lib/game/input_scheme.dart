@@ -17,8 +17,19 @@ class Settings {
   static final ValueNotifier<double> buildingHeight = ValueNotifier(Balance.maxDrawHeightFactor);
   static const _heightKey = 'building_height';
 
+  /// Info (plan §7, Nápověda): place names over the buildings and fuller hints.
+  static final ValueNotifier<bool> info = ValueNotifier(false);
+  static const _infoKey = 'info';
+
+  static Future<void> setInfo(bool v) async {
+    info.value = v;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_infoKey, v);
+  }
+
   static Future<void> load() async {
     final prefs = await SharedPreferences.getInstance();
+    info.value = prefs.getBool(_infoKey) ?? false;
     scheme.value = InputScheme.values.asNameMap()[prefs.getString(_schemeKey)] ?? InputScheme.a;
     buildingHeight.value = _clampHeight(prefs.getDouble(_heightKey) ?? Balance.maxDrawHeightFactor);
   }

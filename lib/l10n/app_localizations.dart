@@ -1042,6 +1042,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Ouch! That was a long way down.'**
   String get msgRoofFall;
+
+  /// No description provided for @pauseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get pauseTitle;
+
+  /// No description provided for @infoToggle.
+  ///
+  /// In en, this message translates to:
+  /// **'Info'**
+  String get infoToggle;
+
+  /// No description provided for @infoHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Place names over the buildings'**
+  String get infoHint;
+
+  /// No description provided for @resumeButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Carry on'**
+  String get resumeButton;
+
+  /// No description provided for @quitButton.
+  ///
+  /// In en, this message translates to:
+  /// **'To the title (the game is saved)'**
+  String get quitButton;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

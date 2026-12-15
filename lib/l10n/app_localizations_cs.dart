@@ -521,4 +521,19 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get msgRoofFall => 'Au! Ze střechy to bolí.';
+
+  @override
+  String get pauseTitle => 'Pauza';
+
+  @override
+  String get infoToggle => 'Info';
+
+  @override
+  String get infoHint => 'Názvy míst nad budovami';
+
+  @override
+  String get resumeButton => 'Pokračovat';
+
+  @override
+  String get quitButton => 'Na úvod (hra je uložená)';
 }
