@@ -11,6 +11,7 @@ import '../core/combat/combat.dart';
 import '../core/fixed_step.dart';
 import '../core/intent.dart';
 import '../core/map/collision_map.dart';
+import '../core/places/jobs.dart';
 import '../core/places/shops.dart';
 import '../core/sim.dart';
 import '../core/vec2.dart';
@@ -108,6 +109,15 @@ class RajonGame extends FlameGame with KeyboardEvents {
     return out;
   }
 
+  /// Takes or drops a job at a dispatch (one fixed step, like [buy]).
+  void jobCommand(JobCommand c) {
+    sim.events.clear();
+    sim.step([PlayerIntent(job: c)]);
+    if (sim.events.isNotEmpty) lastEvent.value = sim.events.last;
+    sim.events.clear();
+    hudTick.value++;
+  }
+
   /// Current view width in metres (grows with vehicle speed).
   double get viewWidth => _rig.width;
 
@@ -185,7 +195,7 @@ class RajonGame extends FlameGame with KeyboardEvents {
       jump: k.jump || touch.jump,
       vehicle: k.vehicle || touch.vehicle,
       deck: k.deck || touch.deck,
-      interact: k.interact,
+      interact: k.interact || touch.interact,
       nextWeapon: k.nextWeapon || touch.nextWeapon,
       mine: k.mine || touch.mine,
       dropCrew: k.dropCrew || touch.dropCrew,
@@ -228,6 +238,7 @@ class RajonGame extends FlameGame with KeyboardEvents {
       }
     }
     renderer.aimMark = aimLock;
+    renderer.jobTarget = sim.jobs.active?.target;
     _watch.stop();
     if (sim.events.isNotEmpty) {
       lastEvent.value = sim.events.last;

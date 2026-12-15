@@ -36,3 +36,20 @@ Panel v ladicím buildu má tlačítka Pancíř, Oprava a + parťák. Do M5 zast
 - Jízda mimo silnici auto zašpiní.
 - Po smrti se hráč probere u vchodu nejbližšího bistra. Zaplatí pokutu 10 % peněz, nejméně 50 Kč.
 - Místa mají stav s vlastníkem. Zatím je bez vlastníka, ale ukládá se.
+
+## Zakázky (M5)
+- Každý dispečink nabízí tři zakázky podle semínka světa. Po vzaté zakázce nabídne další trojici.
+- Start a cíl jsou body hlavní silniční sítě 200–900 m od dispečinku. Odměna roste s délkou cesty.
+- Druhy zakázek:
+  - **Taxi**: zastav u hosta, nastoupí do libovolného vozu s volným místem. Odvez ho na značku.
+  - **Zásilka**: zastav u značky, balík je ve voze. Pak zastav u druhé značky.
+  - **Zásah**: označený nepřítel má 150 HP. Zakázka je hotová, jakmile padne.
+  - **Ochrana**: dojdi ke klientovi a 28 s ho drž naživu. Každých 6 s přijde nepřítel.
+  - **Nálož**: pěšky u značky drž Čin 1,6 s. Po 8 s bouchne. Zaplatí se, jen když jsi dál než 15 m.
+- Cíl je ve hře jako pulzující kruh a mimo záběr jako šipka na okraji. Je vidět i na minimapě.
+- Zakázku jde zrušit v panelu dispečinku. Uložení si pamatuje nabídky, rozjetá zakázka se neukládá.
+
+### Ruční seznam pro zásah, ochranu a nálož (plán M5)
+1. Vezmi Zásah, dojeď ke značce, zastřel cíl: přijde hláška s odměnou.
+2. Vezmi Ochranu, dojdi ke klientovi (bílá postava): běží odpočet, chodí nepřátelé. Když klient přežije, přijde odměna. Když padne, zakázka padne.
+3. Vezmi Nálož, u značky pěšky drž Čin, utíkej: po výbuchu dál než 15 m přijde odměna, blíž ne.

@@ -415,4 +415,98 @@ class AppLocalizationsCs extends AppLocalizations {
   String msgDiedFine(String amount) {
     return 'Probral ses v bistru. Pokuta $amount Kč.';
   }
+
+  @override
+  String get jobTaxi => 'Taxi';
+
+  @override
+  String get jobDeliver => 'Zásilka';
+
+  @override
+  String get jobHit => 'Zásah';
+
+  @override
+  String get jobProtect => 'Ochrana';
+
+  @override
+  String get jobBomb => 'Nálož';
+
+  @override
+  String jobOfferLine(String job, String distance, String reward) {
+    return '$job · $distance m · $reward Kč';
+  }
+
+  @override
+  String get jobTake => 'Vzít';
+
+  @override
+  String get jobCancel => 'Zrušit zakázku';
+
+  @override
+  String get jobBusy => 'Už jednu zakázku máš.';
+
+  @override
+  String get jobsTitle => 'Zakázky';
+
+  @override
+  String get objTaxiPick => 'Vyzvedni hosta u značky';
+
+  @override
+  String get objTaxiRide => 'Dovez hosta na značku';
+
+  @override
+  String get objDeliverGet => 'Vyzvedni balík u značky';
+
+  @override
+  String get objDeliverDrop => 'Dovez balík na značku';
+
+  @override
+  String get objHit => 'Zastav označený cíl';
+
+  @override
+  String get objProtectGo => 'Dojdi ke klientovi';
+
+  @override
+  String objProtectGuard(String seconds) {
+    return 'Udrž klienta naživu: $seconds s';
+  }
+
+  @override
+  String get objBombGo => 'U značky podrž Čin a polož nálož';
+
+  @override
+  String objBombRun(String seconds) {
+    return 'Utíkej! Bouchne za $seconds s';
+  }
+
+  @override
+  String msgJobTaken(String job) {
+    return 'Zakázka: $job';
+  }
+
+  @override
+  String msgJobDone(String amount) {
+    return 'Hotovo. $amount Kč.';
+  }
+
+  @override
+  String get msgJobFailed => 'Zakázka padla.';
+
+  @override
+  String get msgNoSeat => 'Není místo. Vysaď partu.';
+
+  @override
+  String get msgFareIn => 'Host nastoupil. Jeď na značku.';
+
+  @override
+  String get msgParcelIn => 'Balík je ve voze.';
+
+  @override
+  String get msgGuardStart => 'Jdou si pro něj. Drž se u něj.';
+
+  @override
+  String get msgBombSet => 'Nálož leží. Utíkej!';
+
+  @override
+  String get btnAct => 'Čin';
 }

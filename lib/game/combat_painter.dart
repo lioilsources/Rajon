@@ -16,6 +16,8 @@ class CombatPainter {
 
   static const Color hostile = Color(0xFFC8372D);
   static const Color crew = Color(0xFF4FA3D9);
+  static const Color fare = Color(0xFFF0C36A);
+  static const Color vip = Color(0xFFF4EFE4);
   static const Color body = Color(0xFF4A2420);
   static const Color pickupAmmo = Color(0xFFF0C36A);
   static const Color pickupVest = Color(0xFF7FC4E8);
@@ -77,7 +79,12 @@ class CombatPainter {
   ) {
     for (final a in sim.combat.actors) {
       if (a.dead || a.vehicleId != null || !_in(a.pos, x0, y0, x1, y1)) continue;
-      person(a.pos, a.heading, a.kind == ActorKind.hostile ? hostile : crew);
+      person(a.pos, a.heading, switch (a.kind) {
+        ActorKind.hostile => hostile,
+        ActorKind.crew => crew,
+        ActorKind.fare => fare,
+        ActorKind.vip => vip,
+      });
     }
   }
 

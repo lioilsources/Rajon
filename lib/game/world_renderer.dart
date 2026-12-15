@@ -40,6 +40,9 @@ class WorldRenderer {
 
   /// Where the player's aim is locked, drawn as a crosshair (set by the game).
   Vec2? aimMark;
+
+  /// The running job's marker; off screen it shows as an arrow at the edge.
+  Vec2? jobTarget;
   final List<(double, int)> _nearVehicles = [];
 
   int drawnBuildings = 0;
@@ -170,6 +173,7 @@ class WorldRenderer {
     }
     _combat.air(canvas, v, sim, x0, y0, x1, y1);
     _drawSiteSigns(canvas, v, x0, y0, x1, y1);
+    _drawJobTarget(canvas, size, v, sim.time);
     final lock = aimMark;
     if (lock != null) {
       final c = Offset(v.sx(lock.x, 0), v.sy(lock.y, 0));
@@ -200,6 +204,40 @@ class WorldRenderer {
     canvas.drawCircle(c, r, _fill..color = colour);
     final nose = Offset(c.dx + math.sin(heading) * r * 0.75, c.dy - math.cos(heading) * r * 0.75);
     canvas.drawCircle(nose, r * 0.32, _fill..color = Palette.text);
+  }
+
+  void _drawJobTarget(Canvas canvas, Size size, ViewProjection v, double time) {
+    final t = jobTarget;
+    if (t == null) return;
+    final c = Offset(v.sx(t.x, 0), v.sy(t.y, 0));
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3
+      ..color = Palette.warm;
+    const margin = 28.0;
+    final inside = c.dx > margin && c.dy > margin && c.dx < size.width - margin && c.dy < size.height - margin;
+    if (inside) {
+      final r = (2.5 + 0.6 * math.sin(time * 4)) * v.scale;
+      canvas
+        ..drawCircle(c, r, paint)
+        ..drawCircle(c, r * 0.45, _fill..color = Palette.warm.withValues(alpha: 0.5));
+      return;
+    }
+    // An arrow at the screen edge, pointing at the marker.
+    final centre = Offset(v.anchorX, v.anchorY);
+    final d = c - centre;
+    final k = math.min(
+      (d.dx.abs() < 1e-6 ? double.infinity : ((size.width / 2 - margin) / d.dx.abs())),
+      (d.dy.abs() < 1e-6 ? double.infinity : ((size.height / 2 - margin) / d.dy.abs())),
+    );
+    final tip = Offset(size.width / 2, size.height / 2) + d * k;
+    final a = math.atan2(d.dy, d.dx);
+    final path = Path()
+      ..moveTo(tip.dx + math.cos(a) * 14, tip.dy + math.sin(a) * 14)
+      ..lineTo(tip.dx + math.cos(a + 2.5) * 14, tip.dy + math.sin(a + 2.5) * 14)
+      ..lineTo(tip.dx + math.cos(a - 2.5) * 14, tip.dy + math.sin(a - 2.5) * 14)
+      ..close();
+    canvas.drawPath(path, _fill..color = Palette.warm);
   }
 
   /// A coloured pad on the road where a place's panel opens.

@@ -415,4 +415,98 @@ class AppLocalizationsEn extends AppLocalizations {
   String msgDiedFine(String amount) {
     return 'You came round at the bistro. Fine $amount CZK.';
   }
+
+  @override
+  String get jobTaxi => 'Taxi';
+
+  @override
+  String get jobDeliver => 'Parcel';
+
+  @override
+  String get jobHit => 'Hit';
+
+  @override
+  String get jobProtect => 'Bodyguard';
+
+  @override
+  String get jobBomb => 'Charge';
+
+  @override
+  String jobOfferLine(String job, String distance, String reward) {
+    return '$job · $distance m · $reward CZK';
+  }
+
+  @override
+  String get jobTake => 'Take';
+
+  @override
+  String get jobCancel => 'Drop the job';
+
+  @override
+  String get jobBusy => 'You already have a job.';
+
+  @override
+  String get jobsTitle => 'Jobs';
+
+  @override
+  String get objTaxiPick => 'Pick up the fare at the marker';
+
+  @override
+  String get objTaxiRide => 'Drive the fare to the marker';
+
+  @override
+  String get objDeliverGet => 'Collect the parcel at the marker';
+
+  @override
+  String get objDeliverDrop => 'Deliver the parcel to the marker';
+
+  @override
+  String get objHit => 'Take down the marked target';
+
+  @override
+  String get objProtectGo => 'Get to the client';
+
+  @override
+  String objProtectGuard(String seconds) {
+    return 'Keep the client alive: $seconds s';
+  }
+
+  @override
+  String get objBombGo => 'Hold Act at the marker to plant the charge';
+
+  @override
+  String objBombRun(String seconds) {
+    return 'Run! It blows in $seconds s';
+  }
+
+  @override
+  String msgJobTaken(String job) {
+    return 'Job taken: $job';
+  }
+
+  @override
+  String msgJobDone(String amount) {
+    return 'Job done. $amount CZK.';
+  }
+
+  @override
+  String get msgJobFailed => 'The job is off.';
+
+  @override
+  String get msgNoSeat => 'No free seat. Drop the crew off.';
+
+  @override
+  String get msgFareIn => 'The fare is in. Drive to the marker.';
+
+  @override
+  String get msgParcelIn => 'Parcel on board.';
+
+  @override
+  String get msgGuardStart => 'They are coming. Stay close.';
+
+  @override
+  String get msgBombSet => 'Charge set. Run!';
+
+  @override
+  String get btnAct => 'Act';
 }

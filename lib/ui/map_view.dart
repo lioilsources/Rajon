@@ -18,7 +18,7 @@ Offset overviewPoint(MapAssets map, Vec2 p) {
 
 /// Minimap in the top-right corner; a tap opens the big map.
 class Minimap extends StatelessWidget {
-  const Minimap({super.key, required this.map, required this.position, required this.span, this.onTap});
+  const Minimap({super.key, required this.map, required this.position, required this.span, this.onTap, this.target});
 
   final MapAssets map;
   final ValueNotifier<Vec2> position;
@@ -26,6 +26,9 @@ class Minimap extends StatelessWidget {
   /// Metres shown across.
   final double span;
   final VoidCallback? onTap;
+
+  /// The running job's marker, if any (clamped to the edge when outside).
+  final Vec2? Function()? target;
 
   @override
   Widget build(BuildContext context) {
@@ -43,7 +46,7 @@ class Minimap extends StatelessWidget {
           ),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(8),
-            child: CustomPaint(painter: _MinimapPainter(map, position, span)),
+            child: CustomPaint(painter: _MinimapPainter(map, position, span, target)),
           ),
         ),
       ),
@@ -52,11 +55,12 @@ class Minimap extends StatelessWidget {
 }
 
 class _MinimapPainter extends CustomPainter {
-  _MinimapPainter(this.map, this.position, this.span) : super(repaint: position);
+  _MinimapPainter(this.map, this.position, this.span, this.target) : super(repaint: position);
 
   final MapAssets map;
   final ValueNotifier<Vec2> position;
   final double span;
+  final Vec2? Function()? target;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -69,6 +73,14 @@ class _MinimapPainter extends CustomPainter {
       final o = (overviewPoint(map, s.pos) - src.topLeft) * k;
       if (o.dx < -6 || o.dy < -6 || o.dx > size.width + 6 || o.dy > size.height + 6) continue;
       SiteStyle.paintBadge(canvas, o, 6, s.role);
+    }
+    final t = target?.call();
+    if (t != null) {
+      var o = (overviewPoint(map, t) - src.topLeft) * k;
+      o = Offset(o.dx.clamp(5, size.width - 5), o.dy.clamp(5, size.height - 5));
+      canvas
+        ..drawCircle(o, 5, Paint()..color = Palette.night)
+        ..drawCircle(o, 4, Paint()..color = Palette.warm);
     }
     canvas.drawCircle(size.center(Offset.zero), 4, Paint()..color = Palette.accent);
   }

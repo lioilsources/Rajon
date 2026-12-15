@@ -7,6 +7,7 @@ import 'combat/weapons.dart';
 import 'intent.dart';
 import 'map/collision_map.dart';
 import 'map/world_data.dart';
+import 'places/jobs.dart';
 import 'places/shops.dart';
 import 'rng.dart';
 import 'traffic/pedestrians.dart';
@@ -80,10 +81,18 @@ enum SimEventKind {
   pickedUp,
   paid,
   refused,
+  jobTaken,
+  jobDone,
+  jobFailed,
+  noSeat,
+  fareIn,
+  parcelIn,
+  guardStart,
+  bombSet,
 }
 
 class SimEvent {
-  const SimEvent(this.kind, {this.vehicle, this.weapon, this.item, this.refusal, this.amount = 0});
+  const SimEvent(this.kind, {this.vehicle, this.weapon, this.item, this.refusal, this.job, this.amount = 0});
 
   final SimEventKind kind;
   final VehicleKind? vehicle;
@@ -94,6 +103,7 @@ class SimEvent {
   /// Purchases: what, why not, and the money (paid, missing, or the fine on [died]).
   final ShopItem? item;
   final ShopRefusal? refusal;
+  final JobKind? job;
   final double amount;
 }
 
@@ -130,7 +140,11 @@ class Sim implements TrafficHost {
     if (world != null) _populate(world!, spawn);
     combat = Combat(this);
     shops = Shops(this);
+    jobs = Jobs(this);
   }
+
+  /// Dispatch offers and the running job (plan §8.7).
+  late final Jobs jobs;
 
   /// Places, purchases and waking up after death (plan §8.6).
   late final Shops shops;
@@ -241,7 +255,10 @@ class Sim implements TrafficHost {
     for (var i = 0; i < players.length; i++) {
       final order = intents[i].order;
       if (order != null) shops.buy(players[i], order);
+      final job = intents[i].job;
+      if (job != null) jobs.command(players[i], job);
     }
+    jobs.step(players.first, intents.first.interact);
     tick++;
   }
 
@@ -668,8 +685,8 @@ class Sim implements TrafficHost {
             'hp': v.hp,
             'f': v.fuel,
             'arm': v.armored,
-          'dirt': v.dirt,
-          'paint': ?v.paint,
+            'dirt': v.dirt,
+            'paint': ?v.paint,
             'wear': v.wear,
             'burn': v.burning,
             'wreck': v.wreck,
@@ -677,6 +694,7 @@ class Sim implements TrafficHost {
     ],
     'combat': combat.toJson(),
     'sites': shops.toJson(),
+    'jobs': jobs.toJson(),
   };
 
   /// Restores a snapshot made by [toJson]. Ferry routes come from [world].
@@ -749,6 +767,7 @@ class Sim implements TrafficHost {
       p.lastVehicle = p.vehicleId;
     }
     sim.shops.loadJson(json['sites'] as List?);
+    sim.jobs.loadJson((json['jobs'] as Map?)?.cast<String, Object?>());
     sim.combat.loadJson((json['combat'] as Map?)?.cast<String, Object?>() ?? const {});
     return sim;
   }
