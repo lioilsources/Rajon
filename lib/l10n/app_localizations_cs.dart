@@ -542,4 +542,50 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get vibrationToggle => 'Vibrace';
+
+  @override
+  String get crewNames => 'Franta,Jarda,Bohouš,Lojza,Venca,Mirek,Pepa,Tonda,Ruda,Standa';
+
+  @override
+  String itemTrain(String name, String level) {
+    return 'Výcvik: $name → úroveň $level';
+  }
+
+  @override
+  String itemArm(String name) {
+    return 'Samopal pro: $name';
+  }
+
+  @override
+  String itemDismiss(String name) {
+    return 'Propustit: $name';
+  }
+
+  @override
+  String itemRejoin(String name, String level) {
+    return 'Vzít zpět: $name (úroveň $level)';
+  }
+
+  @override
+  String itemUpgrade(String weapon, String tier) {
+    return 'Vylepšit: $weapon → $tier';
+  }
+
+  @override
+  String get priceFree => 'zdarma';
+
+  @override
+  String reputation(String value) {
+    return 'Pověst $value';
+  }
+
+  @override
+  String msgCrewLevel(String name, String level) {
+    return '$name má úroveň $level';
+  }
+
+  @override
+  String msgCrewBack(String name) {
+    return '$name čeká v baru';
+  }
 }

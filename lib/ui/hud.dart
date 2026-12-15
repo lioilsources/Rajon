@@ -57,6 +57,8 @@ String eventText(AppLocalizations l, SimEvent e) => switch (e.kind) {
   SimEventKind.roofUp => l.msgRoofUp,
   SimEventKind.roofDown => l.msgRoofDown,
   SimEventKind.roofFall => l.msgRoofFall,
+  SimEventKind.crewLevelUp => l.msgCrewLevel(crewName(l, e.crewName ?? 0), '${e.amount.round()}'),
+  SimEventKind.crewBack => l.msgCrewBack(crewName(l, e.crewName ?? 0)),
 };
 
 String jobName(AppLocalizations l, JobKind k) => switch (k) {
@@ -193,7 +195,9 @@ String _weaponLine(AppLocalizations l, PlayerState p, VehicleState? car) {
     final w = car.spec.tank ? WeaponKind.cannon : WeaponKind.mg;
     return '${weaponName(l, w)}  ∞';
   }
-  return '${weaponName(l, p.weapon)}  ${p.ammo[p.weapon] ?? 0}';
+  final tier = p.tierOf(p.weapon);
+  final name = tier > 0 ? '${weaponName(l, p.weapon)} ${tierMark(tier)}' : weaponName(l, p.weapon);
+  return '$name  ${p.ammo[p.weapon] ?? 0}';
 }
 
 /// Short messages under the top edge; each fades after a moment.

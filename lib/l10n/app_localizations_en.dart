@@ -542,4 +542,50 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get vibrationToggle => 'Vibration';
+
+  @override
+  String get crewNames => 'Franta,Jarda,Bohouš,Lojza,Venca,Mirek,Pepa,Tonda,Ruda,Standa';
+
+  @override
+  String itemTrain(String name, String level) {
+    return 'Training: $name → level $level';
+  }
+
+  @override
+  String itemArm(String name) {
+    return 'SMG for $name';
+  }
+
+  @override
+  String itemDismiss(String name) {
+    return 'Let $name go';
+  }
+
+  @override
+  String itemRejoin(String name, String level) {
+    return 'Take $name back (level $level)';
+  }
+
+  @override
+  String itemUpgrade(String weapon, String tier) {
+    return 'Upgrade: $weapon → $tier';
+  }
+
+  @override
+  String get priceFree => 'free';
+
+  @override
+  String reputation(String value) {
+    return 'Reputation $value';
+  }
+
+  @override
+  String msgCrewLevel(String name, String level) {
+    return '$name reached level $level';
+  }
+
+  @override
+  String msgCrewBack(String name) {
+    return '$name is waiting at the bar';
+  }
 }

@@ -71,7 +71,7 @@ void main() {
   });
 
   test('a save of another version is not loaded', () async {
-    SharedPreferences.setMockInitialValues({SaveStore.key: jsonEncode({'v': Sim.saveVersion - 1, 'seed': 1})});
+    SharedPreferences.setMockInitialValues({SaveStore.key: jsonEncode({'v': 2, 'seed': 1})});
     expect(await SaveStore.load(world, map), isNull);
     expect(await SaveStore.exists(), isTrue);
     await SaveStore.clear();

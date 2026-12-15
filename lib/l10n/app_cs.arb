@@ -165,5 +165,15 @@
   "resumeButton": "Pokračovat",
   "quitButton": "Na úvod (hra je uložená)",
   "soundToggle": "Zvuk",
-  "vibrationToggle": "Vibrace"
+  "vibrationToggle": "Vibrace",
+  "crewNames": "Franta,Jarda,Bohouš,Lojza,Venca,Mirek,Pepa,Tonda,Ruda,Standa",
+  "itemTrain": "Výcvik: {name} → úroveň {level}",
+  "itemArm": "Samopal pro: {name}",
+  "itemDismiss": "Propustit: {name}",
+  "itemRejoin": "Vzít zpět: {name} (úroveň {level})",
+  "itemUpgrade": "Vylepšit: {weapon} → {tier}",
+  "priceFree": "zdarma",
+  "reputation": "Pověst {value}",
+  "msgCrewLevel": "{name} má úroveň {level}",
+  "msgCrewBack": "{name} čeká v baru"
 }

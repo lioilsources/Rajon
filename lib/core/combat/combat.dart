@@ -27,7 +27,7 @@ class Actor {
   Vec2 pos;
   double heading = 0;
   double hp;
-  final double maxHp;
+  double maxHp;
   WeaponKind weapon;
   double cool = 0;
 
@@ -45,7 +45,23 @@ class Actor {
   bool dead = false;
   double deadAge = 0;
 
+  /// Crew progression (plan M7 §2.1): level 1..[Balance.crewLevelMax] and experience.
+  int level = 1, xp = 0;
+
   Team get team => kind == ActorKind.hostile ? Team.enemy : Team.player;
+}
+
+/// A crew member who is not with the player: fallen, and waiting at the bar
+/// once the next job is over (plan M7 §2.1).
+class CrewRecord {
+  CrewRecord(this.name, this.level, this.weapon);
+
+  final int name;
+  final int level;
+  final WeaponKind weapon;
+
+  /// Back at the bar and can be taken on again.
+  bool back = false;
 }
 
 /// Something flying: a bullet, shell, rocket, grenade or a lick of flame.
@@ -66,6 +82,11 @@ class Shot {
 
   /// Fired from a roof: it flies over walls.
   bool overWalls = false;
+
+  /// Damage and blast radius shares (weapon tiers), and the crew member who
+  /// fired it (an actor id, -1 for anyone else).
+  double power = 1, reach = 1;
+  int shooter = -1;
 
   /// Grenades: where from, where to and the whole flight time.
   Vec2 from = Vec2.zero, to = Vec2.zero;
@@ -119,6 +140,9 @@ class Combat {
   final List<Blast> blasts = [];
   final List<Actor> actors = [];
   final List<_Patrol> _patrols = [];
+
+  /// Crew members who fell, or wait at the bar.
+  final List<CrewRecord> records = [];
 
   /// Pickup spots that hold something now, and taken ones with time to come back.
   final Set<int> activePickups = {};
@@ -216,15 +240,27 @@ class Combat {
     }
     p.heading = Sim.headingOf(dir);
     final from = p.pos + dir * 0.6;
+    final t = p.tierOf(kind);
+    final power = 1 + Balance.tierDamage * t, reach = 1 + Balance.tierRadius * t;
     if (kind == WeaponKind.grenade) {
       var to = target ?? p.pos + dir * (spec.range * 0.7);
       if ((to - p.pos).length > spec.range) to = p.pos + dir * spec.range;
-      _throw(Team.player, from, to);
+      _throw(Team.player, from, to, power: power, reach: reach);
     } else {
-      _fire(kind, Team.player, from, dir, fromVehicle: v?.id ?? -1, overWalls: p.roof != null);
+      _fire(
+        kind,
+        Team.player,
+        from,
+        dir,
+        fromVehicle: v?.id ?? -1,
+        overWalls: p.roof != null,
+        power: power,
+        reach: reach,
+        steadier: 1 - Balance.tierSteadier * t,
+      );
     }
     p.ammo[kind] = ammo - 1;
-    p.fireCool = 1 / spec.rate;
+    p.fireCool = 1 / (spec.rate * (1 + Balance.tierRate * t));
   }
 
   /// Turns [dir] onto the nearest hostile within the aim cone, if one is in sight.
@@ -291,11 +327,22 @@ class Combat {
 
   // ---------------------------------------------------------------- firing
 
-  void _fire(WeaponKind kind, Team team, Vec2 from, Vec2 dir, {int fromVehicle = -1, bool overWalls = false}) {
+  void _fire(
+    WeaponKind kind,
+    Team team,
+    Vec2 from,
+    Vec2 dir, {
+    int fromVehicle = -1,
+    bool overWalls = false,
+    double power = 1,
+    double reach = 1,
+    double steadier = 1,
+    int shooter = -1,
+  }) {
     final spec = Balance.weapons[kind]!;
     var d = dir;
     if (spec.spread > 0) {
-      final a = (rng.nextDouble() * 2 - 1) * spec.spread;
+      final a = (rng.nextDouble() * 2 - 1) * spec.spread * steadier;
       final c = math.cos(a), s = math.sin(a);
       d = Vec2(d.x * c - d.y * s, d.x * s + d.y * c);
     }
@@ -308,19 +355,24 @@ class Combat {
     shots.add(
       Shot(shotKind, team, kind, from, d * spec.speed, spec.range)
         ..fromVehicle = fromVehicle
-        ..overWalls = overWalls,
+        ..overWalls = overWalls
+        ..power = power
+        ..reach = reach
+        ..shooter = shooter,
     );
     _heard(from, kind == WeaponKind.flamer ? Balance.gunfireHeard * 0.5 : Balance.gunfireHeard);
   }
 
-  void _throw(Team team, Vec2 from, Vec2 to) {
+  void _throw(Team team, Vec2 from, Vec2 to, {double power = 1, double reach = 1}) {
     final spec = Balance.weapons[WeaponKind.grenade]!;
     final flight = math.max(0.4, (to - from).length / spec.speed);
     shots.add(
       Shot(ShotKind.grenade, team, WeaponKind.grenade, from, Vec2.zero, flight)
         ..from = from
         ..to = to
-        ..flight = flight,
+        ..flight = flight
+        ..power = power
+        ..reach = reach,
     );
   }
 
@@ -352,7 +404,7 @@ class Combat {
         if (s.left <= 0) {
           s.done = true;
           final spec = Balance.weapons[WeaponKind.grenade]!;
-          blast(s.to, spec.radius, spec.damage);
+          blast(s.to, spec.radius * s.reach, spec.damage * s.power);
         }
         continue;
       }
@@ -372,7 +424,7 @@ class Combat {
         s.done = true;
         if (s.kind == ShotKind.rocket || s.kind == ShotKind.shell) {
           final spec = Balance.weapons[s.weapon]!;
-          blast(s.pos, spec.radius, spec.damage);
+          blast(s.pos, spec.radius * s.reach, spec.damage * s.power);
         }
       }
     }
@@ -387,6 +439,7 @@ class Combat {
     var bestT = double.infinity;
     void Function()? hit;
     final spec = Balance.weapons[s.weapon]!;
+    final damage = spec.damage * s.power;
 
     void person(Vec2 p, double r, void Function() onHit) {
       if (!_near(p, a, len + 2)) return;
@@ -400,16 +453,16 @@ class Combat {
     // People on foot.
     if (s.team == Team.enemy) {
       for (final p in sim.players) {
-        if (p.vehicleId == null) person(p.pos, 0.5, () => hurtPlayer(p, spec.damage));
+        if (p.vehicleId == null) person(p.pos, 0.5, () => hurtPlayer(p, damage));
       }
     }
     for (final ac in actors) {
       if (ac.dead || ac.vehicleId != null || ac.team == s.team) continue;
-      person(ac.pos, 0.5, () => _hurtActor(ac, spec.damage, s.team));
+      person(ac.pos, 0.5, () => _hurtActor(ac, damage, s.team, s.shooter));
     }
     for (final w in sim.pedestrians.walkers) {
       if (w.dead) continue;
-      person(w.pos, 0.45, () => _hurtWalker(w, spec.damage));
+      person(w.pos, 0.45, () => _hurtWalker(w, damage));
     }
     // Vehicles: walk the segment.
     for (final v in sim.vehicles) {
@@ -424,7 +477,7 @@ class Combat {
           bestT = t;
           hit = () {
             if (s.kind == ShotKind.rocket || s.kind == ShotKind.shell) return;
-            damageVehicle(v, spec.damage, spec.damageKind, q);
+            damageVehicle(v, damage, spec.damageKind, q);
           };
           break;
         }
@@ -432,7 +485,9 @@ class Combat {
     }
     if (hit == null) return false;
     hit!();
-    if (s.kind == ShotKind.rocket || s.kind == ShotKind.shell) blast(a + seg * (bestT / len), spec.radius, spec.damage);
+    if (s.kind == ShotKind.rocket || s.kind == ShotKind.shell) {
+      blast(a + seg * (bestT / len), spec.radius * s.reach, damage);
+    }
     return true;
   }
 
@@ -522,7 +577,7 @@ class Combat {
     if (sim.players.any((p) => p.vehicleId == v.id)) sim.events.add(SimEvent(SimEventKind.burning, vehicle: v.kind));
   }
 
-  void _hurtActor(Actor a, double amount, Team? by) {
+  void _hurtActor(Actor a, double amount, Team? by, [int shooter = -1]) {
     if (a.dead || amount <= 0) return;
     a.hp -= amount;
     if (a.hp > 0) return;
@@ -531,8 +586,59 @@ class Combat {
       for (final p in sim.players) {
         p.money += Balance.hostileReward / sim.players.length;
       }
+      for (final c in crew) {
+        if (c.id == shooter) gainXp(c, Balance.crewXpKill);
+      }
     }
-    if (a.kind == ActorKind.crew) sim.events.add(const SimEvent(SimEventKind.crewDown));
+    if (a.kind == ActorKind.crew) {
+      // Fallen, not gone: back at the bar after the next job, one level down.
+      records.add(CrewRecord(a.name, math.max(1, a.level - 1), a.weapon));
+      sim.events.add(const SimEvent(SimEventKind.crewDown));
+    }
+  }
+
+  // ---------------------------------------------------------------- crew progression (plan M7 §2.1)
+
+  /// Adds experience; a member levels up on the thresholds in [Balance.crewXpLevels].
+  void gainXp(Actor a, int amount) {
+    a.xp += amount;
+    while (a.level < Balance.crewLevelMax && a.xp >= Balance.crewXpLevels[a.level - 1]) {
+      setLevel(a, a.level + 1);
+      sim.events.add(SimEvent(SimEventKind.crewLevelUp, amount: a.level.toDouble(), crewName: a.name));
+    }
+  }
+
+  /// Sets a member's level and its HP; experience is raised to the level's floor.
+  void setLevel(Actor a, int level) {
+    final hurt = a.maxHp - a.hp;
+    a.level = level.clamp(1, Balance.crewLevelMax);
+    a.maxHp = Balance.crewHp + Balance.crewHpPerLevel * (a.level - 1);
+    a.hp = math.max(1, a.maxHp - hurt);
+    if (a.level > 1) a.xp = math.max(a.xp, Balance.crewXpLevels[a.level - 2]);
+  }
+
+  /// A job is over: the crew learns from a job done, and the fallen come back to the bar.
+  void jobEnded({required bool done}) {
+    if (done) {
+      for (final c in crew) {
+        gainXp(c, Balance.crewXpJob);
+      }
+    }
+    for (final r in records) {
+      if (r.back) continue;
+      r.back = true;
+      sim.events.add(SimEvent(SimEventKind.crewBack, crewName: r.name));
+    }
+  }
+
+  /// A name index no crew member nor record uses.
+  int freeName() {
+    final used = {for (final a in crew) a.name, for (final r in records) r.name};
+    var n = 0;
+    while (used.contains(n)) {
+      n++;
+    }
+    return n;
   }
 
   void _hurtWalker(Walker w, double amount) {
@@ -660,7 +766,7 @@ class Combat {
   // ---------------------------------------------------------------- crew
 
   /// Adds a crew member behind the player (the bar hires them in M5).
-  Actor addCrew(int name) {
+  Actor addCrew(int name, {int level = 1, WeaponKind weapon = WeaponKind.pistol}) {
     final p = sim.players.first;
     final at = nearestFree(
       _collision,
@@ -668,7 +774,9 @@ class Combat {
       Balance.personRadius,
       maxDist: 6,
     );
-    final a = Actor(_nextActorId++, ActorKind.crew, at, Balance.crewHp, WeaponKind.pistol)..name = name;
+    final a = Actor(_nextActorId++, ActorKind.crew, at, Balance.crewHp, weapon)..name = name;
+    setLevel(a, level);
+    a.hp = a.maxHp;
     actors.add(a);
     return a;
   }
@@ -848,7 +956,7 @@ class Combat {
         return;
       }
       a.pos = v.pos;
-      _crewShoot(a, Balance.crewPassengerCooldown);
+      _crewShoot(a, Balance.crewPassengerCooldown * _faster(a));
       return;
     }
     final player = sim.players.first;
@@ -865,8 +973,10 @@ class Combat {
         a.heading = Sim.headingOf(dir);
       }
     }
-    _crewShoot(a, Balance.crewCooldown);
+    _crewShoot(a, Balance.crewCooldown * _faster(a));
   }
+
+  static double _faster(Actor a) => 1 - Balance.crewFasterPerLevel * (a.level - 1);
 
   void _crewShoot(Actor a, double cooldown) {
     if (a.cool > 0) return;
@@ -890,6 +1000,8 @@ class Combat {
       a.pos + dir * (v != null ? v.spec.width / 2 + 0.4 : 0.6),
       dir,
       fromVehicle: v?.id ?? -1,
+      steadier: 1 - Balance.crewSteadierPerLevel * (a.level - 1),
+      shooter: a.id,
     );
     a.cool = cooldown;
   }
@@ -1032,7 +1144,10 @@ class Combat {
   Map<String, Object> toJson() => {
     'taken': {for (final e in takenPickups.entries) '${e.key}': e.value},
     'crew': [
-      for (final a in crew) {'n': a.name, 'hp': a.hp, 'w': a.weapon.name},
+      for (final a in crew) {'n': a.name, 'hp': a.hp, 'w': a.weapon.name, 'lv': a.level, 'xp': a.xp},
+    ],
+    'records': [
+      for (final r in records) {'n': r.name, 'lv': r.level, 'w': r.weapon.name, 'back': r.back},
     ],
   };
 
@@ -1044,10 +1159,17 @@ class Combat {
       takenPickups[i] = (e.value! as num).toDouble();
     }
     // The crew comes back next to the player.
+    WeaponKind weapon(Object? name) => WeaponKind.values.asNameMap()[name] ?? WeaponKind.pistol;
     for (final c in ((json['crew'] as List?) ?? const []).cast<Map<String, Object?>>()) {
-      addCrew(c['n'] as int? ?? 0)
-        ..hp = (c['hp'] as num?)?.toDouble() ?? Balance.crewHp
-        ..weapon = WeaponKind.values.asNameMap()[c['w']] ?? WeaponKind.pistol;
+      final a = addCrew(c['n'] as int? ?? 0, level: c['lv'] as int? ?? 1, weapon: weapon(c['w']));
+      a
+        ..xp = math.max(a.xp, c['xp'] as int? ?? 0)
+        ..hp = math.min(a.maxHp, (c['hp'] as num?)?.toDouble() ?? a.maxHp);
+    }
+    for (final r in ((json['records'] as List?) ?? const []).cast<Map<String, Object?>>()) {
+      records.add(
+        CrewRecord(r['n'] as int? ?? 0, r['lv'] as int? ?? 1, weapon(r['w']))..back = r['back'] as bool? ?? false,
+      );
     }
   }
 }

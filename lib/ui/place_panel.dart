@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../core/balance.dart';
@@ -13,12 +15,14 @@ import '../l10n/app_localizations.dart';
 import 'hud.dart';
 import 'site_names.dart';
 
-/// What each role sells, in panel order.
-List<ShopOrder> ordersFor(SiteRole role) => switch (role) {
+/// What each role sells, in panel order. The bar lists per member of the
+/// [crew] and per fallen member waiting there ([back], indices into the records).
+List<ShopOrder> ordersFor(SiteRole role, {int crew = 0, Iterable<int> back = const []}) => switch (role) {
   SiteRole.bistro => const [ShopOrder(ShopItem.food)],
   SiteRole.armory => [
     const ShopOrder(ShopItem.vest),
     for (var i = 0; i < handWeapons.length; i++) ShopOrder(ShopItem.ammo, i),
+    for (var i = 0; i < handWeapons.length; i++) ShopOrder(ShopItem.upgrade, i),
   ],
   SiteRole.fuel => const [ShopOrder(ShopItem.refuel)],
   SiteRole.workshop => [
@@ -27,11 +31,48 @@ List<ShopOrder> ordersFor(SiteRole role) => switch (role) {
     const ShopOrder(ShopItem.wash),
     for (var i = 0; i < Balance.paints.length; i++) ShopOrder(ShopItem.paint, i),
   ],
-  SiteRole.bar => const [ShopOrder(ShopItem.recruit)],
+  SiteRole.bar => [
+    const ShopOrder(ShopItem.recruit),
+    for (final i in back) ShopOrder(ShopItem.rejoin, i),
+    for (var i = 0; i < crew; i++) ...[
+      ShopOrder(ShopItem.train, i),
+      ShopOrder(ShopItem.arm, i),
+      ShopOrder(ShopItem.dismiss, i),
+    ],
+  ],
   SiteRole.dispatch || SiteRole.harbour => const [],
 };
 
-String itemName(AppLocalizations l, ShopOrder o) => switch (o.item) {
+/// A crew member's name; past the list, names repeat with a number.
+String crewName(AppLocalizations l, int i) {
+  final names = l.crewNames.split(',');
+  final n = names[i % names.length];
+  return i < names.length ? n : '$n ${i ~/ names.length + 1}';
+}
+
+/// Roman numeral for an upgrade tier: tier 1 is "II".
+String tierMark(int tier) => const ['', 'II', 'III', 'IV'][tier.clamp(0, 3)];
+
+String itemName(AppLocalizations l, ShopOrder o, Sim sim) {
+  final p = sim.players.first;
+  final crew = sim.combat.crew;
+  final member = o.arg >= 0 && o.arg < crew.length ? crew[o.arg] : null;
+  final record = o.arg >= 0 && o.arg < sim.combat.records.length ? sim.combat.records[o.arg] : null;
+  final who = crewName(l, member?.name ?? 0);
+  return switch (o.item) {
+    ShopItem.train => l.itemTrain(who, '${(member?.level ?? 0) + 1}'),
+    ShopItem.arm => l.itemArm(who),
+    ShopItem.dismiss => l.itemDismiss(who),
+    ShopItem.rejoin => l.itemRejoin(crewName(l, record?.name ?? 0), '${record?.level ?? 1}'),
+    ShopItem.upgrade => l.itemUpgrade(
+      weaponName(l, handWeapons[o.arg]),
+      tierMark(math.min(Balance.weaponTierMax, p.tierOf(handWeapons[o.arg]) + 1)),
+    ),
+    _ => _plainItemName(l, o),
+  };
+}
+
+String _plainItemName(AppLocalizations l, ShopOrder o) => switch (o.item) {
   ShopItem.food => l.itemFood,
   ShopItem.vest => l.itemVest,
   ShopItem.ammo => l.itemAmmo(weaponName(l, handWeapons[o.arg])),
@@ -41,6 +82,7 @@ String itemName(AppLocalizations l, ShopOrder o) => switch (o.item) {
   ShopItem.wash => l.itemWash,
   ShopItem.paint => l.itemPaint,
   ShopItem.recruit => l.itemRecruit,
+  ShopItem.train || ShopItem.arm || ShopItem.dismiss || ShopItem.rejoin || ShopItem.upgrade => '',
 };
 
 String refusalText(AppLocalizations l, SimEvent e) => switch (e.refusal) {
@@ -109,7 +151,14 @@ class _PlacePanelState extends State<PlacePanel> {
     final l = AppLocalizations.of(context);
     final sim = widget.game.sim;
     final p = sim.players.first;
-    final orders = ordersFor(widget.site.role);
+    final orders = ordersFor(
+      widget.site.role,
+      crew: sim.combat.crew.length,
+      back: [
+        for (final (i, r) in sim.combat.records.indexed)
+          if (r.back) i,
+      ],
+    );
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
@@ -128,7 +177,20 @@ class _PlacePanelState extends State<PlacePanel> {
                     style: const TextStyle(color: Palette.text, fontSize: 18, fontWeight: FontWeight.w800),
                   ),
                 ),
-                Text(l.money(p.money.round().toString()), style: const TextStyle(color: Palette.warm, fontSize: 16)),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      l.money(p.money.round().toString()),
+                      style: const TextStyle(color: Palette.warm, fontSize: 16),
+                    ),
+                    Text(
+                      l.reputation(p.reputation.round().toString()),
+                      key: const Key('reputation'),
+                      style: const TextStyle(color: Palette.muted, fontSize: 12),
+                    ),
+                  ],
+                ),
               ],
             ),
             const SizedBox(height: 8),
@@ -147,11 +209,15 @@ class _PlacePanelState extends State<PlacePanel> {
                       leading: o.item == ShopItem.paint
                           ? CircleAvatar(radius: 10, backgroundColor: Color(Balance.paints[o.arg]))
                           : null,
-                      title: Text(itemName(l, o), style: const TextStyle(color: Palette.text)),
-                      trailing: Text(
-                        sim.shops.price(p, o) == null ? '–' : l.money(sim.shops.price(p, o)!.round().toString()),
-                        style: const TextStyle(color: Palette.warm),
-                      ),
+                      title: Text(itemName(l, o, sim), style: const TextStyle(color: Palette.text)),
+                      trailing: Text(switch (sim.shops.price(p, o)) {
+                        null => switch (sim.shops.reputationNeeded(p, o)) {
+                          final r? => l.reputation(r.round().toString()),
+                          null => '–',
+                        },
+                        0 => l.priceFree,
+                        final c => l.money(c.round().toString()),
+                      }, style: const TextStyle(color: Palette.warm)),
                       enabled: sim.shops.price(p, o) != null,
                       onTap: () => _buy(o),
                     ),

@@ -532,6 +532,49 @@ abstract final class Balance {
   static const double priceWash = 12, pricePaint = 25, pricePlate = 320;
   static const double priceRecruit = 80;
 
+  // ---------------------------------------------------------------- progression (plan M7 §2)
+
+  /// Crew levels 1..[crewLevelMax]. Experience needed to reach level 2, 3, 4, 5.
+  static const int crewLevelMax = 5;
+  static const List<int> crewXpLevels = [30, 80, 160, 280];
+
+  /// Experience for a hostile the member downed, and for a job done while in the crew.
+  static const int crewXpKill = 6, crewXpJob = 12;
+
+  /// Per level above 1: more HP, a shorter cooldown and a tighter aim (shares).
+  static const double crewHpPerLevel = 15, crewFasterPerLevel = 0.08, crewSteadierPerLevel = 0.15;
+
+  /// Training buys the next level at the bar: this times the current level.
+  static const double priceTrain = 120;
+
+  /// An SMG for a crew member in place of the pistol.
+  static const double priceArm = 220;
+
+  /// A fallen member comes back to the bar after the next job, one level down;
+  /// taking them back costs this.
+  static const double priceRejoin = 30;
+
+  /// Hand weapon upgrades: tiers 0 (as bought) to [weaponTierMax].
+  static const int weaponTierMax = 2;
+
+  /// Per tier: more damage, faster fire, tighter spread, a wider blast (shares).
+  static const double tierDamage = 0.2, tierRate = 0.12, tierSteadier = 0.3, tierRadius = 0.15;
+
+  /// Price of the first upgrade per hand weapon (pistol, SMG, grenade, rocket,
+  /// flamer); the second costs [tierPriceGrowth] times as much.
+  static const List<double> priceUpgrade = [150, 260, 240, 380, 300];
+  static const double tierPriceGrowth = 2.2;
+
+  /// Reputation 0..[repMax]: a job done gives [repJob], a failed one costs [repFail].
+  static const double repMax = 100, repJob = 8, repFail = 4;
+
+  /// Reputation that unlocks the last weapon tier, and crew slots 4 and 5.
+  static const double repTopTier = 40;
+  static const List<double> repCrewSlot = [0, 0, 0, 25, 50];
+
+  /// Job rewards and job hostiles grow with reputation: share at [repMax].
+  static const double repRewardBonus = 0.5, repHostileBonus = 0.4;
+
   /// A full tank (every vehicle).
   static const double fuelTank = 100;
 
