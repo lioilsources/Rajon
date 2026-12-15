@@ -4,6 +4,7 @@ import 'dart:ui';
 
 import '../core/balance.dart';
 import '../core/map/tile_data.dart';
+import '../core/map/world_data.dart';
 import '../core/sim.dart';
 import '../core/traffic/pedestrians.dart';
 import '../core/traffic/road_net.dart';
@@ -134,7 +135,7 @@ class WorldRenderer {
     );
     for (final p in sim.players) {
       final inside = p.vehicleId != null && p.atHelm;
-      if (inside) continue;
+      if (inside || p.roof != null) continue;
       final z = p.vehicleId != null ? 1.4 : (p.jumping ? 0.8 * math.sin(math.pi * p.jumpLeft / Balance.jumpTime) : 0.0);
       _drawPerson(canvas, v, p.pos.x, p.pos.y, p.heading, z);
     }
@@ -171,6 +172,13 @@ class WorldRenderer {
         _drawTree(canvas, v, o.tree!);
       }
     }
+    _drawStairs(canvas, v, x0, y0, x1, y1);
+    // A player on a roof stands on top of it.
+    for (final p in sim.players) {
+      final i = p.roof;
+      if (i == null) continue;
+      _drawPerson(canvas, v, p.pos.x, p.pos.y, p.heading, _roofZ(v, w.roofs[i]));
+    }
     _combat.air(canvas, v, sim, x0, y0, x1, y1);
     _drawSiteSigns(canvas, v, x0, y0, x1, y1);
     _drawJobTarget(canvas, size, v, sim.time);
@@ -204,6 +212,39 @@ class WorldRenderer {
     canvas.drawCircle(c, r, _fill..color = colour);
     final nose = Offset(c.dx + math.sin(heading) * r * 0.75, c.dy - math.cos(heading) * r * 0.75);
     canvas.drawCircle(nose, r * 0.32, _fill..color = Palette.text);
+  }
+
+  /// Drawn roof height: the same cap as the buildings.
+  double _roofZ(ViewProjection v, Roof r) => math.min(r.height, v.height * heightFactor);
+
+  /// Stairs up the wall of every climbable roof in view.
+  void _drawStairs(Canvas canvas, ViewProjection v, double x0, double y0, double x1, double y1) {
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round;
+    for (final r in tiles.assets.world.roofs) {
+      final f = r.foot;
+      if (f.x < x0 - 20 || f.x > x1 + 20 || f.y < y0 - 20 || f.y > y1 + 20) continue;
+      final h = _roofZ(v, r);
+      final d = r.top - r.foot;
+      final side = Vec2(-d.y, d.x) * (0.7 / d.length);
+      const steps = 8;
+      paint
+        ..strokeWidth = 0.12 * v.scale
+        ..color = MapStyle.stairs;
+      for (final s in [-1.0, 1.0]) {
+        final a = f + side * s, b = r.top + side * s;
+        canvas.drawLine(Offset(v.sx(a.x, 0), v.sy(a.y, 0)), Offset(v.sx(b.x, h), v.sy(b.y, h)), paint);
+      }
+      paint.strokeWidth = 0.08 * v.scale;
+      for (var k = 1; k < steps; k++) {
+        final t = k / steps;
+        final c = f + d * t;
+        final z = h * t;
+        final a = c + side, b = c - side;
+        canvas.drawLine(Offset(v.sx(a.x, z), v.sy(a.y, z)), Offset(v.sx(b.x, z), v.sy(b.y, z)), paint);
+      }
+    }
   }
 
   void _drawJobTarget(Canvas canvas, Size size, ViewProjection v, double time) {

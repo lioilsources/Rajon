@@ -512,4 +512,13 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get newGameButton => 'Nová hra';
+
+  @override
+  String get msgRoofUp => 'Jsi na střeše. Čin u schodů tě vrátí dolů.';
+
+  @override
+  String get msgRoofDown => 'Zpátky na zemi';
+
+  @override
+  String get msgRoofFall => 'Au! Ze střechy to bolí.';
 }

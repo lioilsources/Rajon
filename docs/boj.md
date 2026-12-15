@@ -53,3 +53,11 @@ Panel v ladicím buildu má tlačítka Pancíř, Oprava a + parťák. Do M5 zast
 1. Vezmi Zásah, dojeď ke značce, zastřel cíl: přijde hláška s odměnou.
 2. Vezmi Ochranu, dojdi ke klientovi (bílá postava): běží odpočet, chodí nepřátelé. Když klient přežije, přijde odměna. Když padne, zakázka padne.
 3. Vezmi Nálož, u značky pěšky drž Čin, utíkej: po výbuchu dál než 15 m přijde odměna, blíž ne.
+
+## Střechy (M5, plán §8.1)
+- Ve hře je 23 střech se schody: vily na Babě a asi 3 % plochých střech.
+- Pohyb:
+  - Čin u paty schodů vyvede nahoru, Čin u horního konce zpátky dolů.
+  - Na střeše se chodí jen v obrysu budovy.
+  - Skok přes okraj shodí hráče dolů a ubere 25 zdraví. Skok uvnitř obrysu zůstane na střeše.
+- Ze střechy letí střely přes zdi. Granát dopadne na ulici pod střechou.

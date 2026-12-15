@@ -83,5 +83,6 @@ abstract final class MapStyle {
   static const Color runner = Color(0xFFE8D24A);
 
   /// Horn waves in front of a honking car.
+  static const Color stairs = Color(0xFFD8C9A8);
   static const Color honk = Color(0xCCF4EFE4);
 }

@@ -1024,6 +1024,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'New game'**
   String get newGameButton;
+
+  /// No description provided for @msgRoofUp.
+  ///
+  /// In en, this message translates to:
+  /// **'On the roof. Act at the stairs takes you down.'**
+  String get msgRoofUp;
+
+  /// No description provided for @msgRoofDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Back on the ground'**
+  String get msgRoofDown;
+
+  /// No description provided for @msgRoofFall.
+  ///
+  /// In en, this message translates to:
+  /// **'Ouch! That was a long way down.'**
+  String get msgRoofFall;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

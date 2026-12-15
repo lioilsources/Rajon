@@ -155,5 +155,8 @@
   "msgGuardStart": "Jdou si pro něj. Drž se u něj.",
   "msgBombSet": "Nálož leží. Utíkej!",
   "btnAct": "Čin",
-  "newGameButton": "Nová hra"
+  "newGameButton": "Nová hra",
+  "msgRoofUp": "Jsi na střeše. Čin u schodů tě vrátí dolů.",
+  "msgRoofDown": "Zpátky na zemi",
+  "msgRoofFall": "Au! Ze střechy to bolí."
 }

@@ -73,6 +73,37 @@ class Site {
   final Vec2 pos, door;
 }
 
+/// A flat roof you can climb by its stairs (plan §8.1).
+class Roof {
+  const Roof(this.height, this.foot, this.top, this.ring);
+
+  /// Metres above the ground.
+  final double height;
+
+  /// Stairs: the foot outside the wall, the top just inside on the roof.
+  final Vec2 foot, top;
+
+  /// The roof's outline.
+  final List<Vec2> ring;
+
+  /// Whether [p] is on the roof, at least [margin] metres in from the edge (roughly).
+  bool contains(Vec2 p, [double margin = 0]) {
+    var inside = false;
+    for (var i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      final a = ring[i], b = ring[j];
+      if ((a.y > p.y) != (b.y > p.y) && p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x) inside = !inside;
+    }
+    if (!inside || margin <= 0) return inside;
+    for (var i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      final a = ring[j], ab = ring[i] - a;
+      final len2 = ab.x * ab.x + ab.y * ab.y;
+      final t = len2 == 0 ? 0.0 : (((p.x - a.x) * ab.x + (p.y - a.y) * ab.y) / len2).clamp(0.0, 1.0);
+      if ((p - (a + ab * t)).length < margin) return false;
+    }
+    return true;
+  }
+}
+
 /// A place where weapons or ammunition may lie (plan §8.3).
 class PickupSpot {
   const PickupSpot(this.kind, this.pos);
@@ -121,6 +152,7 @@ class WorldData {
     RoadGraph? roads,
     this.pickupSpots = const [],
     this.sites = const [],
+    this.roofs = const [],
   }) : surface = surface ?? SurfaceGrid.empty,
        roads = roads ?? RoadGraph.empty;
 
@@ -145,7 +177,10 @@ class WorldData {
   /// Places with a role, sorted by role.
   final List<Site> sites;
 
-  static const int formatVersion = 5;
+  /// Roofs with stairs.
+  final List<Roof> roofs;
+
+  static const int formatVersion = 6;
 
   factory WorldData.parse(Uint8List bytes) {
     final r = ByteReader(bytes);
@@ -214,6 +249,14 @@ class WorldData {
       final role = r.u8(), k = r.u8();
       sites.add(Site(SiteRole.values[role - 1], k, Vec2(x, y), Vec2(dx, dy)));
     }
+    final roofCount = r.u16();
+    final roofs = <Roof>[];
+    for (var i = 0; i < roofCount; i++) {
+      final h = r.u16() / 10;
+      final foot = Vec2(r.i16() * inv, r.i16() * inv), top = Vec2(r.i16() * inv, r.i16() * inv);
+      final n = r.u8();
+      roofs.add(Roof(h, foot, top, [for (var k = 0; k < n; k++) Vec2(r.i16() * inv, r.i16() * inv)]));
+    }
     return WorldData(
       minX: minX,
       minY: minY,
@@ -232,6 +275,7 @@ class WorldData {
       roads: roads,
       pickupSpots: spots,
       sites: sites,
+      roofs: roofs,
     );
   }
 }

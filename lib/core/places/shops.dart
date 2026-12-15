@@ -48,6 +48,7 @@ class Shops {
 
   /// Where the player is: on foot or in a vehicle that has stopped.
   Vec2? _standing(PlayerState p) {
+    if (p.roof != null) return null;
     final v = sim.vehicleById(p.vehicleId);
     if (v == null) return p.pos;
     if (v.speed.abs() > Balance.siteStopSpeed) return null;
