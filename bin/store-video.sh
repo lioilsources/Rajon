@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Raw gameplay video of the store tour on an iOS simulator
-# (Prompts/03-VIDEO_HANDOFF.md). Recording starts at the title screen.
+# (Prompts/03-VIDEO_HANDOFF.md). Recording starts at the title screen; the
+# game's sounds are laid under it from the log (bin/video-sound.py).
 # Usage: bin/store-video.sh <simulator-udid> <lang: cs|en> [hold seconds]
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -19,7 +20,10 @@ flutter test integration_test/store_shots_test.dart -d "$SIM" \
 TEST=$!
 until grep -q 'SHOT 00-title' "$LOG" || ! kill -0 $TEST 2>/dev/null; do sleep 0.2; done
 rm -f "$RAW"
-xcrun simctl io "$SIM" recordVideo --codec h264 --force "$RAW" > /dev/null 2>&1 &
+SILENT=$OUT/silent-$LANG_CODE.mp4
+rm -f "$SILENT"
+REC_MS=$(python3 -c 'import time; print(int(time.time() * 1000))')
+xcrun simctl io "$SIM" recordVideo --codec h264 --force "$SILENT" > /dev/null 2>&1 &
 REC=$!
 # Marks: seconds from the start of the recording to each scene.
 start=$(date +%s)
@@ -35,4 +39,9 @@ while kill -0 $TEST 2>/dev/null; do
 done
 kill -INT $REC 2>/dev/null || true
 wait $REC 2>/dev/null || true
-wait $TEST && echo "tour passed, $RAW" || { echo "tour failed, see $LOG"; exit 1; }
+wait $TEST || { echo "tour failed, see $LOG"; exit 1; }
+# The simulator records no sound: lay the game's logged sounds under it.
+LEN=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$SILENT")
+.venv/bin/python bin/video-sound.py "$LOG" "$REC_MS" "$LEN" "$OUT/sound-$LANG_CODE.wav"
+ffmpeg -loglevel error -y -i "$SILENT" -i "$OUT/sound-$LANG_CODE.wav" -c:v copy -c:a aac -b:a 128k -shortest "$RAW"
+echo "tour passed, $RAW"

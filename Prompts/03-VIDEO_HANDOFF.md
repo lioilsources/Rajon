@@ -16,7 +16,7 @@ xcrun simctl io <simulátor> recordVideo --codec h264 run/store-video/raw-NN.mp4
 flutter test integration_test/<tour>.dart -d <simulátor> --dart-define=STORE_SHOTS=true --dart-define=TOUR_HOLD=3
 kill -INT %1
 ```
-Zvuk: `recordVideo` zvuk nenahrává. Zvukové efekty jsou v `assets/audio/` (vlastní syntéza, `tool/audio/make_sounds.py`), lze je podložit ve ffmpeg, nebo nahrát obrazovku Macu i se zvukem (QuickTime).
+Zvuk: `recordVideo` zvuk nenahrává. S `STORE_SHOTS` hra zapisuje každý zvuk do logu (`CUE`, `ENGINE` s časem) a `bin/store-video.sh` ho přes `bin/video-sound.py` podloží ze `assets/audio/`. Výsledné `raw-cs.mp4` už zvuk má a `bin/video-cut.sh` ho stříhá spolu s obrazem.
 
 ## Skripty
 ```
