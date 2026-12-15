@@ -549,4 +549,24 @@ abstract final class Balance {
 
   /// Paint colours the workshop offers (ARGB); the painter maps the index.
   static const List<int> paints = [0xFF2E2E30, 0xFFE8E2D4, 0xFF1F5FA8, 0xFF2F7D4A, 0xFFC8372D, 0xFFE2B33A];
+
+  // ---------------------------------------------------------------- jobs (plan §8.7)
+
+  /// Offers per dispatch; where jobs start (from the dispatch) and how long a leg is.
+  static const int jobOffers = 3;
+  static const double jobNear = 200, jobFar = 900, jobLegMin = 250;
+
+  /// Pay: a base and per metre of the route, by [JobKind] index (taxi, deliver, hit, protect, bomb).
+  static const List<double> jobBase = [90, 120, 250, 300, 280];
+  static const List<double> jobPerMetre = [0.12, 0.1, 0.05, 0.05, 0.05];
+
+  /// Stop this close to a pickup or drop; reach a VIP this close to start guarding.
+  static const double jobReach = 9, jobGuardReach = 12;
+
+  /// A hit target's health; guarding time, waves and how far they come from.
+  static const double jobHitHp = 150, jobGuardTime = 28, jobWaveEvery = 6, jobWaveDistance = 22;
+
+  /// The bomb: hold Act this long within reach, the fuse, the blast, and a safe distance.
+  static const double jobPlantReach = 4, jobPlantTime = 1.6, jobFuse = 8;
+  static const double jobBombRadius = 9, jobBombDamage = 150, jobBombSafe = 15;
 }

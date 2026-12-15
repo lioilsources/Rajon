@@ -15,7 +15,8 @@ enum Team { player, enemy }
 
 enum ShotKind { bullet, shell, rocket, grenade, flame }
 
-enum ActorKind { hostile, crew }
+/// Hostiles fight the player; crew fight for them; a fare rides along; a VIP waits to be guarded.
+enum ActorKind { hostile, crew, fare, vip }
 
 /// A hostile or a crew member (plan §8.7).
 class Actor {
@@ -44,7 +45,7 @@ class Actor {
   bool dead = false;
   double deadAge = 0;
 
-  Team get team => kind == ActorKind.crew ? Team.player : Team.enemy;
+  Team get team => kind == ActorKind.hostile ? Team.enemy : Team.player;
 }
 
 /// Something flying: a bullet, shell, rocket, grenade or a lick of flame.
@@ -665,6 +666,20 @@ class Combat {
     return a;
   }
 
+  /// Adds a hostile, a fare or a VIP for a job; [hp] overrides the default.
+  Actor spawnActor(ActorKind kind, Vec2 at, {double? hp, WeaponKind weapon = WeaponKind.smg}) {
+    final pos = nearestFree(_collision, at, Balance.personRadius, maxDist: 10);
+    final a = Actor(
+      _nextActorId++,
+      kind,
+      pos,
+      hp ?? (kind == ActorKind.hostile ? Balance.hostileHp : Balance.walkerHp),
+      weapon,
+    );
+    actors.add(a);
+    return a;
+  }
+
   List<Actor> get crew => [
     for (final a in actors)
       if (a.kind == ActorKind.crew && !a.dead) a,
@@ -684,7 +699,8 @@ class Combat {
     final v = sim.vehicleById(vehicleId);
     var k = 0;
     for (final a in actors) {
-      if (a.vehicleId != vehicleId) continue;
+      // A fare stays in its seat; only the crew gets out with the player.
+      if (a.vehicleId != vehicleId || a.kind != ActorKind.crew) continue;
       a.vehicleId = null;
       if (v != null) {
         final side = k.isEven ? 1.0 : -1.0;
@@ -730,10 +746,19 @@ class Combat {
         continue;
       }
       if (a.cool > 0) a.cool = math.max(0, a.cool - _dt);
-      if (a.kind == ActorKind.crew) {
-        _crewThink(a, k++);
-      } else {
-        _hostileThink(a);
+      switch (a.kind) {
+        case ActorKind.crew:
+          _crewThink(a, k++);
+        case ActorKind.hostile:
+          _hostileThink(a);
+        case ActorKind.fare || ActorKind.vip:
+          // Passengers ride; otherwise they stand and wait.
+          final v = sim.vehicleById(a.vehicleId);
+          if (v != null) {
+            a.pos = v.pos;
+          } else {
+            a.vehicleId = null;
+          }
       }
     }
     actors.removeWhere((a) => a.dead && a.deadAge > Balance.deadBodyTime);
@@ -767,7 +792,7 @@ class Combat {
       }
     }
     for (final c in actors) {
-      if (c.dead || c.kind != ActorKind.crew || c.vehicleId != null) continue;
+      if (c.dead || c.team != Team.player || c.vehicleId != null) continue;
       final d = (c.pos - a.pos).length;
       if (d < best) {
         best = d;

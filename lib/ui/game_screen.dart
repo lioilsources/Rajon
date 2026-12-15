@@ -144,6 +144,7 @@ class _GameViewState extends State<_GameView> {
           top: MediaQuery.paddingOf(context).top + 150,
           child: Center(child: MessageHud(game: _game)),
         ),
+
         SafeArea(
           child: Padding(
             padding: const EdgeInsets.all(8),
@@ -171,10 +172,18 @@ class _GameViewState extends State<_GameView> {
                   position: _game.cameraPos,
                   span: Balance.minimapSpan,
                   onTap: _openMap,
+                  target: () => _game.sim.jobs.active?.target,
                 ),
               ],
             ),
           ),
+        ),
+        // The running job's objective, on top of the HUD panels.
+        Positioned(
+          left: 24,
+          right: 24,
+          top: MediaQuery.paddingOf(context).top + 196,
+          child: Center(child: JobHud(game: _game)),
         ),
       ],
     );

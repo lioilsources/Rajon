@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../core/balance.dart';
 import '../core/combat/weapons.dart';
+import '../core/places/jobs.dart';
 import '../core/sim.dart';
 import '../core/vehicle.dart';
 import '../game/palette.dart';
@@ -45,7 +46,58 @@ String eventText(AppLocalizations l, SimEvent e) => switch (e.kind) {
   SimEventKind.pickedUp => l.msgPickedUp(weaponName(l, e.weapon)),
   SimEventKind.paid => l.msgPaid(e.amount.round().toString()),
   SimEventKind.refused => refusalText(l, e),
+  SimEventKind.jobTaken => l.msgJobTaken(jobName(l, e.job!)),
+  SimEventKind.jobDone => l.msgJobDone(e.amount.round().toString()),
+  SimEventKind.jobFailed => l.msgJobFailed,
+  SimEventKind.noSeat => l.msgNoSeat,
+  SimEventKind.fareIn => l.msgFareIn,
+  SimEventKind.parcelIn => l.msgParcelIn,
+  SimEventKind.guardStart => l.msgGuardStart,
+  SimEventKind.bombSet => l.msgBombSet,
 };
+
+String jobName(AppLocalizations l, JobKind k) => switch (k) {
+  JobKind.taxi => l.jobTaxi,
+  JobKind.deliver => l.jobDeliver,
+  JobKind.hit => l.jobHit,
+  JobKind.protect => l.jobProtect,
+  JobKind.bomb => l.jobBomb,
+};
+
+/// What to do now for the running job.
+String jobObjective(AppLocalizations l, Job j) => switch (j.offer.kind) {
+  JobKind.taxi => j.stage == 0 ? l.objTaxiPick : l.objTaxiRide,
+  JobKind.deliver => j.stage == 0 ? l.objDeliverGet : l.objDeliverDrop,
+  JobKind.hit => l.objHit,
+  JobKind.protect => j.stage == 0 ? l.objProtectGo : l.objProtectGuard(j.timer.ceil().toString()),
+  JobKind.bomb => j.stage == 0 ? l.objBombGo : l.objBombRun(j.timer.ceil().toString()),
+};
+
+/// The running job's objective, under the top edge.
+class JobHud extends StatelessWidget {
+  const JobHud({super.key, required this.game});
+
+  final RajonGame game;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return ValueListenableBuilder<int>(
+      valueListenable: game.hudTick,
+      builder: (context, _, _) {
+        final j = game.sim.jobs.active;
+        if (j == null) return const SizedBox.shrink();
+        return _Panel(
+          child: Text(
+            '${jobName(l, j.offer.kind)}: ${jobObjective(l, j)}',
+            key: const Key('jobObjective'),
+            style: _style.copyWith(color: Palette.warm),
+          ),
+        );
+      },
+    );
+  }
+}
 
 /// Player-facing weapon name; null is the vest.
 String weaponName(AppLocalizations l, WeaponKind? w) => switch (w) {
@@ -279,6 +331,7 @@ class ActionButtons extends StatelessWidget {
                 size: 56,
                 onHeld: (v) => touch.nextWeapon = v,
               ),
+            HoldButton(key: const Key('btnAct'), label: l.btnAct, size: 56, onHeld: (v) => touch.interact = v),
             HoldButton(key: const Key('btnJump'), label: l.btnJump, onHeld: (v) => touch.jump = v),
             HoldButton(
               key: const Key('btnVehicle'),

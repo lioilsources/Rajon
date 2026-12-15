@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/balance.dart';
 import '../core/combat/weapons.dart';
 import '../core/map/world_data.dart';
+import '../core/places/jobs.dart';
 import '../core/places/shops.dart';
 import '../core/sim.dart';
 import '../game/palette.dart';
@@ -131,7 +132,10 @@ class _PlacePanelState extends State<PlacePanel> {
               ],
             ),
             const SizedBox(height: 8),
-            if (orders.isEmpty) Text(l.placeNothing, style: const TextStyle(color: Palette.muted)),
+            if (widget.site.role == SiteRole.dispatch)
+              _DispatchList(game: widget.game, site: widget.site, onChanged: () => setState(() {}))
+            else if (orders.isEmpty)
+              Text(l.placeNothing, style: const TextStyle(color: Palette.muted)),
             Flexible(
               child: ListView(
                 shrinkWrap: true,
@@ -172,6 +176,69 @@ class _PlacePanelState extends State<PlacePanel> {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// A dispatch's three offers, or the running job with a way to drop it.
+class _DispatchList extends StatelessWidget {
+  const _DispatchList({required this.game, required this.site, required this.onChanged});
+
+  final RajonGame game;
+  final Site site;
+  final VoidCallback onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final sim = game.sim;
+    final index = sim.world!.sites.indexOf(site);
+    final active = sim.jobs.active;
+    const text = TextStyle(color: Palette.text);
+    if (active != null) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('${jobName(l, active.offer.kind)}: ${jobObjective(l, active)}', style: text),
+          const SizedBox(height: 8),
+          Text(l.jobBusy, style: const TextStyle(color: Palette.muted)),
+          TextButton(
+            key: const Key('jobCancel'),
+            onPressed: () {
+              game.jobCommand(const JobCommand.cancel());
+              onChanged();
+            },
+            child: Text(l.jobCancel),
+          ),
+        ],
+      );
+    }
+    final offers = sim.jobs.offers(index);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(l.jobsTitle, style: const TextStyle(color: Palette.muted)),
+        for (final (i, o) in offers.indexed)
+          ListTile(
+            key: Key('job_$i'),
+            dense: true,
+            title: Text(
+              l.jobOfferLine(
+                jobName(l, o.kind),
+                ((o.a - site.door).length + (o.b - o.a).length).round().toString(),
+                o.reward.round().toString(),
+              ),
+              style: text,
+            ),
+            trailing: FilledButton(
+              onPressed: () {
+                game.jobCommand(JobCommand.take(i));
+                Navigator.of(context).pop();
+              },
+              child: Text(l.jobTake),
+            ),
+          ),
+      ],
     );
   }
 }

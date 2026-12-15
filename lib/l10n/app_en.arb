@@ -230,5 +230,74 @@
         "type": "String"
       }
     }
-  }
+  },
+  "jobTaxi": "Taxi",
+  "jobDeliver": "Parcel",
+  "jobHit": "Hit",
+  "jobProtect": "Bodyguard",
+  "jobBomb": "Charge",
+  "jobOfferLine": "{job} · {distance} m · {reward} CZK",
+  "@jobOfferLine": {
+    "placeholders": {
+      "job": {
+        "type": "String"
+      },
+      "distance": {
+        "type": "String"
+      },
+      "reward": {
+        "type": "String"
+      }
+    }
+  },
+  "jobTake": "Take",
+  "jobCancel": "Drop the job",
+  "jobBusy": "You already have a job.",
+  "jobsTitle": "Jobs",
+  "objTaxiPick": "Pick up the fare at the marker",
+  "objTaxiRide": "Drive the fare to the marker",
+  "objDeliverGet": "Collect the parcel at the marker",
+  "objDeliverDrop": "Deliver the parcel to the marker",
+  "objHit": "Take down the marked target",
+  "objProtectGo": "Get to the client",
+  "objProtectGuard": "Keep the client alive: {seconds} s",
+  "@objProtectGuard": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "objBombGo": "Hold Act at the marker to plant the charge",
+  "objBombRun": "Run! It blows in {seconds} s",
+  "@objBombRun": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "msgJobTaken": "Job taken: {job}",
+  "@msgJobTaken": {
+    "placeholders": {
+      "job": {
+        "type": "String"
+      }
+    }
+  },
+  "msgJobDone": "Job done. {amount} CZK.",
+  "@msgJobDone": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "msgJobFailed": "The job is off.",
+  "msgNoSeat": "No free seat. Drop the crew off.",
+  "msgFareIn": "The fare is in. Drive to the marker.",
+  "msgParcelIn": "Parcel on board.",
+  "msgGuardStart": "They are coming. Stay close.",
+  "msgBombSet": "Charge set. Run!",
+  "btnAct": "Act"
 }

@@ -1,0 +1,301 @@
+import 'dart:math' as math;
+
+import '../balance.dart';
+import '../combat/combat.dart';
+import '../map/world_data.dart';
+import '../rng.dart';
+import '../sim.dart';
+import '../vec2.dart';
+
+/// The five jobs of the prototype (plan §8.7), placed on the real map.
+enum JobKind { taxi, deliver, hit, protect, bomb }
+
+/// A job a dispatch offers: where it starts ([a]), where it ends ([b]) and the pay.
+class JobOffer {
+  const JobOffer(this.kind, this.a, this.b, this.reward);
+
+  final JobKind kind;
+  final Vec2 a, b;
+  final double reward;
+}
+
+/// What the player tells a dispatch: take offer [take], or drop the running job.
+class JobCommand {
+  const JobCommand.take(int index) : take = index, cancel = false;
+  const JobCommand.cancel() : take = -1, cancel = true;
+
+  final int take;
+  final bool cancel;
+}
+
+/// The running job and how far along it is.
+class Job {
+  Job(this.offer, this.dispatch);
+
+  final JobOffer offer;
+
+  /// Index of the dispatch site in [WorldData.sites] that gave it.
+  final int dispatch;
+
+  /// 0: go to [JobOffer.a]; 1: the second part (ride, carry, guard, run).
+  int stage = 0;
+
+  /// The fare, the target or the VIP.
+  int? actorId;
+
+  /// Guard time left, the bomb's fuse, planting progress, the next wave.
+  double timer = 0, plant = 0, wave = 0;
+
+  /// Where to go now.
+  Vec2 get target => stage == 0 ? offer.a : offer.b;
+}
+
+/// Dispatches, their offers and the running job (plan §8.7).
+class Jobs {
+  Jobs(this.sim) {
+    _initPoints();
+  }
+
+  final Sim sim;
+
+  /// Per dispatch site index: how many jobs it has handed out (picks the next offers).
+  final Map<int, int> generation = {};
+  Job? active;
+
+  /// Road points in the main network where jobs can start or end.
+  final List<Vec2> _points = [];
+
+  static const double _dt = Balance.tickDt;
+
+  List<Site> get _sites => sim.world?.sites ?? const [];
+
+  void _initPoints() {
+    final g = sim.world?.roads ?? RoadGraph.empty;
+    if (g.edges.isEmpty) return;
+    // The biggest connected part of the road graph.
+    final adj = <int, List<int>>{};
+    for (final e in g.edges) {
+      (adj[e.a] ??= []).add(e.b);
+      (adj[e.b] ??= []).add(e.a);
+    }
+    var best = <int>{};
+    final seen = <int>{};
+    for (final start in adj.keys.toList()..sort()) {
+      if (seen.contains(start)) continue;
+      final comp = <int>{start};
+      final stack = [start];
+      while (stack.isNotEmpty) {
+        for (final m in adj[stack.removeLast()]!) {
+          if (comp.add(m)) stack.add(m);
+        }
+      }
+      seen.addAll(comp);
+      if (comp.length > best.length) best = comp;
+    }
+    for (final e in g.edges) {
+      if (!best.contains(e.a) || e.rank > 4 || e.points.length < 2) continue;
+      final mid = e.points.length ~/ 2;
+      _points.add((e.points[mid - 1 < 0 ? 0 : mid - 1] + e.points[mid]) * 0.5);
+    }
+  }
+
+  /// The three offers of dispatch site [site], fixed by the world seed and how many it has given.
+  List<JobOffer> offers(int site) {
+    final s = _sites[site];
+    final gen = generation[site] ?? 0;
+    final r = Rng(sim.worldSeed ^ ((site + 1) * 0x9E3779B1) ^ (gen * 0x85EBCA6B));
+    final out = <JobOffer>[];
+    final kinds = List.of(JobKind.values);
+    for (var i = 0; i < Balance.jobOffers && _points.isNotEmpty; i++) {
+      final kind = kinds.removeAt(r.nextInt(kinds.length));
+      final a = _pick(r, s.door, Balance.jobNear, Balance.jobFar);
+      var b = a;
+      if (kind == JobKind.taxi || kind == JobKind.deliver) b = _pick(r, a, Balance.jobLegMin, Balance.jobFar);
+      final dist = (s.door - a).length + (a - b).length;
+      out.add(
+        JobOffer(kind, a, b, (Balance.jobBase[kind.index] + dist * Balance.jobPerMetre[kind.index]).roundToDouble()),
+      );
+    }
+    return out;
+  }
+
+  Vec2 _pick(Rng r, Vec2 from, double near, double far) {
+    for (var tries = 0; tries < 200; tries++) {
+      final p = _points[r.nextInt(_points.length)];
+      final d = (p - from).length;
+      if (d >= near && d <= far) return p;
+    }
+    return _points[r.nextInt(_points.length)];
+  }
+
+  /// The dispatch the player stands at, as an index into the world's sites.
+  int? dispatchAt(PlayerState p) {
+    final site = sim.shops.siteAt(p);
+    if (site == null || site.role != SiteRole.dispatch) return null;
+    return _sites.indexOf(site);
+  }
+
+  void command(PlayerState p, JobCommand c) {
+    if (c.cancel) {
+      if (active != null) {
+        _clear();
+        sim.events.add(const SimEvent(SimEventKind.jobFailed));
+      }
+      return;
+    }
+    final at = dispatchAt(p);
+    if (at == null || active != null) return;
+    final list = offers(at);
+    if (c.take < 0 || c.take >= list.length) return;
+    final job = Job(list[c.take], at);
+    generation[at] = (generation[at] ?? 0) + 1;
+    active = job;
+    final o = job.offer;
+    switch (o.kind) {
+      case JobKind.taxi:
+        job.actorId = sim.combat.spawnActor(ActorKind.fare, o.a).id;
+      case JobKind.hit:
+        job.actorId = sim.combat.spawnActor(ActorKind.hostile, o.a, hp: Balance.jobHitHp).id;
+      case JobKind.protect:
+        job.actorId = sim.combat.spawnActor(ActorKind.vip, o.a).id;
+      case JobKind.deliver || JobKind.bomb:
+        break;
+    }
+    sim.events.add(SimEvent(SimEventKind.jobTaken, job: o.kind));
+  }
+
+  Actor? _actor(Job j) {
+    for (final a in sim.combat.actors) {
+      if (a.id == j.actorId) return a;
+    }
+    return null;
+  }
+
+  void _clear() {
+    final j = active;
+    if (j == null) return;
+    final a = _actor(j);
+    // The fare and the VIP leave; a hit target stays around as an ordinary hostile.
+    if (a != null && (a.kind == ActorKind.fare || a.kind == ActorKind.vip)) sim.combat.actors.remove(a);
+    active = null;
+  }
+
+  void _pay(PlayerState p, double amount) {
+    p.money += amount;
+    sim.events.add(SimEvent(SimEventKind.jobDone, job: active!.offer.kind, amount: amount));
+    _clear();
+  }
+
+  void _fail() {
+    final kind = active!.offer.kind;
+    _clear();
+    sim.events.add(SimEvent(SimEventKind.jobFailed, job: kind));
+  }
+
+  /// Where the player is for the job: the vehicle if in one.
+  Vec2 _at(PlayerState p) => sim.vehicleById(p.vehicleId)?.pos ?? p.pos;
+
+  bool _stoppedNear(PlayerState p, Vec2 q, double r) {
+    final v = sim.vehicleById(p.vehicleId);
+    if (v != null && v.speed.abs() > Balance.siteStopSpeed) return false;
+    return (_at(p) - q).length < r;
+  }
+
+  void step(PlayerState p, bool interact) {
+    final j = active;
+    if (j == null) return;
+    final o = j.offer;
+    switch (o.kind) {
+      case JobKind.taxi:
+        final fare = _actor(j);
+        if (fare == null || fare.dead) return _fail();
+        final v = sim.vehicleById(p.vehicleId);
+        if (j.stage == 0) {
+          if (v == null || v.spec.boat || !_stoppedNear(p, fare.pos, Balance.jobReach)) return;
+          final taken = 1 + sim.combat.actors.where((a) => a.vehicleId == v.id && !a.dead).length;
+          if (taken >= v.spec.seats) {
+            if (sim.tick % 120 == 0) sim.events.add(const SimEvent(SimEventKind.noSeat));
+            return;
+          }
+          fare.vehicleId = v.id;
+          j.stage = 1;
+          sim.events.add(const SimEvent(SimEventKind.fareIn));
+        } else {
+          if (fare.vehicleId == null) {
+            // The car is gone or wrecked: pick the fare up again where they stand.
+            j.stage = 0;
+            return;
+          }
+          if (fare.vehicleId == p.vehicleId && _stoppedNear(p, o.b, Balance.jobReach)) _pay(p, o.reward);
+        }
+      case JobKind.deliver:
+        if (!_stoppedNear(p, j.target, Balance.jobReach)) return;
+        if (j.stage == 0) {
+          j.stage = 1;
+          sim.events.add(const SimEvent(SimEventKind.parcelIn));
+        } else {
+          _pay(p, o.reward);
+        }
+      case JobKind.hit:
+        final t = _actor(j);
+        if (t == null || t.dead) _pay(p, o.reward);
+      case JobKind.protect:
+        final vip = _actor(j);
+        if (vip == null || vip.dead) return _fail();
+        if (j.stage == 0) {
+          if ((_at(p) - vip.pos).length < Balance.jobGuardReach) {
+            j
+              ..stage = 1
+              ..timer = Balance.jobGuardTime
+              ..wave = 2;
+            sim.events.add(const SimEvent(SimEventKind.guardStart));
+          }
+          return;
+        }
+        j.timer -= _dt;
+        j.wave -= _dt;
+        if (j.wave <= 0) {
+          j.wave = Balance.jobWaveEvery;
+          final r = sim.combat.rng;
+          final ang = r.nextDouble() * 2 * math.pi;
+          sim.combat.spawnActor(
+            ActorKind.hostile,
+            vip.pos + Vec2(math.sin(ang), -math.cos(ang)) * Balance.jobWaveDistance,
+          );
+        }
+        if (j.timer <= 0) _pay(p, o.reward);
+      case JobKind.bomb:
+        if (j.stage == 0) {
+          final near = p.vehicleId == null && (p.pos - o.a).length < Balance.jobPlantReach;
+          j.plant = near && interact ? j.plant + _dt : 0;
+          if (j.plant >= Balance.jobPlantTime) {
+            j
+              ..stage = 1
+              ..timer = Balance.jobFuse;
+            sim.events.add(const SimEvent(SimEventKind.bombSet));
+          }
+          return;
+        }
+        j.timer -= _dt;
+        if (j.timer > 0) return;
+        sim.combat.blast(o.a, Balance.jobBombRadius, Balance.jobBombDamage);
+        if (p.hp > 0 && (_at(p) - o.a).length > Balance.jobBombSafe) {
+          _pay(p, o.reward);
+        } else {
+          _fail();
+        }
+    }
+  }
+
+  Map<String, Object?> toJson() => {
+    'gen': {for (final e in generation.entries) '${e.key}': e.value},
+  };
+
+  /// Restores which offers each dispatch has; a running job is not kept (its people are not saved).
+  void loadJson(Map<String, Object?>? json) {
+    if (json == null) return;
+    for (final e in ((json['gen'] as Map?) ?? const {}).entries) {
+      generation[int.parse(e.key as String)] = e.value as int;
+    }
+  }
+}

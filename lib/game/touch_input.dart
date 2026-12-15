@@ -15,6 +15,7 @@ class TouchInput {
   bool nextWeapon = false;
   bool mine = false;
   bool dropCrew = false;
+  bool interact = false;
   Vec2 look = Vec2.zero;
 
   /// Taps on the world in screen pixels since the last frame; `true` marks a double tap.

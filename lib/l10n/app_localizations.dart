@@ -850,6 +850,174 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You came round at the bistro. Fine {amount} CZK.'**
   String msgDiedFine(String amount);
+
+  /// No description provided for @jobTaxi.
+  ///
+  /// In en, this message translates to:
+  /// **'Taxi'**
+  String get jobTaxi;
+
+  /// No description provided for @jobDeliver.
+  ///
+  /// In en, this message translates to:
+  /// **'Parcel'**
+  String get jobDeliver;
+
+  /// No description provided for @jobHit.
+  ///
+  /// In en, this message translates to:
+  /// **'Hit'**
+  String get jobHit;
+
+  /// No description provided for @jobProtect.
+  ///
+  /// In en, this message translates to:
+  /// **'Bodyguard'**
+  String get jobProtect;
+
+  /// No description provided for @jobBomb.
+  ///
+  /// In en, this message translates to:
+  /// **'Charge'**
+  String get jobBomb;
+
+  /// No description provided for @jobOfferLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{job} · {distance} m · {reward} CZK'**
+  String jobOfferLine(String job, String distance, String reward);
+
+  /// No description provided for @jobTake.
+  ///
+  /// In en, this message translates to:
+  /// **'Take'**
+  String get jobTake;
+
+  /// No description provided for @jobCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Drop the job'**
+  String get jobCancel;
+
+  /// No description provided for @jobBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'You already have a job.'**
+  String get jobBusy;
+
+  /// No description provided for @jobsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Jobs'**
+  String get jobsTitle;
+
+  /// No description provided for @objTaxiPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick up the fare at the marker'**
+  String get objTaxiPick;
+
+  /// No description provided for @objTaxiRide.
+  ///
+  /// In en, this message translates to:
+  /// **'Drive the fare to the marker'**
+  String get objTaxiRide;
+
+  /// No description provided for @objDeliverGet.
+  ///
+  /// In en, this message translates to:
+  /// **'Collect the parcel at the marker'**
+  String get objDeliverGet;
+
+  /// No description provided for @objDeliverDrop.
+  ///
+  /// In en, this message translates to:
+  /// **'Deliver the parcel to the marker'**
+  String get objDeliverDrop;
+
+  /// No description provided for @objHit.
+  ///
+  /// In en, this message translates to:
+  /// **'Take down the marked target'**
+  String get objHit;
+
+  /// No description provided for @objProtectGo.
+  ///
+  /// In en, this message translates to:
+  /// **'Get to the client'**
+  String get objProtectGo;
+
+  /// No description provided for @objProtectGuard.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep the client alive: {seconds} s'**
+  String objProtectGuard(String seconds);
+
+  /// No description provided for @objBombGo.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold Act at the marker to plant the charge'**
+  String get objBombGo;
+
+  /// No description provided for @objBombRun.
+  ///
+  /// In en, this message translates to:
+  /// **'Run! It blows in {seconds} s'**
+  String objBombRun(String seconds);
+
+  /// No description provided for @msgJobTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'Job taken: {job}'**
+  String msgJobTaken(String job);
+
+  /// No description provided for @msgJobDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Job done. {amount} CZK.'**
+  String msgJobDone(String amount);
+
+  /// No description provided for @msgJobFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The job is off.'**
+  String get msgJobFailed;
+
+  /// No description provided for @msgNoSeat.
+  ///
+  /// In en, this message translates to:
+  /// **'No free seat. Drop the crew off.'**
+  String get msgNoSeat;
+
+  /// No description provided for @msgFareIn.
+  ///
+  /// In en, this message translates to:
+  /// **'The fare is in. Drive to the marker.'**
+  String get msgFareIn;
+
+  /// No description provided for @msgParcelIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Parcel on board.'**
+  String get msgParcelIn;
+
+  /// No description provided for @msgGuardStart.
+  ///
+  /// In en, this message translates to:
+  /// **'They are coming. Stay close.'**
+  String get msgGuardStart;
+
+  /// No description provided for @msgBombSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Charge set. Run!'**
+  String get msgBombSet;
+
+  /// No description provided for @btnAct.
+  ///
+  /// In en, this message translates to:
+  /// **'Act'**
+  String get btnAct;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

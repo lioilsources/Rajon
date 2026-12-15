@@ -1,3 +1,4 @@
+import 'places/jobs.dart';
 import 'places/shops.dart';
 import 'vec2.dart';
 
@@ -22,6 +23,7 @@ class PlayerIntent {
     this.throttle,
     this.steer,
     this.order,
+    this.job,
   });
 
   static const PlayerIntent idle = PlayerIntent();
@@ -54,4 +56,7 @@ class PlayerIntent {
 
   /// A purchase at the place the player stands at.
   final ShopOrder? order;
+
+  /// Taking a job at a dispatch, or dropping the running one.
+  final JobCommand? job;
 }
