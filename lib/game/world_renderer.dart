@@ -11,6 +11,7 @@ import '../core/vec2.dart';
 import 'combat_painter.dart';
 import 'map_style.dart';
 import 'palette.dart';
+import 'site_style.dart';
 import 'tile_cache.dart';
 import 'vehicle_painter.dart';
 import 'view_projection.dart';
@@ -97,6 +98,7 @@ class WorldRenderer {
 
     _drawSignals(canvas, v, sim, x0, y0, x1, y1);
     _combat.ground(canvas, v, sim, x0, y0, x1, y1);
+    _drawSiteDoors(canvas, v, x0, y0, x1, y1);
 
     // Vehicles, far to near, then people who are not inside one.
     _nearVehicles.clear();
@@ -167,6 +169,7 @@ class WorldRenderer {
       }
     }
     _combat.air(canvas, v, sim, x0, y0, x1, y1);
+    _drawSiteSigns(canvas, v, x0, y0, x1, y1);
     final lock = aimMark;
     if (lock != null) {
       final c = Offset(v.sx(lock.x, 0), v.sy(lock.y, 0));
@@ -197,6 +200,34 @@ class WorldRenderer {
     canvas.drawCircle(c, r, _fill..color = colour);
     final nose = Offset(c.dx + math.sin(heading) * r * 0.75, c.dy - math.cos(heading) * r * 0.75);
     canvas.drawCircle(nose, r * 0.32, _fill..color = Palette.text);
+  }
+
+  /// A coloured pad on the road where a place's panel opens.
+  void _drawSiteDoors(Canvas canvas, ViewProjection v, double x0, double y0, double x1, double y1) {
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.25 * v.scale;
+    for (final s in tiles.assets.world.sites) {
+      final d = s.door;
+      if (d.x < x0 - 8 || d.x > x1 + 8 || d.y < y0 - 8 || d.y > y1 + 8) continue;
+      final c = Offset(v.sx(d.x, 0), v.sy(d.y, 0));
+      final colour = SiteStyle.colour(s.role);
+      canvas
+        ..drawCircle(c, Balance.siteDoorRadius * v.scale, _fill..color = colour.withValues(alpha: 0.14))
+        ..drawCircle(c, Balance.siteDoorRadius * v.scale, paint..color = colour.withValues(alpha: 0.8));
+    }
+  }
+
+  /// A sign with the role's icon above each place in view, over the roofs.
+  void _drawSiteSigns(Canvas canvas, ViewProjection v, double x0, double y0, double x1, double y1) {
+    const z = 6.0;
+    for (final s in tiles.assets.world.sites) {
+      for (final (p, big) in [(s.pos, true), (s.door, false)]) {
+        if (p.x < x0 - 6 || p.x > x1 + 6 || p.y < y0 - 6 || p.y > y1 + 6) continue;
+        final c = Offset(v.sx(p.x, big ? z : 0.2), v.sy(p.y, big ? z : 0.2));
+        SiteStyle.paintBadge(canvas, c, (big ? 1.4 : 0.9) * v.scale * (big ? v.k(z) : 1), s.role);
+      }
+    }
   }
 
   /// A lamp at the stop line of every lane into a signalled junction in view.

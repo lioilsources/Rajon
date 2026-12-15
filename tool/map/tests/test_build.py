@@ -106,3 +106,13 @@ def test_sample_has_pickup_spots() -> None:
     for kind, x, y in mb.pickup_spots:
         if kind == extras.SPOT_BUSH:
             assert not mb.carriageways.contains(Point(x, y))
+
+
+def test_sites_spread_and_doors() -> None:
+    import sites
+
+    items = [(0.0, 0.0, "a", 0, 0), (10.0, 0.0, "b", 0, 0), (500.0, 0.0, "c", 0, 0), (250.0, 300.0, "d", 0, 0)]
+    picked = sites._spread(items, 3, [])
+    assert [p[2] for p in picked] == ["a", "c", "d"]
+    fixed = [items[1]]
+    assert sites._spread(items, 2, fixed)[0] == items[1]

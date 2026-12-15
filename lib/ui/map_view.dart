@@ -2,10 +2,13 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
+import '../core/map/world_data.dart';
 import '../core/vec2.dart';
 import '../game/map_assets.dart';
 import '../game/palette.dart';
+import '../game/site_style.dart';
 import '../l10n/app_localizations.dart';
+import 'site_names.dart';
 
 /// Overview image coordinates of a world point.
 Offset overviewPoint(MapAssets map, Vec2 p) {
@@ -61,6 +64,12 @@ class _MinimapPainter extends CustomPainter {
     final px = span / map.world.overviewMetresPerPixel;
     final src = Rect.fromCenter(center: c, width: px, height: px * size.height / size.width);
     canvas.drawImageRect(map.overview, src, Offset.zero & size, Paint()..filterQuality = FilterQuality.medium);
+    final k = size.width / src.width;
+    for (final s in map.world.sites) {
+      final o = (overviewPoint(map, s.pos) - src.topLeft) * k;
+      if (o.dx < -6 || o.dy < -6 || o.dx > size.width + 6 || o.dy > size.height + 6) continue;
+      SiteStyle.paintBadge(canvas, o, 6, s.role);
+    }
     canvas.drawCircle(size.center(Offset.zero), 4, Paint()..color = Palette.accent);
   }
 
@@ -116,8 +125,13 @@ class _MapScreenState extends State<MapScreen> {
                 boundaryMargin: const EdgeInsets.all(400),
                 child: CustomPaint(
                   size: Size(img.width.toDouble(), img.height.toDouble()),
-                  painter: _BigMapPainter(img, p),
+                  painter: _BigMapPainter(img, p, widget.map),
                 ),
+              ),
+              Positioned(
+                right: 8,
+                bottom: 8,
+                child: SafeArea(child: MapLegend(key: const Key('legend'))),
               ),
               Positioned(
                 left: 8,
@@ -134,15 +148,60 @@ class _MapScreenState extends State<MapScreen> {
   }
 }
 
+/// Role icons with their names (plan §7, Mapa).
+class MapLegend extends StatelessWidget {
+  const MapLegend({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return Container(
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(color: Palette.surface.withValues(alpha: 0.9), borderRadius: BorderRadius.circular(8)),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            l.mapLegend,
+            style: const TextStyle(color: Palette.text, fontWeight: FontWeight.w700, fontSize: 12),
+          ),
+          for (final r in SiteRole.values)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  CircleAvatar(
+                    key: Key('legend_${r.name}'),
+                    radius: 9,
+                    backgroundColor: SiteStyle.colour(r),
+                    child: Icon(SiteStyle.icon(r), size: 12, color: const Color(0xFF15120F)),
+                  ),
+                  const SizedBox(width: 6),
+                  Text(roleName(l, r), style: const TextStyle(color: Palette.text, fontSize: 12)),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 class _BigMapPainter extends CustomPainter {
-  _BigMapPainter(this.image, this.player);
+  _BigMapPainter(this.image, this.player, this.map);
 
   final ui.Image image;
   final Offset player;
+  final MapAssets map;
 
   @override
   void paint(Canvas canvas, Size size) {
     canvas.drawImage(image, Offset.zero, Paint()..filterQuality = FilterQuality.medium);
+    for (final s in map.world.sites) {
+      SiteStyle.paintBadge(canvas, overviewPoint(map, s.pos), 7, s.role);
+    }
     canvas.drawCircle(player, 7, Paint()..color = Palette.text);
     canvas.drawCircle(player, 5, Paint()..color = Palette.accent);
   }

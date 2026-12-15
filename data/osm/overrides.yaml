@@ -18,6 +18,16 @@ places:
   zoo: [50.1180, 14.4053]
   townhall: [50.1018, 14.4016]
 
+# Places with a role (plan §8.6) that OSM does not have; the build adds them to
+# those found in OSM. Roles: dispatch, fuel, workshop, bistro, bar, armory, harbour.
+sites:
+  - {role: dispatch, at: [50.1006, 14.3955], note: Vítězné náměstí}
+  - {role: dispatch, at: [50.1121, 14.3962], note: Podbaba}
+  - {role: dispatch, at: [50.1110, 14.3790], note: Hanspaulka}
+  - {role: armory, at: [50.1040, 14.3880], note: Technická}
+  - {role: armory, at: [50.0975, 14.3990], note: Dejvická}
+  - {role: armory, at: [50.1165, 14.3860], note: Baba}
+
 # Villas of the Baba estate: flat white roofs and stable ids.
 baba_area: [[50.1130, 14.3820], [50.1180, 14.3890]]
 

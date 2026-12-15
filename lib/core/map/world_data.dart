@@ -59,6 +59,20 @@ abstract final class SpotKind {
   static const int bench = 1, bin = 2, bush = 3;
 }
 
+/// Roles of places (plan §8.6), as written by tool/map/sites.py.
+enum SiteRole { dispatch, fuel, workshop, bistro, bar, armory, harbour }
+
+/// A place with a role: where it stands and the door on the road network.
+class Site {
+  const Site(this.role, this.index, this.pos, this.door);
+
+  final SiteRole role;
+
+  /// Index among sites of the same role (picks the fictional name).
+  final int index;
+  final Vec2 pos, door;
+}
+
 /// A place where weapons or ammunition may lie (plan §8.3).
 class PickupSpot {
   const PickupSpot(this.kind, this.pos);
@@ -106,6 +120,7 @@ class WorldData {
     this.parking = const [],
     RoadGraph? roads,
     this.pickupSpots = const [],
+    this.sites = const [],
   }) : surface = surface ?? SurfaceGrid.empty,
        roads = roads ?? RoadGraph.empty;
 
@@ -127,7 +142,10 @@ class WorldData {
   /// Benches, bins and park bushes where pickups may lie.
   final List<PickupSpot> pickupSpots;
 
-  static const int formatVersion = 4;
+  /// Places with a role, sorted by role.
+  final List<Site> sites;
+
+  static const int formatVersion = 5;
 
   factory WorldData.parse(Uint8List bytes) {
     final r = ByteReader(bytes);
@@ -189,6 +207,13 @@ class WorldData {
       r.u8();
       spots.add(PickupSpot(kind, Vec2(x, y)));
     }
+    final siteCount = r.u16();
+    final sites = <Site>[];
+    for (var i = 0; i < siteCount; i++) {
+      final x = r.i16() * inv, y = r.i16() * inv, dx = r.i16() * inv, dy = r.i16() * inv;
+      final role = r.u8(), k = r.u8();
+      sites.add(Site(SiteRole.values[role - 1], k, Vec2(x, y), Vec2(dx, dy)));
+    }
     return WorldData(
       minX: minX,
       minY: minY,
@@ -206,6 +231,7 @@ class WorldData {
       parking: parking,
       roads: roads,
       pickupSpots: spots,
+      sites: sites,
     );
   }
 }

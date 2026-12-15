@@ -240,4 +240,112 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get debugCrew => '+ crew';
+
+  @override
+  String get roleDispatch => 'Dispatch';
+
+  @override
+  String get siteDispatch0 => 'Antenna Dispatch';
+
+  @override
+  String get siteDispatch1 => 'Noticeboard Dispatch';
+
+  @override
+  String get siteDispatch2 => 'Lookout Dispatch';
+
+  @override
+  String get roleFuel => 'Fuel';
+
+  @override
+  String get siteFuel0 => 'Pump Corner Fuel';
+
+  @override
+  String get siteFuel1 => 'Jerrycan Fuel';
+
+  @override
+  String get siteFuel2 => 'Express Fuel';
+
+  @override
+  String get siteFuel3 => 'Hilltop Fuel';
+
+  @override
+  String get roleWorkshop => 'Workshop';
+
+  @override
+  String get siteWorkshop0 => 'Jack Workshop';
+
+  @override
+  String get siteWorkshop1 => 'Spanner Workshop';
+
+  @override
+  String get siteWorkshop2 => 'Sheet Metal Workshop';
+
+  @override
+  String get siteWorkshop3 => 'Gate Workshop';
+
+  @override
+  String get roleBistro => 'Bistro';
+
+  @override
+  String get siteBistro0 => 'Schnitzel Bistro';
+
+  @override
+  String get siteBistro1 => 'Pocket Bistro';
+
+  @override
+  String get siteBistro2 => 'Corner Bistro';
+
+  @override
+  String get siteBistro3 => 'Casserole Bistro';
+
+  @override
+  String get siteBistro4 => 'Below Baba Bistro';
+
+  @override
+  String get siteBistro5 => 'Sausage Bistro';
+
+  @override
+  String get roleBar => 'Crew bar';
+
+  @override
+  String get siteBar0 => 'Crew Bar Anchor';
+
+  @override
+  String get siteBar1 => 'Crew Bar Neon';
+
+  @override
+  String get siteBar2 => 'Crew Bar Barrel';
+
+  @override
+  String get siteBar3 => 'Crew Bar Boatman';
+
+  @override
+  String get roleArmory => 'Armoury';
+
+  @override
+  String get siteArmory0 => 'Grille Armoury';
+
+  @override
+  String get siteArmory1 => 'Shopfront Armoury';
+
+  @override
+  String get siteArmory2 => 'Safety Catch Armoury';
+
+  @override
+  String get roleHarbour => 'Harbour';
+
+  @override
+  String get siteHarbour0 => 'Current Harbour';
+
+  @override
+  String get siteHarbour1 => 'Footbridge Harbour';
+
+  @override
+  String get siteHarbour2 => 'Ripple Harbour';
+
+  @override
+  String get siteHarbour3 => 'Mooring Harbour';
+
+  @override
+  String get mapLegend => 'Legend';
 }

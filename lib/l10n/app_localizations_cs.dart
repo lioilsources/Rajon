@@ -240,4 +240,112 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get debugCrew => '+ parťák';
+
+  @override
+  String get roleDispatch => 'Dispečink';
+
+  @override
+  String get siteDispatch0 => 'Dispečink Anténa';
+
+  @override
+  String get siteDispatch1 => 'Dispečink Vývěska';
+
+  @override
+  String get siteDispatch2 => 'Dispečink Hlásná';
+
+  @override
+  String get roleFuel => 'Benzín';
+
+  @override
+  String get siteFuel0 => 'Benzín U Pumpy';
+
+  @override
+  String get siteFuel1 => 'Benzín Kanystr';
+
+  @override
+  String get siteFuel2 => 'Benzín Rychlík';
+
+  @override
+  String get siteFuel3 => 'Benzín Na Kopci';
+
+  @override
+  String get roleWorkshop => 'Dílna';
+
+  @override
+  String get siteWorkshop0 => 'Dílna Zvedák';
+
+  @override
+  String get siteWorkshop1 => 'Dílna Klíč';
+
+  @override
+  String get siteWorkshop2 => 'Dílna Plech';
+
+  @override
+  String get siteWorkshop3 => 'Dílna U Vrat';
+
+  @override
+  String get roleBistro => 'Bistro';
+
+  @override
+  String get siteBistro0 => 'Bistro Řízek';
+
+  @override
+  String get siteBistro1 => 'Bistro Kapsa';
+
+  @override
+  String get siteBistro2 => 'Bistro Na Rohu';
+
+  @override
+  String get siteBistro3 => 'Bistro Kastrol';
+
+  @override
+  String get siteBistro4 => 'Bistro Pod Babou';
+
+  @override
+  String get siteBistro5 => 'Bistro Párek';
+
+  @override
+  String get roleBar => 'Bar Posádka';
+
+  @override
+  String get siteBar0 => 'Posádka Kotva';
+
+  @override
+  String get siteBar1 => 'Posádka Neon';
+
+  @override
+  String get siteBar2 => 'Posádka Sud';
+
+  @override
+  String get siteBar3 => 'Posádka Lodník';
+
+  @override
+  String get roleArmory => 'Zbrojnice';
+
+  @override
+  String get siteArmory0 => 'Zbrojnice Mříž';
+
+  @override
+  String get siteArmory1 => 'Zbrojnice Výloha';
+
+  @override
+  String get siteArmory2 => 'Zbrojnice Pojistka';
+
+  @override
+  String get roleHarbour => 'Přístav';
+
+  @override
+  String get siteHarbour0 => 'Přístav Proud';
+
+  @override
+  String get siteHarbour1 => 'Přístav Lávka';
+
+  @override
+  String get siteHarbour2 => 'Přístav Vlnka';
+
+  @override
+  String get siteHarbour3 => 'Přístav Kotviště';
+
+  @override
+  String get mapLegend => 'Legenda';
 }
