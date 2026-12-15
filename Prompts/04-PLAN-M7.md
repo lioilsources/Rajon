@@ -22,7 +22,7 @@ Hráč má důvod vydělávat i po prvních zakázkách: parta a zbraně sílí.
   - **výzbroj**: dát členovi samopal místo pistole;
   - **propuštění**.
 - Padlý člen přijde o úroveň a vrátí se do baru po zakázce (ne hned). Zůstává tím vylepšování smysluplné bez trvalé ztráty.
-- Členové mají stálá jména z l10n (už jsou) a v panelu party je vidět úroveň a zbraň.
+- Členové mají stálá jména z l10n (`crewNames`) a v panelu baru je vidět úroveň a zbraň.
 
 ### 2.2 Zbraně hráče
 - Ve **zbrojnici** vylepšení po stupních 1–3 pro každou ruční zbraň:
@@ -98,7 +98,7 @@ Každý krok je jeden PR s gate (`flutter analyze && flutter test`, pytest mapy)
 - Integrační tour: noc na Hanspaulce, jízda tramvají přes Vítězné náměstí, vlak v Podbabě.
 - Screenshoty a video: přidat scény „noc“ a „tramvaj“ do `store_shots_test.dart`.
 
-## 7. Otevřené otázky (doporučené výchozí v závorce)
+## 7. Rozhodnuto (Olin 15. 12. 2026: doporučené volby)
 
 1. Délka herního dne (24 min).
 2. Ztrácí padlý člen party úroveň, nebo umírá natrvalo (ztrácí úroveň).

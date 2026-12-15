@@ -1084,6 +1084,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Vibration'**
   String get vibrationToggle;
+
+  /// No description provided for @crewNames.
+  ///
+  /// In en, this message translates to:
+  /// **'Franta,Jarda,Bohouš,Lojza,Venca,Mirek,Pepa,Tonda,Ruda,Standa'**
+  String get crewNames;
+
+  /// No description provided for @itemTrain.
+  ///
+  /// In en, this message translates to:
+  /// **'Training: {name} → level {level}'**
+  String itemTrain(String name, String level);
+
+  /// No description provided for @itemArm.
+  ///
+  /// In en, this message translates to:
+  /// **'SMG for {name}'**
+  String itemArm(String name);
+
+  /// No description provided for @itemDismiss.
+  ///
+  /// In en, this message translates to:
+  /// **'Let {name} go'**
+  String itemDismiss(String name);
+
+  /// No description provided for @itemRejoin.
+  ///
+  /// In en, this message translates to:
+  /// **'Take {name} back (level {level})'**
+  String itemRejoin(String name, String level);
+
+  /// No description provided for @itemUpgrade.
+  ///
+  /// In en, this message translates to:
+  /// **'Upgrade: {weapon} → {tier}'**
+  String itemUpgrade(String weapon, String tier);
+
+  /// No description provided for @priceFree.
+  ///
+  /// In en, this message translates to:
+  /// **'free'**
+  String get priceFree;
+
+  /// No description provided for @reputation.
+  ///
+  /// In en, this message translates to:
+  /// **'Reputation {value}'**
+  String reputation(String value);
+
+  /// No description provided for @msgCrewLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} reached level {level}'**
+  String msgCrewLevel(String name, String level);
+
+  /// No description provided for @msgCrewBack.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is waiting at the bar'**
+  String msgCrewBack(String name);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

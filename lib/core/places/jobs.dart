@@ -112,11 +112,17 @@ class Jobs {
       var b = a;
       if (kind == JobKind.taxi || kind == JobKind.deliver) b = _pick(r, a, Balance.jobLegMin, Balance.jobFar);
       final dist = (s.door - a).length + (a - b).length;
-      out.add(
-        JobOffer(kind, a, b, (Balance.jobBase[kind.index] + dist * Balance.jobPerMetre[kind.index]).roundToDouble()),
-      );
+      final pay =
+          (Balance.jobBase[kind.index] + dist * Balance.jobPerMetre[kind.index]) * _repShare(Balance.repRewardBonus);
+      out.add(JobOffer(kind, a, b, pay.roundToDouble()));
     }
     return out;
+  }
+
+  /// 1 plus [bonus] scaled by the player's reputation (plan M7 §2.3).
+  double _repShare(double bonus) {
+    final rep = sim.players.isEmpty ? 0.0 : sim.players.first.reputation;
+    return 1 + bonus * rep / Balance.repMax;
   }
 
   Vec2 _pick(Rng r, Vec2 from, double near, double far) {
@@ -139,6 +145,7 @@ class Jobs {
     if (c.cancel) {
       if (active != null) {
         _clear();
+        _ended(p, done: false);
         sim.events.add(const SimEvent(SimEventKind.jobFailed));
       }
       return;
@@ -155,7 +162,9 @@ class Jobs {
       case JobKind.taxi:
         job.actorId = sim.combat.spawnActor(ActorKind.fare, o.a).id;
       case JobKind.hit:
-        job.actorId = sim.combat.spawnActor(ActorKind.hostile, o.a, hp: Balance.jobHitHp).id;
+        job.actorId = sim.combat
+            .spawnActor(ActorKind.hostile, o.a, hp: Balance.jobHitHp * _repShare(Balance.repHostileBonus))
+            .id;
       case JobKind.protect:
         job.actorId = sim.combat.spawnActor(ActorKind.vip, o.a).id;
       case JobKind.deliver || JobKind.bomb:
@@ -184,12 +193,20 @@ class Jobs {
     p.money += amount;
     sim.events.add(SimEvent(SimEventKind.jobDone, job: active!.offer.kind, amount: amount));
     _clear();
+    _ended(p, done: true);
   }
 
   void _fail() {
     final kind = active!.offer.kind;
     _clear();
+    _ended(sim.players.first, done: false);
     sim.events.add(SimEvent(SimEventKind.jobFailed, job: kind));
+  }
+
+  /// Reputation and the crew after a job (plan M7 §2.1, §2.3).
+  void _ended(PlayerState p, {required bool done}) {
+    p.reputation = (p.reputation + (done ? Balance.repJob : -Balance.repFail)).clamp(0, Balance.repMax);
+    sim.combat.jobEnded(done: done);
   }
 
   /// Where the player is for the job: the vehicle if in one.

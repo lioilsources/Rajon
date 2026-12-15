@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import '../balance.dart';
+import '../combat/combat.dart';
 import '../combat/weapons.dart';
 import '../map/world_data.dart';
 import '../sim.dart';
@@ -8,7 +9,7 @@ import '../vec2.dart';
 import '../vehicle.dart';
 
 /// What can be bought at a place (plan §8.6, prices from the prototype).
-enum ShopItem { food, vest, ammo, refuel, repair, plate, wash, paint, recruit }
+enum ShopItem { food, vest, ammo, refuel, repair, plate, wash, paint, recruit, train, arm, dismiss, rejoin, upgrade }
 
 /// One purchase, carried in a [PlayerIntent] so it runs inside the fixed step.
 class ShopOrder {
@@ -16,7 +17,9 @@ class ShopOrder {
 
   final ShopItem item;
 
-  /// The weapon for ammunition, the colour for paint.
+  /// The weapon for ammunition and upgrades, the colour for paint, the crew
+  /// member (index in [Combat.crew]) for training, arming and dismissing, the
+  /// record (index in [Combat.records]) for taking a member back.
   final int arg;
 }
 
@@ -26,10 +29,10 @@ enum ShopRefusal { notHere, noMoney, notNeeded, needVehicle, cannot }
 /// The role that sells [item].
 SiteRole sellerOf(ShopItem item) => switch (item) {
   ShopItem.food => SiteRole.bistro,
-  ShopItem.vest || ShopItem.ammo => SiteRole.armory,
+  ShopItem.vest || ShopItem.ammo || ShopItem.upgrade => SiteRole.armory,
   ShopItem.refuel => SiteRole.fuel,
   ShopItem.repair || ShopItem.plate || ShopItem.wash || ShopItem.paint => SiteRole.workshop,
-  ShopItem.recruit => SiteRole.bar,
+  ShopItem.recruit || ShopItem.train || ShopItem.arm || ShopItem.dismiss || ShopItem.rejoin => SiteRole.bar,
 };
 
 /// State of a place: who owns it (nobody yet; plan §8.6 keeps the slot).
@@ -86,8 +89,54 @@ class Shops {
       ShopItem.plate => v == null || v.armored || v.spec.tank || v.spec.boat ? null : Balance.pricePlate,
       ShopItem.wash => v == null || v.dirt < Balance.dirtWash ? null : Balance.priceWash,
       ShopItem.paint => v == null || v.spec.boat ? null : Balance.pricePaint,
-      ShopItem.recruit => sim.combat.crew.length >= Balance.crewMax ? null : Balance.priceRecruit,
+      ShopItem.recruit => sim.combat.crew.length >= p.crewSlots ? null : Balance.priceRecruit,
+      ShopItem.train => switch (_member(order.arg)) {
+        final a? when a.level < Balance.crewLevelMax => Balance.priceTrain * a.level,
+        _ => null,
+      },
+      ShopItem.arm => _member(order.arg)?.weapon == WeaponKind.pistol ? Balance.priceArm : null,
+      ShopItem.dismiss => _member(order.arg) == null ? null : 0,
+      ShopItem.rejoin => switch (_record(order.arg)) {
+        final r? when r.back && sim.combat.crew.length < p.crewSlots => Balance.priceRejoin,
+        _ => null,
+      },
+      ShopItem.upgrade => _upgradePrice(p, order.arg),
     };
+  }
+
+  /// The reputation [order] waits for, when that is all that stops it.
+  double? reputationNeeded(PlayerState p, ShopOrder order) {
+    switch (order.item) {
+      case ShopItem.upgrade:
+        if (order.arg < 0 || order.arg >= handWeapons.length) return null;
+        final t = p.tierOf(handWeapons[order.arg]);
+        return t + 1 == Balance.weaponTierMax && p.reputation < Balance.repTopTier ? Balance.repTopTier : null;
+      case ShopItem.recruit:
+        final n = sim.combat.crew.length;
+        if (n >= Balance.crewMax || n < p.crewSlots) return null;
+        return Balance.repCrewSlot[n];
+      default:
+        return null;
+    }
+  }
+
+  Actor? _member(int i) {
+    final crew = sim.combat.crew;
+    return i >= 0 && i < crew.length ? crew[i] : null;
+  }
+
+  CrewRecord? _record(int i) {
+    final r = sim.combat.records;
+    return i >= 0 && i < r.length ? r[i] : null;
+  }
+
+  /// The next tier of hand weapon [i]; the last one needs [Balance.repTopTier].
+  static double? _upgradePrice(PlayerState p, int i) {
+    if (i < 0 || i >= handWeapons.length) return null;
+    final t = p.tierOf(handWeapons[i]);
+    if (t >= Balance.weaponTierMax) return null;
+    if (t + 1 == Balance.weaponTierMax && p.reputation < Balance.repTopTier) return null;
+    return (Balance.priceUpgrade[i] * math.pow(Balance.tierPriceGrowth, t)).roundToDouble();
   }
 
   static bool _damaged(VehicleState v) => v.hp < v.spec.hp || v.burning || v.wear.any((w) => w > 0);
@@ -130,7 +179,21 @@ class Shops {
       case ShopItem.paint:
         v!.paint = order.arg.clamp(0, Balance.paints.length - 1);
       case ShopItem.recruit:
-        sim.combat.addCrew(sim.combat.crew.length);
+        sim.combat.addCrew(sim.combat.freeName());
+      case ShopItem.train:
+        final a = _member(order.arg)!;
+        sim.combat.setLevel(a, a.level + 1);
+        a.hp = a.maxHp;
+      case ShopItem.arm:
+        _member(order.arg)!.weapon = WeaponKind.smg;
+      case ShopItem.dismiss:
+        sim.combat.actors.remove(_member(order.arg));
+      case ShopItem.rejoin:
+        final r = sim.combat.records.removeAt(order.arg);
+        sim.combat.addCrew(r.name, level: r.level, weapon: r.weapon);
+      case ShopItem.upgrade:
+        final w = handWeapons[order.arg];
+        p.tier[w] = p.tierOf(w) + 1;
     }
     sim.events.add(SimEvent(SimEventKind.paid, item: order.item, amount: cost));
   }

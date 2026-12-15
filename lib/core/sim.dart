@@ -54,6 +54,17 @@ class PlayerState {
 
   WeaponKind get weapon => handWeapons[weaponSlot];
 
+  /// Upgrade tier per hand weapon, 0 (as bought) to [Balance.weaponTierMax] (plan M7 §2.2).
+  final Map<WeaponKind, int> tier = {};
+
+  /// Standing with the dispatches, 0..[Balance.repMax] (plan M7 §2.3).
+  double reputation = 0;
+
+  int tierOf(WeaponKind w) => tier[w] ?? 0;
+
+  /// How many crew members the reputation allows.
+  int get crewSlots => Balance.repCrewSlot.where((r) => reputation >= r).length;
+
   /// The vehicle the crew last boarded with the player (combat bookkeeping).
   int? lastVehicle;
 
@@ -95,10 +106,21 @@ enum SimEventKind {
   roofUp,
   roofDown,
   roofFall,
+  crewLevelUp,
+  crewBack,
 }
 
 class SimEvent {
-  const SimEvent(this.kind, {this.vehicle, this.weapon, this.item, this.refusal, this.job, this.amount = 0});
+  const SimEvent(
+    this.kind, {
+    this.vehicle,
+    this.weapon,
+    this.item,
+    this.refusal,
+    this.job,
+    this.amount = 0,
+    this.crewName,
+  });
 
   final SimEventKind kind;
   final VehicleKind? vehicle;
@@ -111,6 +133,9 @@ class SimEvent {
   final ShopRefusal? refusal;
   final JobKind? job;
   final double amount;
+
+  /// The crew member's name index (level up, back at the bar).
+  final int? crewName;
 }
 
 /// A ferry shuttling between two berths on its own.
@@ -739,7 +764,9 @@ class Sim implements TrafficHost {
   }
 
   /// Version of [toJson]; a save of another version starts a new game.
-  static const int saveVersion = 3;
+  /// Version 3 (before M7) still loads: what it lacks starts from scratch.
+  static const int saveVersion = 4;
+  static const Set<int> _readable = {3, 4};
 
   /// Versioned, JSON-ready snapshot of the state.
   Map<String, Object> toJson() => {
@@ -763,6 +790,8 @@ class Sim implements TrafficHost {
           'helm': p.atHelm,
           'da': p.deckAlong,
           'roof': ?p.roof,
+          'tier': {for (final e in p.tier.entries) e.key.name: e.value},
+          'rep': p.reputation,
           'dc': p.deckAcross,
         },
     ],
@@ -794,21 +823,22 @@ class Sim implements TrafficHost {
 
   /// Restores a snapshot made by [toJson]. Ferry routes come from [world].
   static Sim fromJson(Map<String, Object?> json, {CollisionMap? collision, WorldData? world}) {
-    if (json['v'] != saveVersion) {
+    if (!_readable.contains(json['v'])) {
       throw FormatException('unsupported save version ${json['v']}');
     }
     // Built with the world so places and pickups exist; its own parked cars
     // and ferries are dropped for the saved ones.
     final spawn = (json['spawn'] as List?)?.cast<num>();
-    final sim = Sim(
-      seed: json['seed']! as int,
-      collision: collision,
-      world: world,
-      populate: false,
-      spawn: spawn == null ? Vec2.zero : Vec2(spawn[0].toDouble(), spawn[1].toDouble()),
-    )
-      ..tick = json['tick']! as int
-      ..rng.state = json['rng']! as int;
+    final sim =
+        Sim(
+            seed: json['seed']! as int,
+            collision: collision,
+            world: world,
+            populate: false,
+            spawn: spawn == null ? Vec2.zero : Vec2(spawn[0].toDouble(), spawn[1].toDouble()),
+          )
+          ..tick = json['tick']! as int
+          ..rng.state = json['rng']! as int;
     sim.vehicles.clear();
     sim.ferries.clear();
     sim.traffic.autoSpawn = true;
@@ -865,7 +895,12 @@ class Sim implements TrafficHost {
             ..atHelm = p['helm']! as bool
             ..deckAlong = d(p['da'])
             ..deckAcross = d(p['dc'])
-            ..roof = p['roof'] as int?,
+            ..roof = p['roof'] as int?
+            ..tier.addAll({
+              for (final e in ((p['tier'] as Map?) ?? const {}).entries)
+                ?WeaponKind.values.asNameMap()[e.key]: (e.value as num).toInt().clamp(0, Balance.weaponTierMax),
+            })
+            ..reputation = (p['rep'] as num?)?.toDouble() ?? 0,
       ]);
     for (final p in sim.players) {
       p.lastVehicle = p.vehicleId;

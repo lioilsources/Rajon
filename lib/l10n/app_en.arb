@@ -310,5 +310,83 @@
   "resumeButton": "Carry on",
   "quitButton": "To the title (the game is saved)",
   "soundToggle": "Sound",
-  "vibrationToggle": "Vibration"
+  "vibrationToggle": "Vibration",
+  "crewNames": "Franta,Jarda,Bohouš,Lojza,Venca,Mirek,Pepa,Tonda,Ruda,Standa",
+  "itemTrain": "Training: {name} → level {level}",
+  "@itemTrain": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "itemArm": "SMG for {name}",
+  "@itemArm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "itemDismiss": "Let {name} go",
+  "@itemDismiss": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "itemRejoin": "Take {name} back (level {level})",
+  "@itemRejoin": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "itemUpgrade": "Upgrade: {weapon} → {tier}",
+  "@itemUpgrade": {
+    "placeholders": {
+      "weapon": {
+        "type": "String"
+      },
+      "tier": {
+        "type": "String"
+      }
+    }
+  },
+  "priceFree": "free",
+  "reputation": "Reputation {value}",
+  "@reputation": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "msgCrewLevel": "{name} reached level {level}",
+  "@msgCrewLevel": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "msgCrewBack": "{name} is waiting at the bar",
+  "@msgCrewBack": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

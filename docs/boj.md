@@ -61,3 +61,24 @@ Panel v ladicím buildu má tlačítka Pancíř, Oprava a + parťák. Do M5 zast
   - Na střeše se chodí jen v obrysu budovy.
   - Skok přes okraj shodí hráče dolů a ubere 25 zdraví. Skok uvnitř obrysu zůstane na střeše.
 - Ze střechy letí střely přes zdi. Granát dopadne na ulici pod střechou.
+
+## Postup (M7a, plán `Prompts/04-PLAN-M7.md` §2)
+Čísla jsou v `Balance` v sekci progression.
+- **Parta:**
+  - Členové mají úroveň 1–5. Zkušenosti získávají za nepřítele, kterého sami složili, a za každou splněnou zakázku.
+  - Vyšší úroveň dává víc HP, kratší pauzu mezi výstřely a přesnější mušku.
+- **Bar:**
+  - Najmout parťáka.
+  - Výcvik na další úroveň: cena je úroveň × 120 Kč.
+  - Samopal místo pistole.
+  - Propustit.
+  - Vzít zpět padlého člena.
+- **Padlí:** padlý člen přijde o úroveň. Po další zakázce, splněné i nesplněné, čeká v baru a za 30 Kč se vrátí.
+- **Zbrojnice:** každá ruční zbraň má dva stupně vylepšení (II a III). Stupeň zvyšuje poškození, rychlost střelby, přesnost a poloměr výbuchu. Stupeň vidíš v HUD u názvu zbraně.
+- **Pověst 0–100:**
+  - Splněná zakázka přidá 8, nesplněná nebo zrušená ubere 4.
+  - Při 40 se odemkne stupeň III.
+  - Při 25 a 50 se odemkne čtvrtý a pátý člen party.
+  - Odměny za zakázky a odolnost cílů rostou s pověstí, při 100 o polovinu, resp. o 40 %.
+  - Co je zamčené pověstí, ukazuje panel místo ceny („Pověst 40“).
+- **Uložení:** verze 4. Uložená hra verze 3 se načte s nulovou pověstí a bez vylepšení.
