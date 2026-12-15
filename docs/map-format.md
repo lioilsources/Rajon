@@ -39,10 +39,15 @@ Místní metry kolem středu výřezu: x na východ, y na jih (na obrazovce dol�
 | místa nálezů: počet; x, y, druh (1 lavička, 2 koš, 3 křoví), rezerva | u32; i16, i16, u8, u8 |
 | místa s rolí: počet; x, y, vchod x, y, role (1 dispečink, 2 benzín, 3 dílna, 4 bistro, 5 bar, 6 zbrojnice, 7 přístav), pořadí v roli | u16; i16 ×4, u8, u8 |
 | střechy se schody: počet; výška dm, pata schodů x, y, horní konec x, y; počet bodů obrysu, body | u16; u16, i16 ×4; u8, (i16, i16)… |
+| kolejové uzly: počet; x, y | u16; i16, i16 |
+| koleje: počet; uzel A, uzel B, druh (1 tramvaj, 2 vlak), rezerva, počet bodů, body | u16; u16, u16, u8, u8, u16, i16 × 2n |
+| zastávky: počet; kolej, vzdálenost od A (dm) | u16; u16, u16 |
+| železniční přejezdy: počet; kolej, vzdálenost od A (dm), úsek silnice | u16; u16, u16, u32 |
+| trasy: počet; druh, rezerva, počet kroků; krok: kolej + 1, záporně proti směru A → B | u16; u8, u8, u16; i16… |
 
 Druhy překážek: 1 budova, 2 plot, 3 zeď, 4 živý plot, 5 skalní hrana, 6 trať, 7 břeh, 8 hranice mapy. Branky, přechody silnic přes ploty a koleje, mosty a mola už jsou z překážek vyříznuté. Kolize se staví z celé mapy najednou, aby nezávisely na načtených dlaždicích.
 
-Verze `world.bin` je 6 (dlaždice mají dál verzi 1). Povrch po 1 m má příznaky 1 silnice, 2 chůze (chodník, cesta, schody, náměstí, molo, přechod), 4 splavná voda (voda bez mol). Stání lodí hledá `tool/map/extras.py` u konců mol, marín a přístavišť přívozu: místo ve vodě, kam se vejde trup 8 × 3 m souběžně s břehem a jeho bok je do 2 m od břehu. Přívoz je cesta `route=ferry` se stáním na obou koncích. Parkovací místa leží podél obytných ulic širokých aspoň 5,5 m po 7 m, ne blíž než 14 m ke křižovatce, přechodu nebo semaforu; která z nich obsadí auto, rozhoduje semínko světa ve hře.
+Verze `world.bin` je 7 (dlaždice mají dál verzi 1). Povrch po 1 m má příznaky 1 silnice, 2 chůze (chodník, cesta, schody, náměstí, molo, přechod), 4 splavná voda (voda bez mol). Stání lodí hledá `tool/map/extras.py` u konců mol, marín a přístavišť přívozu: místo ve vodě, kam se vejde trup 8 × 3 m souběžně s břehem a jeho bok je do 2 m od břehu. Přívoz je cesta `route=ferry` se stáním na obou koncích. Parkovací místa leží podél obytných ulic širokých aspoň 5,5 m po 7 m, ne blíž než 14 m ke křižovatce, přechodu nebo semaforu; která z nich obsadí auto, rozhoduje semínko světa ve hře.
 
 Parkuje se napůl na chodníku, kde chodník je; bez chodníku jen v ulicích širokých aspoň 8 m, celou šířkou auta na vozovce.
 
@@ -72,3 +77,6 @@ Sítě jsou trojúhelníky v pořadí kreslení. Číslování druhů ploch a bu
 ## `overview.png`
 
 Celá mapa po 2 m na pixel pro minimapu a velkou mapu.
+
+Kolejový graf (`tool/map/rail.py`, M7b) staví z `railway=tram|light_rail` tramvajové a z `railway=rail|narrow_gauge` vlakové koleje, bez tunelů a bez kolejí `service=yard|siding|spur`. Zastávka (`railway=tram_stop`, `public_transport=stop_position` s `tram`/`train=yes`) leží na každé koleji svého druhu do 12 m, nádraží a zastávka vlaku (`railway=station|halt`) do 60 m; dvě zastávky na jedné koleji blíž než 30 m jsou jedna. Železniční přejezd je křížení vlakové koleje s úsekem silnice do 15 m od uzlu `railway=level_crossing`. Snímek nemá relace linek, proto trasy vedou nejkratší cestou mezi konci kolejí (většinou na okraji mapy); kratší než 400 m se zahodí.
+
