@@ -1,5 +1,20 @@
 /// Vehicle types (plan §8.2). Names for players come from l10n, keyed by kind.
-enum VehicleKind { compact, sedan, taxi, van, bus, truck, lorry, tankSmall, tankLarge, boat, ferry }
+enum VehicleKind {
+  compact,
+  sedan,
+  taxi,
+  van,
+  bus,
+  truck,
+  lorry,
+  tankSmall,
+  tankLarge,
+  boat,
+  ferry,
+  tram,
+  locomotive,
+  carriage,
+}
 
 /// Fixed properties of a vehicle type. Metres, seconds, radians.
 class VehicleSpec {
@@ -15,6 +30,7 @@ class VehicleSpec {
     required this.seats,
     this.tank = false,
     this.boat = false,
+    this.rail = false,
   });
 
   final double length, width, height;
@@ -27,4 +43,7 @@ class VehicleSpec {
   final double fuelUse;
   final int seats;
   final bool tank, boat;
+
+  /// Runs on rails on its own (M7b): never driven, never burns.
+  final bool rail;
 }

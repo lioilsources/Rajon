@@ -263,7 +263,8 @@ class RajonGame extends FlameGame with KeyboardEvents {
     _watch.stop();
     _out.play(_feel.frame(sim, sim.events, dt));
     if (sim.events.isNotEmpty) {
-      lastEvent.value = sim.events.last;
+      final shown = sim.events.where((e) => e.kind != SimEventKind.tramBell);
+      if (shown.isNotEmpty) lastEvent.value = shown.last;
       sim.events.clear();
     }
     final p = sim.players.first;

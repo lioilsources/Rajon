@@ -401,5 +401,17 @@
         "type": "String"
       }
     }
+  },
+  "vehTram": "Tram",
+  "vehLocomotive": "Locomotive",
+  "vehCarriage": "Carriage",
+  "msgRailWait": "Wait until it stops at a stop",
+  "vehicleHp": "HP {hp}",
+  "@vehicleHp": {
+    "placeholders": {
+      "hp": {
+        "type": "int"
+      }
+    }
   }
 }

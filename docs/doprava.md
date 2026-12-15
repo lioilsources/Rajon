@@ -43,3 +43,14 @@ Při střelbě (`Sim.alarm`) utíkají a pak se vrátí na nejbližší chodník
 
 Herní den trvá `Balance.dayLength` (24 min hraní), nová hra začíná v 18:00. Tma (`Sim.darkness`) jde podle tabulky `Balance.darknessByHour`: den 0, soumrak a svítání 0,5, hluboká noc 1. V noci ubývá aut (`nightTraffic`) a chodců (`nightWalkers`) a nepřátelé i parta vidí méně daleko (`nightSight`). Barvy scény míchá `lib/game/scene_light.dart`; soumrak je původní paleta. Svítí lampy z OSM a světlomety aut, která někdo řídí. V nastavení jde den a noc vypnout: pak zůstane věčný soumrak.
 
+
+## Tramvaje a vlaky (M7b)
+
+`lib/core/traffic/rail.dart`. Z tras v mapě (`world.bin`, kolejový graf) vybere hra `Balance.tramLines` tramvajových a `trainLines` vlakových linek; každá jezdí oběma směry. Odjezdy jdou podle jízdního řádu z času hry (tramvaj po 4 min, vlak po 10 min, v noci každý druhý vynechán), první odjezd linky určuje semínko světa. Souprava vznikne jen v bublině kolem hráče a ne blíž než `railSpawnMin`, pokud zrovna nevjíždí na začátek linky, a zmizí za bublinou nebo na konci trati.
+
+- Tramvaj má tři články, staví na každé zastávce 8 s a zazvoní. Brzdí před vším, co stojí na koleji (zaparkované auto, auto hráče, lidé), ale z plné rychlosti nezastaví na méně než asi 35 m.
+- Vlak (lokomotiva a čtyři vagony) projíždí bez zastavení a nebrzdí.
+- Co tramvaj nebo vlak zachytí, odhodí stranou a poškodí; lidi srazí. Tramvaj a vlak nehoří, při nule zdraví stojí jako vrak a celá souprava stojí, dokud ji hra neodklidí mimo záběr.
+- Auta dopravy čekají jen na stojící soupravu a souprava na auta dopravy nečeká, takže se nikdy nezablokují navzájem.
+- Železniční přejezd: závory se zavřou, když je vlak 220 m před ním, a otevřou se, když přejede; auta před zavřeným přejezdem zastaví.
+- Hráč nastoupí tlačítkem Vůz do stojící tramvaje a jede jako pasažér; vystoupit jde jen ve stání (na zastávce). Řídit ji nejde. Do vlaku se nenastupuje. Uložená hra tramvaje nedrží: hráč se načte pěšky.

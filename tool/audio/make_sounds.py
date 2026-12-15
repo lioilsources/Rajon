@@ -98,6 +98,10 @@ def sounds() -> dict[str, np.ndarray]:
     s["door"] = lowpass(noise(rng, 0.2), 600) * env(len(t(0.2)), 0.001, 0.04) * 3
     s["splash"] = lowpass(noise(rng, 0.7), 1200) * env(len(t(0.7)), 0.02, 0.22) * 2
     s["beep"] = tone([880], 0.08, "square", decay=0.05)
+    # Tram bell: two strokes of a small bell (M7b).
+    x = t(0.45)
+    ding = sum(np.sin(2 * np.pi * f * x) * a for f, a in ((1180, 1.0), (2830, 0.5), (3950, 0.25))) * env(len(x), 0.002, 0.14)
+    s["bell"] = np.concatenate([ding[: int(RATE * 0.22)], ding])
     # Engine loop: a seamless 1 s buzz at 40 Hz with harmonics (pitch is changed in play).
     x = t(1.0)
     eng = sum(np.sin(2 * np.pi * 40 * k * x) / k for k in (1, 2, 3, 4, 6))

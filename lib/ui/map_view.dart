@@ -17,6 +17,52 @@ Offset overviewPoint(MapAssets map, Vec2 p) {
 }
 
 /// Minimap in the top-right corner; a tap opens the big map.
+/// Tram and train tracks in overview pixels, and stops (M7b); built once per map.
+final Expando<(Path, Path, List<Offset>)> _railPaths = Expando();
+
+(Path, Path, List<Offset>) _rail(MapAssets map) => _railPaths[map] ??= () {
+  final g = map.world.rail;
+  final tram = Path(), train = Path();
+  for (final e in g.edges) {
+    final path = e.kind == RailKind.tram ? tram : train;
+    for (var i = 0; i < e.points.length; i++) {
+      final o = overviewPoint(map, e.points[i]);
+      i == 0 ? path.moveTo(o.dx, o.dy) : path.lineTo(o.dx, o.dy);
+    }
+  }
+  final stops = <Offset>[];
+  for (final s in g.stops) {
+    final pts = g.edges[s.edge].points;
+    var left = s.t;
+    var at = pts.last;
+    for (var i = 1; i < pts.length; i++) {
+      final l = (pts[i] - pts[i - 1]).length;
+      if (left <= l) {
+        at = pts[i - 1] + (pts[i] - pts[i - 1]) * (l > 0 ? left / l : 0);
+        break;
+      }
+      left -= l;
+    }
+    stops.add(overviewPoint(map, at));
+  }
+  return (tram, train, stops);
+}();
+
+/// Draws the tracks and stops; [k] is screen pixels per overview pixel.
+void paintRail(Canvas canvas, MapAssets map, double k) {
+  final (tram, train, stops) = _rail(map);
+  final line = Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 1.4 / k;
+  canvas
+    ..drawPath(train, line..color = const Color(0xCC9AA3A0))
+    ..drawPath(tram, line..color = const Color(0xCCD0473B));
+  final dot = Paint()..color = const Color(0xFFF4EFE4);
+  for (final o in stops) {
+    canvas.drawCircle(o, 1.6 / k, dot);
+  }
+}
+
 class Minimap extends StatelessWidget {
   const Minimap({super.key, required this.map, required this.position, required this.span, this.onTap, this.target});
 
@@ -69,6 +115,12 @@ class _MinimapPainter extends CustomPainter {
     final src = Rect.fromCenter(center: c, width: px, height: px * size.height / size.width);
     canvas.drawImageRect(map.overview, src, Offset.zero & size, Paint()..filterQuality = FilterQuality.medium);
     final k = size.width / src.width;
+    canvas
+      ..save()
+      ..scale(k)
+      ..translate(-src.left, -src.top);
+    paintRail(canvas, map, k);
+    canvas.restore();
     for (final s in map.world.sites) {
       final o = (overviewPoint(map, s.pos) - src.topLeft) * k;
       if (o.dx < -6 || o.dy < -6 || o.dx > size.width + 6 || o.dy > size.height + 6) continue;
@@ -211,6 +263,7 @@ class _BigMapPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     canvas.drawImage(image, Offset.zero, Paint()..filterQuality = FilterQuality.medium);
+    paintRail(canvas, map, 1.5);
     for (final s in map.world.sites) {
       SiteStyle.paintBadge(canvas, overviewPoint(map, s.pos), 7, s.role);
     }

@@ -178,5 +178,10 @@
   "msgCrewBack": "{name} čeká v baru",
   "dayNightToggle": "Den a noc",
   "dayNightHint": "Vypnuto: věčný soumrak.",
-  "clock": "{h}:{m}"
+  "clock": "{h}:{m}",
+  "vehTram": "Tramvaj",
+  "vehLocomotive": "Lokomotiva",
+  "vehCarriage": "Vagon",
+  "msgRailWait": "Počkej, až zastaví",
+  "vehicleHp": "HP {hp}"
 }

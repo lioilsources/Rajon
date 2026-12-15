@@ -599,4 +599,21 @@ class AppLocalizationsCs extends AppLocalizations {
   String clock(String h, String m) {
     return '$h:$m';
   }
+
+  @override
+  String get vehTram => 'Tramvaj';
+
+  @override
+  String get vehLocomotive => 'Lokomotiva';
+
+  @override
+  String get vehCarriage => 'Vagon';
+
+  @override
+  String get msgRailWait => 'Počkej, až zastaví';
+
+  @override
+  String vehicleHp(int hp) {
+    return 'HP $hp';
+  }
 }

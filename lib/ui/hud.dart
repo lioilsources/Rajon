@@ -26,6 +26,9 @@ String vehicleName(AppLocalizations l, VehicleKind k) => switch (k) {
   VehicleKind.tankLarge => l.vehTankLarge,
   VehicleKind.boat => l.vehBoat,
   VehicleKind.ferry => l.vehFerry,
+  VehicleKind.tram => l.vehTram,
+  VehicleKind.locomotive => l.vehLocomotive,
+  VehicleKind.carriage => l.vehCarriage,
 };
 
 String eventText(AppLocalizations l, SimEvent e) => switch (e.kind) {
@@ -59,6 +62,9 @@ String eventText(AppLocalizations l, SimEvent e) => switch (e.kind) {
   SimEventKind.roofFall => l.msgRoofFall,
   SimEventKind.crewLevelUp => l.msgCrewLevel(crewName(l, e.crewName ?? 0), '${e.amount.round()}'),
   SimEventKind.crewBack => l.msgCrewBack(crewName(l, e.crewName ?? 0)),
+  SimEventKind.railWait => l.msgRailWait,
+  // A sound only; never shown (see RajonGame.lastEvent).
+  SimEventKind.tramBell => '',
 };
 
 String jobName(AppLocalizations l, JobKind k) => switch (k) {
@@ -182,7 +188,10 @@ class StatusHud extends StatelessWidget {
                   width: 120,
                   child: _Bar(value: car.hp / car.spec.hp, colour: const Color(0xFF7FB069)),
                 ),
-                Text(l.vehicleStatus(car.hp.round(), car.fuel.round()), style: _small),
+                Text(
+                  car.spec.rail ? l.vehicleHp(car.hp.round()) : l.vehicleStatus(car.hp.round(), car.fuel.round()),
+                  style: _small,
+                ),
                 const SizedBox(height: 4),
               ],
               Text(_weaponLine(l, p, car), key: const Key('weapon'), style: _style),
