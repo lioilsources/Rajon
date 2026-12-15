@@ -536,4 +536,10 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get quitButton => 'Na úvod (hra je uložená)';
+
+  @override
+  String get soundToggle => 'Zvuk';
+
+  @override
+  String get vibrationToggle => 'Vibrace';
 }

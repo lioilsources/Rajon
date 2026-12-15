@@ -27,9 +27,25 @@ class Settings {
     await prefs.setBool(_infoKey, v);
   }
 
+  /// Sound effects and vibration (M6), both on by default.
+  static final ValueNotifier<bool> sound = ValueNotifier(true), vibration = ValueNotifier(true);
+  static const _soundKey = 'sound', _vibrationKey = 'vibration';
+
+  static Future<void> setSound(bool v) async {
+    sound.value = v;
+    await (await SharedPreferences.getInstance()).setBool(_soundKey, v);
+  }
+
+  static Future<void> setVibration(bool v) async {
+    vibration.value = v;
+    await (await SharedPreferences.getInstance()).setBool(_vibrationKey, v);
+  }
+
   static Future<void> load() async {
     final prefs = await SharedPreferences.getInstance();
     info.value = prefs.getBool(_infoKey) ?? false;
+    sound.value = prefs.getBool(_soundKey) ?? true;
+    vibration.value = prefs.getBool(_vibrationKey) ?? true;
     scheme.value = InputScheme.values.asNameMap()[prefs.getString(_schemeKey)] ?? InputScheme.a;
     buildingHeight.value = _clampHeight(prefs.getDouble(_heightKey) ?? Balance.maxDrawHeightFactor);
   }

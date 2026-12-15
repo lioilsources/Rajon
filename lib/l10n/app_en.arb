@@ -308,5 +308,7 @@
   "infoToggle": "Info",
   "infoHint": "Place names over the buildings",
   "resumeButton": "Carry on",
-  "quitButton": "To the title (the game is saved)"
+  "quitButton": "To the title (the game is saved)",
+  "soundToggle": "Sound",
+  "vibrationToggle": "Vibration"
 }

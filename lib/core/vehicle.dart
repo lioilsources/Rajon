@@ -61,6 +61,9 @@ class VehicleState {
 
   /// Burnt out: a still obstacle for [Balance.wreckTime].
   bool wreck = false;
+
+  /// Came with the traffic: once its driver has left it, it may be cleared away far from the player.
+  bool fromTraffic = false;
   double wreckAge = 0;
 
   Toughness get toughness => spec.tank ? Toughness.tank : (armored ? Toughness.armored : Toughness.normal);

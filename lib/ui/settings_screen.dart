@@ -56,6 +56,27 @@ class SettingsScreen extends StatelessWidget {
                 ],
               ),
             ),
+            const SizedBox(height: 24),
+            ValueListenableBuilder<bool>(
+              valueListenable: Settings.sound,
+              builder: (context, v, _) => SwitchListTile(
+                key: const Key('soundSwitch'),
+                contentPadding: EdgeInsets.zero,
+                title: Text(l.soundToggle),
+                value: v,
+                onChanged: Settings.setSound,
+              ),
+            ),
+            ValueListenableBuilder<bool>(
+              valueListenable: Settings.vibration,
+              builder: (context, v, _) => SwitchListTile(
+                key: const Key('vibrationSwitch'),
+                contentPadding: EdgeInsets.zero,
+                title: Text(l.vibrationToggle),
+                value: v,
+                onChanged: Settings.setVibration,
+              ),
+            ),
           ],
         ),
       ),
