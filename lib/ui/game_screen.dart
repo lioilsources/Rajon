@@ -30,6 +30,9 @@ Future<MapAssets>? _mapLoad;
 @visibleForTesting
 final ValueNotifier<RajonGame?> debugCurrentGame = ValueNotifier(null);
 
+
+/// Store screenshots and videos (docs Prompts/02, 03): no debug panel in a debug build.
+const bool _storeShots = bool.fromEnvironment('STORE_SHOTS');
 class GameScreen extends StatefulWidget {
   const GameScreen({super.key, this.fresh = false});
 
@@ -170,6 +173,15 @@ class _GameViewState extends State<_GameView> {
                   onChanged: Settings.setInfo,
                 ),
               ),
+              ValueListenableBuilder<bool>(
+                valueListenable: Settings.sound,
+                builder: (context, v, _) => SwitchListTile(
+                  key: const Key('pauseSound'),
+                  title: Text(l.soundToggle, style: const TextStyle(color: Palette.text)),
+                  value: v,
+                  onChanged: Settings.setSound,
+                ),
+              ),
               FilledButton(
                 key: const Key('resume'),
                 onPressed: () => Navigator.of(ctx).pop(false),
@@ -247,7 +259,7 @@ class _GameViewState extends State<_GameView> {
                     const SizedBox(height: 8),
                     PlayerHud(game: _game),
                     // Debug and profile builds only.
-                    if (!kReleaseMode) _DebugOverlay(stats: _stats, game: _game),
+                    if (!kReleaseMode && !_storeShots) _DebugOverlay(stats: _stats, game: _game),
                   ],
                 ),
                 const Spacer(),

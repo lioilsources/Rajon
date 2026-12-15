@@ -536,4 +536,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get quitButton => 'To the title (the game is saved)';
+
+  @override
+  String get soundToggle => 'Sound';
+
+  @override
+  String get vibrationToggle => 'Vibration';
 }

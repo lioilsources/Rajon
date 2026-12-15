@@ -163,5 +163,7 @@
   "infoToggle": "Info",
   "infoHint": "Názvy míst nad budovami",
   "resumeButton": "Pokračovat",
-  "quitButton": "Na úvod (hra je uložená)"
+  "quitButton": "Na úvod (hra je uložená)",
+  "soundToggle": "Zvuk",
+  "vibrationToggle": "Vibrace"
 }

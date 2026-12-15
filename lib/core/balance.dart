@@ -291,6 +291,9 @@ abstract final class Balance {
   /// Traffic and pedestrians live only within this distance of a player.
   static const double bubbleRadius = 180;
 
+  /// Abandoned traffic cars go once every player is this much beyond the bubble.
+  static const double abandonedMargin = 60;
+
   /// New cars and walkers appear at least this far from every player (out of view).
   static const double spawnMinDistance = 75;
   static const double pedSpawnMinDistance = 45;
@@ -575,4 +578,7 @@ abstract final class Balance {
 
   /// Roofs (plan §8.1): take the stairs within this reach; jumping off hurts this much.
   static const double stairsReach = 1.6, roofFallDamage = 25;
+
+  /// Sounds (M6): beyond this many metres from the player nothing is heard.
+  static const double hearingRange = 120;
 }

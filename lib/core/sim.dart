@@ -196,7 +196,8 @@ class Sim implements TrafficHost {
   List<VehicleState> get allVehicles => vehicles;
 
   @override
-  VehicleState spawnVehicle(VehicleKind kind, Vec2 pos, double heading) => addVehicle(kind, pos, heading, fuel: 60);
+  VehicleState spawnVehicle(VehicleKind kind, Vec2 pos, double heading) =>
+      addVehicle(kind, pos, heading, fuel: 60)..fromTraffic = true;
 
   @override
   void removeVehicle(int id) {
@@ -265,7 +266,26 @@ class Sim implements TrafficHost {
       if (job != null) jobs.command(players[i], job);
     }
     jobs.step(players.first, intents.first.interact);
+    if (tick % Balance.ticksPerSecond == 0) _clearAbandoned();
     tick++;
+  }
+
+  /// Traffic cars whose drivers ran off pile up as the traffic sends new ones:
+  /// far from every player, nobody in them and not the player's, they go.
+  void _clearAbandoned() {
+    final keep = <int>{
+      for (final p in players) ...[?p.vehicleId, ?p.lastVehicle],
+      for (final a in combat.actors) ?a.vehicleId,
+    };
+    final far = Balance.bubbleRadius + Balance.abandonedMargin;
+    vehicles.removeWhere(
+      (v) =>
+          v.fromTraffic &&
+          !v.wreck &&
+          traffic.carOf(v.id) == null &&
+          !keep.contains(v.id) &&
+          players.every((p) => (p.pos - v.pos).length > far),
+    );
   }
 
   // ---------------------------------------------------------------- players
@@ -764,6 +784,7 @@ class Sim implements TrafficHost {
             'wear': v.wear,
             'burn': v.burning,
             'wreck': v.wreck,
+            if (v.fromTraffic) 'ft': true,
           },
     ],
     'combat': combat.toJson(),
@@ -809,6 +830,7 @@ class Sim implements TrafficHost {
           ..paint = v['paint'] as int?
           ..burning = v['burn'] as bool? ?? false
           ..wreck = v['wreck'] as bool? ?? false
+          ..fromTraffic = v['ft'] as bool? ?? false
           ..wear.setAll(0, [
             for (final w in (v['wear'] as List? ?? const []).take(VehicleZone.values.length)) (w as num).toDouble(),
           ]),

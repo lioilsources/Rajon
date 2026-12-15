@@ -1072,6 +1072,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'To the title (the game is saved)'**
   String get quitButton;
+
+  /// No description provided for @soundToggle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound'**
+  String get soundToggle;
+
+  /// No description provided for @vibrationToggle.
+  ///
+  /// In en, this message translates to:
+  /// **'Vibration'**
+  String get vibrationToggle;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

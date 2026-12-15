@@ -41,3 +41,18 @@ Pages ze `main /docs` (repo je veřejné), stránky `docs/index.html`, `privacy.
 ## Mapová data
 
 Každý build obsahuje data OpenStreetMap (ODbL): uvedení „© přispěvatelé OpenStreetMap" je v appce (O hře), v README a na `docs/support.html`.
+
+## Před vydáním alfy (M6)
+
+1. Zátěž na obou referenčních telefonech (iPhone 12, Android střední třídy z roku 2022), půl hodiny bez pádu a s ustálenou pamětí:
+   ```
+   flutter drive --profile -d <telefon> --driver=test_driver/integration_test.dart --target=integration_test/soak_test.dart --dart-define=SOAK_MINUTES=30
+   ```
+   Každou minutu vypíše `soak {…}` s pamětí (`rssMb`), průměrným a nejhorším krokem simulace a kreslením. Projde, když nic nespadne a paměť na konci nepřeroste první minutu o víc než 60 MB. Rozpočty jsou v plánu §10.
+2. Zvuk a vibrace vyzkoušet rukou: výstřel, výbuch, zranění, nákup, motor. Obojí jde vypnout v Nastavení, zvuk i v pauze.
+3. Texty do storů: `docs/store.md`. Screenshoty a video: `Prompts/02-SCREENSHOTS_HANDOFF.md`, `Prompts/03-VIDEO_HANDOFF.md` (dělá MacBook).
+4. Vydání spouští Olin.
+
+## Zvuky
+
+Všechny zvukové efekty jsou vlastní syntéza ze šumu a oscilátorů (`tool/audio/make_sounds.py`, výstup `assets/audio/`). Nic se nepřebírá, žádná licence není potřeba. Přegenerování: `.venv/bin/python tool/audio/make_sounds.py`.

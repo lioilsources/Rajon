@@ -17,6 +17,14 @@ class DebugStats extends ChangeNotifier {
   int buildings = 0;
   int vehicles = 0;
 
+  /// Worst step and draw time (ms) since [resetPeaks], for the soak test.
+  double peakStepMs = 0, peakDrawMs = 0;
+
+  void resetPeaks() {
+    peakStepMs = 0;
+    peakDrawMs = 0;
+  }
+
   double _acc = 0;
   int _frames = 0;
   double _stepSum = 0;
@@ -28,6 +36,8 @@ class DebugStats extends ChangeNotifier {
     _stepSum += stepMicros;
     _drawSum += drawMicros;
     steps = stepsRun;
+    if (stepMicros / 1000 > peakStepMs) peakStepMs = stepMicros / 1000;
+    if (drawMicros / 1000 > peakDrawMs) peakDrawMs = drawMicros / 1000;
     if (_acc < 0.5) return;
     fps = _frames / _acc;
     stepMs = _stepSum / _frames / 1000;

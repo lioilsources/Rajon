@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flame/events.dart';
@@ -16,6 +17,8 @@ import '../core/places/shops.dart';
 import '../core/sim.dart';
 import '../core/vec2.dart';
 import 'camera_rig.dart';
+import 'feedback.dart';
+import 'feedback_out.dart';
 import 'debug_stats.dart';
 import 'input_scheme.dart';
 import 'keyboard_input.dart';
@@ -28,6 +31,18 @@ import 'world_renderer.dart';
 /// Flame shell around the pure [Sim]: turns input into intents, runs fixed
 /// steps and draws. It reads the simulation and never changes it directly.
 class RajonGame extends FlameGame with KeyboardEvents {
+  @override
+  Future<void> onLoad() async {
+    await super.onLoad();
+    unawaited(_out.load());
+  }
+
+  @override
+  void pauseEngine() {
+    _out.stop();
+    super.pauseEngine();
+  }
+
   RajonGame({required this.map, Sim? sim, DebugStats? stats, TouchInput? touch})
     : sim = sim ?? Sim(collision: map.collision, spawn: _spawn(map), world: map.world),
       stats = stats ?? DebugStats(),
@@ -56,6 +71,9 @@ class RajonGame extends FlameGame with KeyboardEvents {
 
   /// Bumped every frame so the HUD can refresh its numbers.
   final ValueNotifier<int> hudTick = ValueNotifier(0);
+
+  final FeedbackWatcher _feel = FeedbackWatcher();
+  final FeedbackOut _out = FeedbackOut();
 
   late CameraRig _rig;
   Vec2 _flyCam = Vec2.zero;
@@ -104,6 +122,7 @@ class RajonGame extends FlameGame with KeyboardEvents {
     for (final e in sim.events) {
       if (e.kind == SimEventKind.paid || e.kind == SimEventKind.refused) out = e;
     }
+    _out.play(_feel.frame(sim, sim.events, 0));
     sim.events.clear();
     hudTick.value++;
     return out;
@@ -113,6 +132,7 @@ class RajonGame extends FlameGame with KeyboardEvents {
   void jobCommand(JobCommand c) {
     sim.events.clear();
     sim.step([PlayerIntent(job: c)]);
+    _out.play(_feel.frame(sim, sim.events, 0));
     if (sim.events.isNotEmpty) lastEvent.value = sim.events.last;
     sim.events.clear();
     hudTick.value++;
@@ -240,6 +260,7 @@ class RajonGame extends FlameGame with KeyboardEvents {
     renderer.aimMark = aimLock;
     renderer.jobTarget = sim.jobs.active?.target;
     _watch.stop();
+    _out.play(_feel.frame(sim, sim.events, dt));
     if (sim.events.isNotEmpty) {
       lastEvent.value = sim.events.last;
       sim.events.clear();
@@ -285,6 +306,7 @@ class RajonGame extends FlameGame with KeyboardEvents {
   @override
   void onRemove() {
     tiles.dispose();
+    _out.dispose();
     super.onRemove();
   }
 }
