@@ -27,3 +27,12 @@ Jádro je v `lib/core/combat/`, čísla v `lib/core/balance.dart`, kreslení v `
 
 ## Ladění
 Panel v ladicím buildu má tlačítka Pancíř, Oprava a + parťák. Do M5 zastupují dílnu a bar.
+
+## Místa a obchody (M5)
+- U vchodu místa (barevná plocha na silnici) se objeví tlačítko. Otevře panel místa a hra se zatím zastaví.
+- Bistro prodává jídlo, zbrojnice vestu a náboje, benzín tankování. Dílna nabízí opravu, pancíř, mytí a lak. V baru se najímá parťák.
+- Nákup jde do jádra jako `ShopOrder` v `PlayerIntent`, takže je deterministický.
+- Ceny jsou v `Balance` (podle prototypu): jídlo 20, vesta 45, náboje 35, mytí 12, lak 25, nábor 80 a pancíř 320 Kč. Palivo stojí 0,85 Kč za jednotku, oprava 0,9 Kč za chybějící HP.
+- Jízda mimo silnici auto zašpiní.
+- Po smrti se hráč probere u vchodu nejbližšího bistra. Zaplatí pokutu 10 % peněz, nejméně 50 Kč.
+- Místa mají stav s vlastníkem. Zatím je bez vlastníka, ale ukládá se.

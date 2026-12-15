@@ -521,4 +521,32 @@ abstract final class Balance {
 
   /// A place's panel opens within this distance of its door.
   static const double siteDoorRadius = 5;
+
+  /// Prices in CZK (prototype data.ts) and what they buy.
+  static const double priceFood = 20, foodHp = 40;
+  static const double priceVest = 45;
+  static const double priceAmmo = 35;
+  static const double priceWash = 12, pricePaint = 25, pricePlate = 320;
+  static const double priceRecruit = 80;
+
+  /// A full tank (every vehicle).
+  static const double fuelTank = 100;
+
+  /// Fuel per unit, repair per HP lost (zones come with it).
+  static const double priceFuel = 0.85, priceRepair = 0.9;
+
+  /// Off-road driving dirties a vehicle by this much per metre.
+  static const double dirtPerMetre = 0.002;
+
+  /// Below this dirt a wash is not needed.
+  static const double dirtWash = 0.1;
+
+  /// A vehicle counts as stopped at a door below this speed (m/s).
+  static const double siteStopSpeed = 1.5;
+
+  /// After dying: wake at the nearest bistro and pay this share of the money, at least [deathFineMin].
+  static const double deathFineShare = 0.1, deathFineMin = 50;
+
+  /// Paint colours the workshop offers (ARGB); the painter maps the index.
+  static const List<int> paints = [0xFF2E2E30, 0xFFE8E2D4, 0xFF1F5FA8, 0xFF2F7D4A, 0xFFC8372D, 0xFFE2B33A];
 }

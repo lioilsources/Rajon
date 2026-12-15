@@ -7,6 +7,7 @@ import 'combat/weapons.dart';
 import 'intent.dart';
 import 'map/collision_map.dart';
 import 'map/world_data.dart';
+import 'places/shops.dart';
 import 'rng.dart';
 import 'traffic/pedestrians.dart';
 import 'traffic/road_net.dart';
@@ -77,16 +78,23 @@ enum SimEventKind {
   died,
   mineLimit,
   pickedUp,
+  paid,
+  refused,
 }
 
 class SimEvent {
-  const SimEvent(this.kind, {this.vehicle, this.weapon});
+  const SimEvent(this.kind, {this.vehicle, this.weapon, this.item, this.refusal, this.amount = 0});
 
   final SimEventKind kind;
   final VehicleKind? vehicle;
 
   /// The weapon (no ammunition, ammunition picked up); null with [pickedUp] means a vest.
   final WeaponKind? weapon;
+
+  /// Purchases: what, why not, and the money (paid, missing, or the fine on [died]).
+  final ShopItem? item;
+  final ShopRefusal? refusal;
+  final double amount;
 }
 
 /// A ferry shuttling between two berths on its own.
@@ -121,7 +129,11 @@ class Sim implements TrafficHost {
     pedestrians = Pedestrians(net, seed)..autoSpawn = populate;
     if (world != null) _populate(world!, spawn);
     combat = Combat(this);
+    shops = Shops(this);
   }
+
+  /// Places, purchases and waking up after death (plan §8.6).
+  late final Shops shops;
 
   /// Where a player comes back after dying.
   final Vec2 spawnPoint;
@@ -226,6 +238,10 @@ class Sim implements TrafficHost {
       _stepPlayer(players[i], intents[i]);
     }
     combat.step(intents);
+    for (var i = 0; i < players.length; i++) {
+      final order = intents[i].order;
+      if (order != null) shops.buy(players[i], order);
+    }
     tick++;
   }
 
@@ -652,12 +668,15 @@ class Sim implements TrafficHost {
             'hp': v.hp,
             'f': v.fuel,
             'arm': v.armored,
+          'dirt': v.dirt,
+          'paint': ?v.paint,
             'wear': v.wear,
             'burn': v.burning,
             'wreck': v.wreck,
           },
     ],
     'combat': combat.toJson(),
+    'sites': shops.toJson(),
   };
 
   /// Restores a snapshot made by [toJson]. Ferry routes come from [world].
@@ -665,9 +684,15 @@ class Sim implements TrafficHost {
     if (json['v'] != 2) {
       throw FormatException('unsupported save version ${json['v']}');
     }
-    final sim = Sim(seed: json['seed']! as int, collision: collision)
+    // Built with the world so places and pickups exist; its own parked cars
+    // and ferries are dropped for the saved ones.
+    final sim = Sim(seed: json['seed']! as int, collision: collision, world: world, populate: false)
       ..tick = json['tick']! as int
       ..rng.state = json['rng']! as int;
+    sim.vehicles.clear();
+    sim.ferries.clear();
+    sim.traffic.autoSpawn = true;
+    sim.pedestrians.autoSpawn = true;
     double d(Object? o) => (o! as num).toDouble();
     for (final v in (json['vehicles']! as List).cast<Map<String, Object?>>()) {
       sim.vehicles.add(
@@ -681,6 +706,8 @@ class Sim implements TrafficHost {
           )
           ..speed = d(v['s'])
           ..armored = v['arm'] as bool? ?? false
+          ..dirt = (v['dirt'] as num?)?.toDouble() ?? 0
+          ..paint = v['paint'] as int?
           ..burning = v['burn'] as bool? ?? false
           ..wreck = v['wreck'] as bool? ?? false
           ..wear.setAll(0, [
@@ -721,6 +748,7 @@ class Sim implements TrafficHost {
     for (final p in sim.players) {
       p.lastVehicle = p.vehicleId;
     }
+    sim.shops.loadJson(json['sites'] as List?);
     sim.combat.loadJson((json['combat'] as Map?)?.cast<String, Object?>() ?? const {});
     return sim;
   }

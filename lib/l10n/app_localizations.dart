@@ -736,6 +736,120 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Legend'**
   String get mapLegend;
+
+  /// No description provided for @itemFood.
+  ///
+  /// In en, this message translates to:
+  /// **'Hot meal (+40 health)'**
+  String get itemFood;
+
+  /// No description provided for @itemVest.
+  ///
+  /// In en, this message translates to:
+  /// **'Vest'**
+  String get itemVest;
+
+  /// No description provided for @itemAmmo.
+  ///
+  /// In en, this message translates to:
+  /// **'Ammo: {weapon}'**
+  String itemAmmo(String weapon);
+
+  /// No description provided for @itemRefuel.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill the tank'**
+  String get itemRefuel;
+
+  /// No description provided for @itemRepair.
+  ///
+  /// In en, this message translates to:
+  /// **'Repair'**
+  String get itemRepair;
+
+  /// No description provided for @itemPlate.
+  ///
+  /// In en, this message translates to:
+  /// **'Armour plating'**
+  String get itemPlate;
+
+  /// No description provided for @itemWash.
+  ///
+  /// In en, this message translates to:
+  /// **'Wash'**
+  String get itemWash;
+
+  /// No description provided for @itemPaint.
+  ///
+  /// In en, this message translates to:
+  /// **'Repaint'**
+  String get itemPaint;
+
+  /// No description provided for @itemRecruit.
+  ///
+  /// In en, this message translates to:
+  /// **'Hire a crew member'**
+  String get itemRecruit;
+
+  /// No description provided for @msgPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid {amount} CZK'**
+  String msgPaid(String amount);
+
+  /// No description provided for @msgNoMoney.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} CZK short'**
+  String msgNoMoney(String amount);
+
+  /// No description provided for @msgNotHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Not sold here'**
+  String get msgNotHere;
+
+  /// No description provided for @msgNotNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Not needed now'**
+  String get msgNotNeeded;
+
+  /// No description provided for @msgNeedVehicle.
+  ///
+  /// In en, this message translates to:
+  /// **'Drive in first'**
+  String get msgNeedVehicle;
+
+  /// No description provided for @msgCannot.
+  ///
+  /// In en, this message translates to:
+  /// **'Not for this vehicle'**
+  String get msgCannot;
+
+  /// No description provided for @placeOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter: {name}'**
+  String placeOpen(String name);
+
+  /// No description provided for @placeNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to buy here yet.'**
+  String get placeNothing;
+
+  /// No description provided for @placeClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get placeClose;
+
+  /// No description provided for @msgDiedFine.
+  ///
+  /// In en, this message translates to:
+  /// **'You came round at the bistro. Fine {amount} CZK.'**
+  String msgDiedFine(String amount);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

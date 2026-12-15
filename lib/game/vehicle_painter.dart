@@ -33,6 +33,7 @@ class VehiclePainter {
   static const Color _shadow = Color(0x55000000);
   static const Color _lightOut = Color(0xFF2A2724);
   static const Color _charred = Color(0xFF2B2622);
+  static const Color _mud = Color(0xFF5A4A36);
   static const Color _plate = Color(0xFF7D7F7A);
 
   void paint(Canvas canvas, ViewProjection v, VehicleState car) {
@@ -40,7 +41,10 @@ class VehiclePainter {
     final scale = s.boat ? 1.0 : Balance.spriteScale;
     final l = s.length * scale / 2, w = s.width * scale / 2;
     final h = math.min(s.height, v.height * 0.4);
-    final body = car.wreck ? _charred : bodyColours[car.kind]!;
+    final paint = car.paint;
+    var body = car.wreck ? _charred : (paint != null ? Color(Balance.paints[paint]) : bodyColours[car.kind]!);
+    // Dirt dulls the paint towards mud.
+    if (car.dirt > 0 && !car.wreck) body = Color.lerp(body, _mud, car.dirt * 0.45)!;
 
     _quad(canvas, v, car, -l + 0.3, l + 0.3, -w + 0.3, w + 0.3, 0, _shadow);
     if (s.boat) {

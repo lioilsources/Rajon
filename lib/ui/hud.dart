@@ -10,6 +10,7 @@ import '../game/palette.dart';
 import '../game/rajon_game.dart';
 import '../game/touch_input.dart';
 import '../l10n/app_localizations.dart';
+import 'place_panel.dart';
 
 /// Player-facing name of a vehicle kind (plan §8.2).
 String vehicleName(AppLocalizations l, VehicleKind k) => switch (k) {
@@ -39,9 +40,11 @@ String eventText(AppLocalizations l, SimEvent e) => switch (e.kind) {
   SimEventKind.noAmmo => l.msgNoAmmo(weaponName(l, e.weapon)),
   SimEventKind.burning => l.msgBurning,
   SimEventKind.crewDown => l.msgCrewDown,
-  SimEventKind.died => l.msgDied,
+  SimEventKind.died => e.amount > 0 ? l.msgDiedFine(e.amount.round().toString()) : l.msgDied,
   SimEventKind.mineLimit => l.msgMineLimit,
   SimEventKind.pickedUp => l.msgPickedUp(weaponName(l, e.weapon)),
+  SimEventKind.paid => l.msgPaid(e.amount.round().toString()),
+  SimEventKind.refused => refusalText(l, e),
 };
 
 /// Player-facing weapon name; null is the vest.

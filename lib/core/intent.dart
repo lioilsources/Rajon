@@ -1,3 +1,4 @@
+import 'places/shops.dart';
 import 'vec2.dart';
 
 /// What the player wants during one simulation step.
@@ -20,6 +21,7 @@ class PlayerIntent {
     this.dropCrew = false,
     this.throttle,
     this.steer,
+    this.order,
   });
 
   static const PlayerIntent idle = PlayerIntent();
@@ -49,4 +51,7 @@ class PlayerIntent {
   /// +1 to the right. When null, a vehicle follows [move] as a direction.
   final double? throttle;
   final double? steer;
+
+  /// A purchase at the place the player stands at.
+  final ShopOrder? order;
 }
