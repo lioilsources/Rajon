@@ -1144,6 +1144,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{name} is waiting at the bar'**
   String msgCrewBack(String name);
+
+  /// No description provided for @dayNightToggle.
+  ///
+  /// In en, this message translates to:
+  /// **'Day and night'**
+  String get dayNightToggle;
+
+  /// No description provided for @dayNightHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Off: endless dusk.'**
+  String get dayNightHint;
+
+  /// No description provided for @clock.
+  ///
+  /// In en, this message translates to:
+  /// **'{h}:{m}'**
+  String clock(String h, String m);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

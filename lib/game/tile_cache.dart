@@ -99,6 +99,8 @@ class TileCache {
           canvas.drawCircle(ui.Offset(x, y), 0.3, paint..color = MapStyle.bin);
         case PropKind.signal:
           canvas.drawCircle(ui.Offset(x, y), 0.25, paint..color = MapStyle.signal);
+        case PropKind.lamp:
+          canvas.drawCircle(ui.Offset(x, y), 0.15, paint..color = MapStyle.lampPost);
       }
     }
     return rec.endRecording();

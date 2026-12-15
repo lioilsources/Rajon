@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rajon/core/balance.dart';
+import 'package:rajon/core/map/tile_data.dart';
+import 'package:rajon/core/vec2.dart';
 import 'package:rajon/game/input_scheme.dart';
 import 'package:rajon/main.dart';
+import 'package:rajon/ui/game_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -29,6 +33,26 @@ void main() {
       await tester.pump(const Duration(milliseconds: 16));
     }
     expect(tester.takeException(), isNull);
+    // Night (M7a.2).
+    final game = debugCurrentGame.value!;
+    game.sim.clock = 23 / 24 * Balance.dayLength;
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(game.renderer.light.glow, 1);
+    // Next to the nearest street lamp from OSM: it shines (M7a.2).
+    final p = game.sim.players.first;
+    final lamps = [
+      for (final t in game.renderer.tiles.tiles.values) ...t.data.props.where((q) => q.kind == PropKind.lamp),
+    ];
+    lamps.sort((a, b) => (Vec2(a.x, a.y) - p.pos).length.compareTo((Vec2(b.x, b.y) - p.pos).length));
+    p.pos = Vec2(lamps.first.x + 2, lamps.first.y);
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 500)));
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(game.renderer.drawnLamps, greaterThan(0));
+    expect(tester.takeException(), isNull);
     // Pause: Info turns place names on; carrying on closes the panel.
     await tester.tap(find.byKey(const Key('pause')));
     await tester.pumpAndSettle();
@@ -44,5 +68,4 @@ void main() {
     expect(find.byKey(const Key('pausePanel')), findsNothing);
     expect(tester.takeException(), isNull);
   });
-
 }

@@ -77,6 +77,17 @@ class SettingsScreen extends StatelessWidget {
                 onChanged: Settings.setVibration,
               ),
             ),
+            ValueListenableBuilder<bool>(
+              valueListenable: Settings.dayNight,
+              builder: (context, v, _) => SwitchListTile(
+                key: const Key('dayNightSwitch'),
+                contentPadding: EdgeInsets.zero,
+                title: Text(l.dayNightToggle),
+                subtitle: Text(l.dayNightHint, style: const TextStyle(color: Palette.muted)),
+                value: v,
+                onChanged: Settings.setDayNight,
+              ),
+            ),
           ],
         ),
       ),

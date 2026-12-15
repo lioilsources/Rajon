@@ -73,7 +73,7 @@ K_HOUSE, K_TERRACE, K_BLOCK, K_HIGHRISE, K_INDUSTRIAL, K_SPECIAL, K_GARAGE, K_RO
 F_BABA, F_RELATION, F_CHURCH, F_STATION, F_STADIUM, F_FLAT = 1, 2, 4, 8, 16, 32
 
 # Prop kinds.
-P_TREE, P_BENCH, P_BIN, P_SIGNAL, P_BUSH = 1, 2, 3, 4, 5
+P_TREE, P_BENCH, P_BIN, P_SIGNAL, P_BUSH, P_LAMP = 1, 2, 3, 4, 5, 6
 
 ROAD_WIDTH = {
     "motorway": 14, "trunk": 13, "primary": 12, "secondary": 9, "tertiary": 7.5, "unclassified": 6,
@@ -667,6 +667,8 @@ class MapBuild:
                 self.props.append((P_BIN, 0, 0, p[0], p[1]))
             elif tags.get("highway") == "traffic_signals":
                 self.props.append((P_SIGNAL, 0, 0, p[0], p[1]))
+            elif tags.get("highway") == "street_lamp":
+                self.props.append((P_LAMP, 0, 0, p[0], p[1]))
         # Woods get generated trees so they read as woods; the seed keeps them stable.
         blocked = self.carriageways
         for (layer, kind), polys in sorted(self.ground.items()):
@@ -686,6 +688,7 @@ class MapBuild:
                     y += 6.5
         self.report.counts["props"] = len(self.props)
         self.report.counts["trees"] = sum(1 for p in self.props if p[0] == P_TREE)
+        self.report.counts["street lamps"] = sum(1 for p in self.props if p[0] == P_LAMP)
 
     def build_places(self) -> None:
         for name, (lat, lon) in sorted((self.overrides.get("places") or {}).items()):

@@ -67,7 +67,7 @@ Dlaždice 256 × 256 m, počítáno od severozápadního rohu světa. Vrstva 0 j
 | budovy: počet; id OSM, druh, příznaky, výška (dm), prstenců; prstence (počet, body) | u32; u32, u8, u8, u16, u16; u16, i16 × 2n |
 | předměty: počet; druh, a, b, rezerva, x, y | u32; u8, u8, u8, u8, i16, i16 |
 
-Sítě jsou trojúhelníky v pořadí kreslení. Číslování druhů ploch a budov je v `lib/core/map/tile_data.dart` a v `build.py`. Budova patří do dlaždice svého těžiště. Vnější prstenec je proti směru hodinových ručiček v číslech x-východ/y-jih, dvory po směru. Předmět „strom" má v `a` poloměr koruny v dm a v `b` výšku v m.
+Sítě jsou trojúhelníky v pořadí kreslení. Číslování druhů ploch a budov je v `lib/core/map/tile_data.dart` a v `build.py`. Budova patří do dlaždice svého těžiště. Vnější prstenec je proti směru hodinových ručiček v číslech x-východ/y-jih, dvory po směru. Předmět „strom" má v `a` poloměr koruny v dm a v `b` výšku v m. Předmět „lampa" (druh 6) je pouliční lampa z OSM (`highway=street_lamp`); v noci kolem ní hra kreslí kruh světla.
 
 ## `overview.png`
 

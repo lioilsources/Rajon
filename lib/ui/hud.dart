@@ -139,6 +139,10 @@ class PlayerHud extends StatelessWidget {
               _Bar(icon: Icons.shield, value: p.armor / Balance.vestMax, colour: const Color(0xFF6E8FA8)),
               const SizedBox(height: 4),
               Text(l.money(p.money.round().toString()), style: _style.copyWith(color: Palette.warm)),
+              if (game.sim.dayNight) ...[
+                const SizedBox(height: 4),
+                _Clock(hour: game.sim.hour, night: game.sim.darkness >= Balance.duskDarkness),
+              ],
             ],
           ),
         );
@@ -401,6 +405,30 @@ class _Bar extends StatelessWidget {
         Icon(icon, size: 14, color: colour),
         const SizedBox(width: 6),
         bar,
+      ],
+    );
+  }
+}
+
+/// The game hour with a sun or a moon (M7a.2).
+class _Clock extends StatelessWidget {
+  const _Clock({required this.hour, required this.night});
+
+  final double hour;
+  final bool night;
+
+  @override
+  Widget build(BuildContext context) {
+    final h = hour.floor(), m = ((hour - h) * 60).floor();
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(night ? Icons.nightlight_round : Icons.wb_sunny, size: 14, color: night ? Palette.muted : Palette.warm),
+        const SizedBox(width: 4),
+        Text(
+          AppLocalizations.of(context).clock(h.toString().padLeft(2, '0'), m.toString().padLeft(2, '0')),
+          style: _style,
+        ),
       ],
     );
   }

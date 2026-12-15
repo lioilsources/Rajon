@@ -624,4 +624,37 @@ abstract final class Balance {
 
   /// Sounds (M6): beyond this many metres from the player nothing is heard.
   static const double hearingRange = 120;
+
+  // ---------------------------------------------------------------- day and night (M7a.2)
+
+  /// Seconds of play per game day; a new game starts at this hour.
+  static const double dayLength = 24 * 60;
+  static const double newGameHour = 18;
+
+  /// Darkness by hour (0 full day, 0.5 dusk, 1 deep night), linear between the points.
+  static const List<(double, double)> darknessByHour = [
+    (0, 1),
+    (4.5, 1),
+    (6, 0.5),
+    (8, 0),
+    (17, 0),
+    (19, 0.5),
+    (20.5, 1),
+    (24, 1),
+  ];
+
+  /// With day and night off the scene stays at this darkness (the old endless dusk).
+  static const double duskDarkness = 0.5;
+
+  /// In deep night: sight of hostiles and crew, and traffic and walker density, as fractions.
+  static const double nightSight = 0.6, nightTraffic = 0.45, nightWalkers = 0.3;
+
+  /// Darkness at which headlights and street lamps come on.
+  static const double lightsOn = 0.35;
+
+  /// Street lamps: height of the head and radius of the pool of light, metres.
+  static const double lampHeight = 5, lampReach = 11;
+
+  /// Headlights: how far the cone reaches and how much it widens per metre.
+  static const double headlightReach = 16, headlightSpread = 0.32;
 }

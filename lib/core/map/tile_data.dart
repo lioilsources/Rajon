@@ -19,7 +19,7 @@ abstract final class BuildingKind {
 }
 
 abstract final class PropKind {
-  static const int tree = 1, bench = 2, bin = 3, signal = 4, bush = 5;
+  static const int tree = 1, bench = 2, bin = 3, signal = 4, bush = 5, lamp = 6;
 }
 
 /// Triangles of one ground kind, in tile-local metres.

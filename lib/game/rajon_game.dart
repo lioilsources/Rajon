@@ -250,6 +250,7 @@ class RajonGame extends FlameGame with KeyboardEvents {
     final fly = flyMode.value;
     _stepsRun = _stepper.advance(dt);
     for (var i = 0; i < _stepsRun; i++) {
+      sim.dayNight = Settings.dayNight.value;
       sim.step([fly ? PlayerIntent.idle : intent]);
       if (_fireAt != null) {
         // A double tap fires once.

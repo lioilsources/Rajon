@@ -434,7 +434,8 @@ class Pedestrians {
       }
     }
     if (seen.isEmpty) return 0;
-    return want.round().clamp(Balance.pedMin, Balance.pedMax);
+    final scale = host.walkerScale;
+    return (want * scale).round().clamp((Balance.pedMin * scale).round(), Balance.pedMax);
   }
 
   void _spawn(TrafficHost host, {required bool bootstrap}) {

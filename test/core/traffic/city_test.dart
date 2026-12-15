@@ -31,7 +31,8 @@ void main() {
 
   for (final place in ['spawn', 'cvut_a', 'podbaba_station']) {
     test('(7) ten minutes around $place without a lasting jam', () {
-      final sim = citySim(place);
+      // Endless dusk: ten minutes of play would run into the thinner night traffic.
+      final sim = citySim(place)..dayNight = false;
       final lastMove = <int, double>{};
       final lastPos = <int, Vec2>{};
       var worst = 0.0;

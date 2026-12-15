@@ -588,4 +588,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String msgCrewBack(String name) {
     return '$name is waiting at the bar';
   }
+
+  @override
+  String get dayNightToggle => 'Day and night';
+
+  @override
+  String get dayNightHint => 'Off: endless dusk.';
+
+  @override
+  String clock(String h, String m) {
+    return '$h:$m';
+  }
 }

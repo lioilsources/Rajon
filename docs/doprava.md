@@ -38,3 +38,8 @@ Při střelbě (`Sim.alarm`) utíkají a pak se vrátí na nejbližší chodník
 
 - `test/core/traffic/traffic_scenarios_test.dart`: scénáře (1) až (6) z M3 na umělých křižovatkách.
 - `test/core/traffic/city_test.dart`: počty u Vítězného náměstí, deset minut bez zácpy (scénář 7) na třech místech, chodci mimo vozovku, determinismus, krádež auta, střelba.
+
+## Den a noc (M7a.2)
+
+Herní den trvá `Balance.dayLength` (24 min hraní), nová hra začíná v 18:00. Tma (`Sim.darkness`) jde podle tabulky `Balance.darknessByHour`: den 0, soumrak a svítání 0,5, hluboká noc 1. V noci ubývá aut (`nightTraffic`) a chodců (`nightWalkers`) a nepřátelé i parta vidí méně daleko (`nightSight`). Barvy scény míchá `lib/game/scene_light.dart`; soumrak je původní paleta. Svítí lampy z OSM a světlomety aut, která někdo řídí. V nastavení jde den a noc vypnout: pak zůstane věčný soumrak.
+
