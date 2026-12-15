@@ -154,5 +154,6 @@
   "msgParcelIn": "Balík je ve voze.",
   "msgGuardStart": "Jdou si pro něj. Drž se u něj.",
   "msgBombSet": "Nálož leží. Utíkej!",
-  "btnAct": "Čin"
+  "btnAct": "Čin",
+  "newGameButton": "Nová hra"
 }

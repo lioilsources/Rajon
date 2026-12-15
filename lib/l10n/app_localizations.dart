@@ -1018,6 +1018,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Act'**
   String get btnAct;
+
+  /// No description provided for @newGameButton.
+  ///
+  /// In en, this message translates to:
+  /// **'New game'**
+  String get newGameButton;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

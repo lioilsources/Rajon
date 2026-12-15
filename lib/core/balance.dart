@@ -569,4 +569,7 @@ abstract final class Balance {
   /// The bomb: hold Act this long within reach, the fuse, the blast, and a safe distance.
   static const double jobPlantReach = 4, jobPlantTime = 1.6, jobFuse = 8;
   static const double jobBombRadius = 9, jobBombDamage = 150, jobBombSafe = 15;
+
+  /// Autosave interval, seconds (plan §8.8).
+  static const int autosaveSeconds = 30;
 }
