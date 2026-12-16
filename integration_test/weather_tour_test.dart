@@ -78,12 +78,22 @@ void main() {
       await shot('obdobi-${s.name}');
     }
 
+    // Rain at night by the nearest street lamp: it mirrors in the wet road.
+    final lamps = [
+      for (final t in game.renderer.tiles.tiles.values) ...t.data.props.where((q) => q.kind == PropKind.lamp),
+    ];
+    lamps.sort((a, b) => (Vec2(a.x, a.y) - p.pos).length.compareTo((Vec2(b.x, b.y) - p.pos).length));
+    final park = p.pos;
+    p.pos = Vec2(lamps.first.x + 3, lamps.first.y - 6);
     at(Season.autumn, 22);
     sky(Sky.rain);
-    await run(1);
+    await run(2);
     expect(game.renderer.weatherPainter.drops, greaterThan(100));
+    expect(game.renderer.drawnReflections, greaterThan(0));
     await shot('dest-noc');
 
+    p.pos = park;
+    await run(1);
     at(Season.summer, 16);
     sky(Sky.storm);
     w.flash = 1;
