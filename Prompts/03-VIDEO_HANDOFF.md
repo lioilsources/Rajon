@@ -22,8 +22,9 @@ Zvuk: `recordVideo` zvuk nenahrává. S `STORE_SHOTS` hra zapisuje každý zvuk 
 ```
 bin/store-video.sh <udid> cs 2     # run/store-video/raw-cs.mp4 a marks-cs.txt (sekunda → scéna)
 V="scale=-2:1920,pad=1080:1920:(ow-iw)/2:0:0x13110E"
-bin/video-cut.sh run/store-video/raw-cs.mp4 run/store-video/app-preview-cs.mp4 "scale=886:1920" 2.5:24.5 52:56 58:61
-bin/video-cut.sh run/store-video/raw-cs.mp4 run/store-video/play-promo-cs.mp4 "$V" 2:61
+bin/video-cut.sh run/store-video/raw-cs.mp4 run/store-video/app-preview-cs.mp4 "scale=886:1920" 4:23.5 82:87.5 100:104.5
+bin/video-cut.sh run/store-video/raw-cs.mp4 run/store-video/play-promo-cs.mp4 "$V" 2:61 80:106
+bin/video-cut.sh run/store-video/raw-cs.mp4 run/store-video/short-tramvaj-cs.mp4 "$V" 80:106
 bin/video-cut.sh run/store-video/raw-cs.mp4 run/store-video/short-vybuch-cs.mp4 "$V" 16:26
 ```
 Časy úseků platí pro hold 2; po změně scén je vezmi z `marks-cs.txt` (značka je konec scény).
