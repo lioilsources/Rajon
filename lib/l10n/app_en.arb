@@ -543,5 +543,66 @@
       }
     }
   },
-  "msgDone": "Done"
+  "msgDone": "Done",
+  "gangName": "Violet Hand",
+  "@gangName": {
+    "description": "The rival gang, fictional."
+  },
+  "msgRaidOnBase": "{gang} are coming for your base! A minute to get there.",
+  "@msgRaidOnBase": {
+    "placeholders": {
+      "gang": {
+        "type": "String"
+      }
+    }
+  },
+  "msgRaidOnDistrict": "{gang} are coming for {district}! A minute to get there.",
+  "@msgRaidOnDistrict": {
+    "placeholders": {
+      "gang": {
+        "type": "String"
+      },
+      "district": {
+        "type": "String"
+      }
+    }
+  },
+  "msgRaidStart": "The raid is on!",
+  "msgRaidRepelled": "Raid beaten off. {amount} CZK.",
+  "@msgRaidRepelled": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "msgRaidLostBase": "The gang plundered your base store.",
+  "msgRaidLostDistrict": "The gang took a hold on {district}.",
+  "@msgRaidLostDistrict": {
+    "placeholders": {
+      "district": {
+        "type": "String"
+      }
+    }
+  },
+  "msgGangBeaten": "The {gang} seat has fallen! {amount} CZK.",
+  "@msgGangBeaten": {
+    "placeholders": {
+      "gang": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "itemBuildWall": "Wall and gate",
+  "mapGangSeat": "Seat of the {gang}",
+  "@mapGangSeat": {
+    "placeholders": {
+      "gang": {
+        "type": "String"
+      }
+    }
+  }
 }

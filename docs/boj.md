@@ -109,3 +109,24 @@ Na mapě jsou 4 budovy, které jde koupit jako základnu (`sites:` s rolí `base
   - třetí stání v garáži (700 Kč).
 - **Stráž**: člen party může zůstat u základny, nejvýš 3. Stojí u dveří a střílí. Za hráčem nechodí, nenastupuje a po hráčově smrti se k němu nepřidá. Dál se počítá do party; „zpět do party“ ho vrátí.
 - Ukládá se v klíči `base` (verze uložení zůstává 5); starší uložení základnu nemá.
+
+## Gang a nájezdy (M9c)
+
+Soupeřící gang **Fialová ruka** (smyšlený, fialová barva) sídlí u silnice nejblíž středu čtvrti, která je nejdál od startu. Na velké mapě je sídlo označené. Logika je v `lib/core/places/gang.dart`, čísla v sekci „the rival gang“ v `balance.dart`.
+
+- **Nájezd**: nejvýš jeden za herní den, od druhého dne. Přijde jen na hráče, který má základnu nebo aspoň jednu čtvrť.
+  - Cíl je základna (s pravděpodobností 50 %, když má hráč i čtvrti) nebo náhodná hráčova čtvrť.
+  - Začne v náhodnou hodinu mezi 9 a 22. Minutu předem přijde varování a minimapa i scéna ukážou cíl.
+- **Když je hráč do 220 m od cíle**, přijde 4–8 nájezdníků (každé 2 dny o jednoho víc) ze vzdálenosti 45 m. Jdou k cíli a drží ho.
+  - Když padnou všichni, nájezd je odražený: 300 Kč a +10 vlivu.
+  - Když za 150 s nepadnou, gang vyhrál: čtvrť ztratí 25 vlivu, základna polovinu skladu.
+- **Když hráč není poblíž**, rozhodne obrana:
+  - u základny body za stráž (2), kulometné hnízdo (3), hradbu (3) a lékárnu (1);
+  - ve čtvrti bod za každých 8 vlivu nad 60;
+  - šance na odražení je obrana / (obrana + počet nájezdníků).
+- **Hradba a brána** (800 Kč) je čtvrté vylepšení základny a počítá se jen do obrany při nájezdu.
+- **Sídlo**: do 140 m od sídla se objeví 8 obránců s 80 HP; nad 320 m zase zmizí.
+  - Když padnou všichni, gang přišel o sídlo: 1500 Kč a čtvrť sídla je hráčova (vliv 100).
+  - Pak gang 3 herní dny nic nepodnikne a sídlo se znovu obsadí.
+- Ukládá se v klíči `gang`: stav náhody, den dalšího nájezdu, klid po porážce a počet porážek. Rozběhnutý nájezd se neukládá (jako zakázka).
+- Na nájezdy auty plán počítal; zatím přicházejí pěšky.

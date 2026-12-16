@@ -260,7 +260,7 @@ class RajonGame extends FlameGame with KeyboardEvents {
       }
     }
     renderer.aimMark = aimLock;
-    renderer.jobTarget = sim.jobs.active?.target;
+    renderer.jobTarget = sim.jobs.active?.target ?? sim.gang.target;
     _watch.stop();
     _out.play(_feel.frame(sim, sim.events, dt));
     if (sim.events.isNotEmpty) {

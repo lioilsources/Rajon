@@ -71,6 +71,12 @@ String eventText(AppLocalizations l, SimEvent e) => switch (e.kind) {
   SimEventKind.districtWon => l.msgDistrictWon(districtName(l, e.district ?? '')),
   SimEventKind.districtLost => l.msgDistrictLost(districtName(l, e.district ?? '')),
   SimEventKind.tribute => l.msgTribute(e.amount.round().toString()),
+  SimEventKind.raidWarning =>
+    e.atBase ? l.msgRaidOnBase(l.gangName) : l.msgRaidOnDistrict(l.gangName, districtName(l, e.district ?? '')),
+  SimEventKind.raidStart => l.msgRaidStart,
+  SimEventKind.raidRepelled => l.msgRaidRepelled(e.amount.round().toString()),
+  SimEventKind.raidLost => e.atBase ? l.msgRaidLostBase : l.msgRaidLostDistrict(districtName(l, e.district ?? '')),
+  SimEventKind.gangBeaten => l.msgGangBeaten(l.gangName, e.amount.round().toString()),
 };
 
 String jobName(AppLocalizations l, JobKind k) => switch (k) {

@@ -9,6 +9,7 @@ import 'map/collision_map.dart';
 import 'map/world_data.dart';
 import 'places/base.dart';
 import 'places/districts.dart';
+import 'places/gang.dart';
 import 'places/jobs.dart';
 import 'places/shops.dart';
 import 'rng.dart';
@@ -118,6 +119,11 @@ enum SimEventKind {
   districtWon,
   districtLost,
   tribute,
+  raidWarning,
+  raidStart,
+  raidRepelled,
+  raidLost,
+  gangBeaten,
 }
 
 class SimEvent {
@@ -131,6 +137,7 @@ class SimEvent {
     this.amount = 0,
     this.crewName,
     this.district,
+    this.atBase = false,
   });
 
   final SimEventKind kind;
@@ -148,8 +155,11 @@ class SimEvent {
   /// The crew member's name index (level up, back at the bar).
   final int? crewName;
 
-  /// The district won or lost, by its map id.
+  /// The district won, lost or raided, by its map id.
   final String? district;
+
+  /// A raid on the player's base (M9c).
+  final bool atBase;
 }
 
 /// A ferry shuttling between two berths on its own.
@@ -190,7 +200,11 @@ class Sim implements TrafficHost, RailHost {
     jobs = Jobs(this);
     influence = Influence(this);
     base = Base(this);
+    gang = Gang(this);
   }
+
+  /// The rival gang: raids and its seat (M9c).
+  late final Gang gang;
 
   /// The player's base (M9b).
   late final Base base;
@@ -448,6 +462,7 @@ class Sim implements TrafficHost, RailHost {
     jobs.step(players.first, intents.first.interact);
     influence.step();
     base.step();
+    gang.step();
     if (tick % Balance.ticksPerSecond == 0) _clearAbandoned();
     tick++;
     clock += _dt;
@@ -917,6 +932,7 @@ class Sim implements TrafficHost, RailHost {
     weather.fingerprint(h.addInt, h.addDouble);
     influence.fingerprint(h.addInt, h.addDouble);
     base.fingerprint(h.addInt);
+    gang.fingerprint(h.addInt);
     for (final t in rail.trains) {
       h.addInt(t.line);
       h.addDouble(t.s);
@@ -1004,6 +1020,7 @@ class Sim implements TrafficHost, RailHost {
     'jobs': jobs.toJson(),
     'districts': influence.toJson(),
     'base': base.toJson(),
+    'gang': gang.toJson(),
   };
 
   /// Restores a snapshot made by [toJson]. Ferry routes come from [world].
@@ -1096,6 +1113,7 @@ class Sim implements TrafficHost, RailHost {
     sim.jobs.loadJson((json['jobs'] as Map?)?.cast<String, Object?>());
     sim.influence.loadJson((json['districts'] as Map?)?.cast<String, Object?>());
     sim.base.loadJson((json['base'] as Map?)?.cast<String, Object?>());
+    sim.gang.loadJson((json['gang'] as Map?)?.cast<String, Object?>());
     sim.combat.loadJson((json['combat'] as Map?)?.cast<String, Object?>() ?? const {});
     return sim;
   }

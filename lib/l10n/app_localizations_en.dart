@@ -777,4 +777,46 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get msgDone => 'Done';
+
+  @override
+  String get gangName => 'Violet Hand';
+
+  @override
+  String msgRaidOnBase(String gang) {
+    return '$gang are coming for your base! A minute to get there.';
+  }
+
+  @override
+  String msgRaidOnDistrict(String gang, String district) {
+    return '$gang are coming for $district! A minute to get there.';
+  }
+
+  @override
+  String get msgRaidStart => 'The raid is on!';
+
+  @override
+  String msgRaidRepelled(String amount) {
+    return 'Raid beaten off. $amount CZK.';
+  }
+
+  @override
+  String get msgRaidLostBase => 'The gang plundered your base store.';
+
+  @override
+  String msgRaidLostDistrict(String district) {
+    return 'The gang took a hold on $district.';
+  }
+
+  @override
+  String msgGangBeaten(String gang, String amount) {
+    return 'The $gang seat has fallen! $amount CZK.';
+  }
+
+  @override
+  String get itemBuildWall => 'Wall and gate';
+
+  @override
+  String mapGangSeat(String gang) {
+    return 'Seat of the $gang';
+  }
 }

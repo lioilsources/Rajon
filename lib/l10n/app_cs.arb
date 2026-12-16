@@ -230,5 +230,15 @@
   "itemRecall": "{name}: zpět do party",
   "baseOther": "Tvoje základna je jinde.",
   "baseInfo": "Garáž {used}/{stalls} · sklad {ammo} nábojů",
-  "msgDone": "Hotovo"
+  "msgDone": "Hotovo",
+  "gangName": "Fialová ruka",
+  "msgRaidOnBase": "{gang} jde na tvoji základnu! Máš minutu.",
+  "msgRaidOnDistrict": "{gang} jde na čtvrť {district}! Máš minutu.",
+  "msgRaidStart": "Nájezd začal!",
+  "msgRaidRepelled": "Nájezd odražen. {amount} Kč.",
+  "msgRaidLostBase": "Gang vyplenil sklad základny.",
+  "msgRaidLostDistrict": "Gang ti vzal vliv ve čtvrti {district}.",
+  "msgGangBeaten": "Sídlo gangu {gang} padlo! {amount} Kč.",
+  "itemBuildWall": "Hradba a brána",
+  "mapGangSeat": "Sídlo: {gang}"
 }
