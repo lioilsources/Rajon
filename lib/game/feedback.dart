@@ -5,6 +5,7 @@ import '../core/combat/combat.dart';
 import '../core/combat/weapons.dart';
 import '../core/sim.dart';
 import '../core/vec2.dart';
+import '../core/weather.dart';
 
 /// A sound effect; the name is the file in assets/audio.
 enum Cue {
@@ -28,6 +29,7 @@ enum Cue {
   splash,
   beep,
   bell,
+  thunder,
 }
 
 extension CueFile on Cue {
@@ -43,6 +45,9 @@ class FeedbackFrame {
 
   /// Engine loop: volume 0 when on foot, and its playback rate.
   double engineVolume = 0, engineRate = 1;
+
+  /// Weather loops (M8): rain and wind, volume 0 when silent.
+  double rainVolume = 0, windVolume = 0;
 
   void play(Cue c, double volume) {
     if (volume < 0.05 || sounds.any((s) => s.$1 == c)) return;
@@ -94,6 +99,7 @@ class FeedbackWatcher {
     SimEventKind.roofFall => Cue.hurt,
     SimEventKind.tramBell => Cue.bell,
     SimEventKind.railWait => Cue.refuse,
+    SimEventKind.thunder => Cue.thunder,
     _ => null,
   };
 
@@ -163,6 +169,12 @@ class FeedbackWatcher {
       }
     }
     _vehicle = v?.id;
+    if (sim.weatherOn) {
+      final w = sim.weather;
+      out
+        ..rainVolume = w.wet * Balance.rainVolume
+        ..windVolume = math.max(w.snowing, w.sky == Sky.storm ? w.amount : 0) * Balance.windVolume;
+    }
     return out;
   }
 }

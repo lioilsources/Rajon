@@ -778,6 +778,9 @@ abstract final class Balance {
   /// Traffic speed in full rain and on snow, as fractions of dry.
   static const double rainTrafficSpeed = 0.8, snowTrafficSpeed = 0.6;
 
+  /// Volume of the rain loop in full rain and of the wind in snowfall or a storm.
+  static const double rainVolume = 0.45, windVolume = 0.35;
+
   /// Walkers out in full rain or snowfall, as a fraction of dry.
   static const double badWeatherWalkers = 0.5;
 }

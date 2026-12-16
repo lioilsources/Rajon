@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:rajon/core/balance.dart';
 import 'package:rajon/core/map/tile_data.dart';
 import 'package:rajon/core/vec2.dart';
+import 'package:rajon/core/weather.dart';
 import 'package:rajon/game/input_scheme.dart';
 import 'package:rajon/main.dart';
 import 'package:rajon/ui/game_screen.dart';
@@ -53,10 +54,29 @@ void main() {
     }
     expect(game.renderer.drawnLamps, greaterThan(0));
     expect(tester.takeException(), isNull);
+    // Winter snowfall (M8): flakes over the scene, snow on the ground, a sky icon by the clock.
+    game.sim.clock = (Balance.seasonDays + 12 / 24) * Balance.dayLength;
+    game.sim.weather
+      ..sky = Sky.snow
+      ..next = Sky.snow
+      ..amount = 1
+      ..snow = 0.6
+      ..left = 1e9;
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(game.renderer.look.season, Season.winter);
+    expect(game.renderer.look.snow, closeTo(0.6, 1e-9));
+    expect(game.renderer.weatherPainter.flakes, greaterThan(100));
+    expect(find.byKey(const Key('season_winter')), findsOneWidget);
+    expect(find.byKey(const Key('sky_snow')), findsOneWidget);
+    expect(tester.takeException(), isNull);
     // Pause: Info turns place names on; carrying on closes the panel.
     await tester.tap(find.byKey(const Key('pause')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('pausePanel')), findsOneWidget);
+    expect(find.byKey(const Key('pauseDate')), findsOneWidget);
+    expect(find.textContaining('winter'), findsOneWidget);
     await tester.tap(find.byKey(const Key('infoSwitch')));
     await tester.pump();
     expect(Settings.info.value, isTrue);

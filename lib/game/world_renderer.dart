@@ -15,6 +15,7 @@ import 'combat_painter.dart';
 import 'map_style.dart';
 import 'palette.dart';
 import 'scene_light.dart';
+import 'weather_painter.dart';
 import 'input_scheme.dart';
 import 'site_style.dart';
 import 'tile_cache.dart';
@@ -44,6 +45,10 @@ class WorldRenderer {
 
   /// Time-of-day colour; read by the game for the HUD too.
   final SceneLight light = SceneLight();
+
+  /// Season and snow of the frame, and the rain and snow over it (M8).
+  SeasonLook look = SeasonLook.summer;
+  final WeatherPainter weatherPainter = WeatherPainter();
   final Paint _glow = Paint()..blendMode = BlendMode.plus;
   static final ui.Gradient _pool = ui.Gradient.radial(
     Offset.zero,
@@ -94,8 +99,11 @@ class WorldRenderer {
     final scale = v.scale;
     final (x0, y0) = v.groundAt(0, 0);
     final (x1, y1) = v.groundAt(size.width, size.height);
+    final weather = sim.weatherOn ? sim.weather : null;
+    look = SeasonLook.of(sim.season, weather?.snow ?? 0);
+    tiles.look = look;
     tiles.ensure(x0, y0, x1, y1);
-    light.update(sim.darkness, sim.hour);
+    light.update(sim.darkness, sim.hour, overcast: weather?.overcast ?? 0, wet: weather?.wet ?? 0);
     final tint = light.filter;
     // The ground and what moves on it take the time-of-day colour in one layer.
     if (tint != null) canvas.saveLayer(Offset.zero & size, Paint()..colorFilter = tint);
@@ -208,6 +216,11 @@ class WorldRenderer {
     }
     _combat.air(canvas, v, sim, x0, y0, x1, y1);
     _drawSiteSigns(canvas, v, x0, y0, x1, y1);
+    if (weather != null) {
+      weatherPainter.paint(canvas, size, weather, sim.time);
+    } else {
+      weatherPainter.drops = weatherPainter.flakes = 0;
+    }
     _drawJobTarget(canvas, size, v, sim.time);
     final lock = aimMark;
     if (lock != null) {
@@ -495,8 +508,9 @@ class WorldRenderer {
     final k = v.k(z);
     final c = Offset(v.sx(t.x, z), v.sy(t.y, z));
     final r = t.a / 10 * v.scale * k;
-    canvas.drawCircle(c, r, _fill..color = light.apply(MapStyle.treeCrown));
-    canvas.drawCircle(c.translate(-r * 0.2, -r * 0.2), r * 0.6, _fill..color = light.apply(MapStyle.treeCrownLight));
+    final (crown, lit) = look.tree(t.x, t.y);
+    canvas.drawCircle(c, r, _fill..color = light.apply(crown));
+    canvas.drawCircle(c.translate(-r * 0.2, -r * 0.2), r * 0.6, _fill..color = light.apply(lit));
   }
 
   void _drawBuilding(Canvas canvas, ViewProjection v, BuildingData b) {
@@ -536,7 +550,7 @@ class WorldRenderer {
         if (hasWindows && len >= 2.5) _drawWindows(canvas, v, b, ax, ay, bx, by, len, z, i);
       }
     }
-    final roofColour = light.apply(MapStyle.roof(b));
+    final roofColour = light.apply(look.roof(MapStyle.roof(b)));
     _path.reset();
     for (final ring in b.rings) {
       final n = ring.length ~/ 2;

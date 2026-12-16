@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui';
 
 import '../core/balance.dart';
@@ -25,8 +26,10 @@ class SceneLight {
   /// How strongly lamps and headlights shine, 0 to 1.
   double get glow => ((darkness - Balance.lightsOn) / (1 - Balance.lightsOn)).clamp(0, 1).toDouble();
 
-  void update(double darkness, double hour) {
+  /// [overcast] dims the day under clouds; [wet] darkens the ground in rain (M8).
+  void update(double darkness, double hour, {double overcast = 0, double wet = 0}) {
     this.darkness = darkness;
+    darkness = math.min(1, darkness + overcast * 0.12);
     var k = 1;
     while (k < _keys.length - 1 && darkness > _keys[k].$1) {
       k++;
@@ -45,6 +48,11 @@ class SceneLight {
       _r *= 1 + (_dawn[0] - 1) * w;
       _g *= 1 + (_dawn[1] - 1) * w;
       _b *= 1 + (_dawn[2] - 1) * w;
+    }
+    if (wet > 0) {
+      _r *= 1 - 0.14 * wet;
+      _g *= 1 - 0.12 * wet;
+      _b *= 1 - 0.06 * wet;
     }
     final same = (_r - 1).abs() < 1e-3 && (_g - 1).abs() < 1e-3 && (_b - 1).abs() < 1e-3 && _lift < 1e-3;
     _filter = same

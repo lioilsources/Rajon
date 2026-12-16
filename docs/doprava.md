@@ -66,3 +66,8 @@ Jádro v `lib/core/weather.dart`, čísla v `Balance` (oddíl seasons and weathe
   - v dešti a ve sněžení je venku méně chodců.
 - Sníh zůstává ležet (`Weather.snow`) a postupně taje. Při bouřce blýská a za 1–3 s zahřmí (událost `thunder`).
 - Nastavení Počasí vypnuto: pořád jasno, ale stav počasí běží dál beze vlivu. Uložená hra nese stav počasí včetně jeho `Rng`.
+- Kresba (M8.2, `lib/game/weather_painter.dart`):
+  - `SeasonLook` barví trávu a koruny stromů podle ročního období a přidává sníh na zem i střechy; při změně se dlaždice překreslí;
+  - `WeatherPainter` kreslí déšť, vločky, mlhu a záblesk blesku;
+  - zatažená obloha scénu ztmaví a mokrá silnice je tmavší.
+- Zvuky: hrom, smyčka deště a vítr ve sněžení nebo v bouřce (`tool/audio/make_sounds.py`). Průchod na simulátoru: `integration_test/weather_tour_test.dart`.

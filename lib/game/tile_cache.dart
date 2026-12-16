@@ -5,6 +5,7 @@ import '../core/balance.dart';
 import '../core/map/tile_data.dart';
 import 'map_assets.dart';
 import 'map_style.dart';
+import 'weather_painter.dart';
 
 /// A loaded tile: its data and the ground pre-recorded as a picture.
 class LoadedTile {
@@ -13,7 +14,7 @@ class LoadedTile {
   final TileData data;
 
   /// Ground meshes and small props in tile-local metres.
-  final ui.Picture ground;
+  ui.Picture ground;
 }
 
 /// Keeps the tiles around the camera loaded. Loading and parsing run off the
@@ -32,6 +33,18 @@ class TileCache {
 
   int get pending => _pending.length;
 
+  /// Season and snow of the ground (M8); a change re-records the loaded tiles.
+  SeasonLook get look => _look;
+  SeasonLook _look = SeasonLook.summer;
+  set look(SeasonLook l) {
+    if (l.key == _look.key) return;
+    _look = l;
+    for (final t in tiles.values) {
+      t.ground.dispose();
+      t.ground = _record(t.data, l);
+    }
+  }
+
   /// Requests tiles covering the world rectangle plus a margin, drops far ones.
   void ensure(double x0, double y0, double x1, double y1) {
     final w = assets.world;
@@ -49,7 +62,7 @@ class TileCache {
         assets.loadTile(ix, iy).then((data) {
           _pending.remove(k);
           if (_disposed) return;
-          tiles[k] = LoadedTile(data, _record(data));
+          tiles[k] = LoadedTile(data, _record(data, _look));
         });
       }
     }
@@ -72,12 +85,12 @@ class TileCache {
     tiles.clear();
   }
 
-  static ui.Picture _record(TileData t) {
+  static ui.Picture _record(TileData t, SeasonLook look) {
     final rec = ui.PictureRecorder();
     final canvas = ui.Canvas(rec);
     final paint = ui.Paint();
     for (final m in t.meshes) {
-      paint.color = MapStyle.groundColour(m.kind);
+      paint.color = look.ground(m.kind);
       canvas.drawVertices(
         ui.Vertices.raw(ui.VertexMode.triangles, m.positions, indices: m.indices),
         ui.BlendMode.srcOver,
