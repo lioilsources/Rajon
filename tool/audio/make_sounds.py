@@ -107,7 +107,29 @@ def sounds() -> dict[str, np.ndarray]:
     eng = sum(np.sin(2 * np.pi * 40 * k * x) / k for k in (1, 2, 3, 4, 6))
     eng = eng + lowpass(noise(rng, 1.0), 300) * 0.4
     s["engine"] = eng * 0.35
+    # Weather (M8): thunder, and loops of rain and of wind in snow. Own seeds,
+    # so the sounds above stay as they were.
+    s["thunder"] = explosion(11, 3.0) * 0.8 + lowpass(noise(np.random.default_rng(12), 3.0), 90) * env(
+        len(t(3.0)), 0.25, 1.1
+    ) * 6
+    rain = noise(np.random.default_rng(13), 3.0)
+    rain = lowpass(rain, 5000) - lowpass(rain, 600) * 0.7
+    drops = np.random.default_rng(14).uniform(0, 1, len(rain)) > 0.9993
+    s["rain"] = seamless(rain * 0.5 + lowpass(drops.astype(float), 2500) * 6)
+    wind = lowpass(lowpass(noise(np.random.default_rng(15), 4.0), 400), 400)
+    s["wind"] = seamless(wind * (0.6 + 0.4 * np.sin(2 * np.pi * t(4.0) / 4.0)))
     return s
+
+
+LOOPS = ("engine", "rain", "wind")
+
+
+def seamless(x: np.ndarray, fade: float = 0.3) -> np.ndarray:
+    """A loop without a click: the tail is cross-faded into the head."""
+    n = int(RATE * fade)
+    w = np.linspace(0, 1, n)
+    head = x[:n] * w + x[-n:] * (1 - w)
+    return np.concatenate([head, x[n:-n]])
 
 
 def write(name: str, x: np.ndarray, loop: bool = False) -> None:
@@ -127,7 +149,7 @@ def write(name: str, x: np.ndarray, loop: bool = False) -> None:
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     for name, x in sounds().items():
-        write(name, x, loop=name == "engine")
+        write(name, x, loop=name in LOOPS)
     print(f"{len(sounds())} sounds -> {OUT}")
 
 

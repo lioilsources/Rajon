@@ -18,6 +18,7 @@ class FeedbackOut {
   static const bool _log = bool.fromEnvironment('STORE_SHOTS');
 
   AudioPlayer? _engine;
+  final _Loop _rain = _Loop('rain.wav'), _wind = _Loop('wind.wav');
   double _loggedVolume = 0, _loggedRate = 1;
   bool _engineStarting = false;
   double _rate = 1;
@@ -25,7 +26,7 @@ class FeedbackOut {
   Future<void> load() async {
     if (_silent) return;
     try {
-      await FlameAudio.audioCache.loadAll([for (final c in Cue.values) c.file, 'engine.wav']);
+      await FlameAudio.audioCache.loadAll([for (final c in Cue.values) c.file, 'engine.wav', 'rain.wav', 'wind.wav']);
     } catch (_) {
       // Without sound the game still plays.
     }
@@ -41,6 +42,8 @@ class FeedbackOut {
       }
     }
     _engineLoop(sound ? f.engineVolume : 0, f.engineRate);
+    _rain.set(sound ? f.rainVolume : 0);
+    _wind.set(sound ? f.windVolume : 0);
     if (Settings.vibration.value) {
       switch (f.haptic) {
         case Haptic.light:
@@ -94,11 +97,51 @@ class FeedbackOut {
   void stop() {
     final e = _engine;
     if (e != null) unawaited(e.pause().catchError((_) {}));
+    _rain.set(0);
+    _wind.set(0);
   }
 
   void dispose() {
     final e = _engine;
     _engine = null;
     if (e != null) unawaited(e.dispose().catchError((_) {}));
+    _rain.dispose();
+    _wind.dispose();
+  }
+}
+
+/// A looping ambient sound whose volume follows the weather (M8).
+class _Loop {
+  _Loop(this.file);
+
+  final String file;
+  AudioPlayer? _player;
+  bool _starting = false;
+  double _volume = 0;
+
+  void set(double volume) {
+    final p = _player;
+    if (volume <= 0.01) {
+      if (p != null && p.state == PlayerState.playing) unawaited(p.pause().catchError((_) {}));
+      _volume = 0;
+      return;
+    }
+    if (p == null) {
+      if (_starting) return;
+      _starting = true;
+      FlameAudio.loop(file, volume: volume).then((p) => _player = p, onError: (_) {});
+      return;
+    }
+    if (p.state != PlayerState.playing) unawaited(p.resume().catchError((_) {}));
+    if ((volume - _volume).abs() > 0.02) {
+      _volume = volume;
+      unawaited(p.setVolume(volume).catchError((_) {}));
+    }
+  }
+
+  void dispose() {
+    final p = _player;
+    _player = null;
+    if (p != null) unawaited(p.dispose().catchError((_) {}));
   }
 }
