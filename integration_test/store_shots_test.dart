@@ -6,10 +6,10 @@ import 'package:integration_test/integration_test.dart';
 import 'package:rajon/core/balance.dart';
 import 'package:rajon/core/combat/combat.dart';
 import 'package:rajon/core/combat/weapons.dart';
+import 'package:rajon/core/map/rail_graph.dart';
 import 'package:rajon/core/map/world_data.dart';
 import 'package:rajon/core/vec2.dart';
 import 'package:rajon/core/vehicle.dart';
-import 'package:rajon/core/vehicle_kind.dart';
 import 'package:rajon/main.dart' as app;
 import 'package:rajon/ui/game_screen.dart';
 
@@ -166,10 +166,49 @@ void main() {
     await run(1.5);
     await shot('08-privoz');
 
-    // 9: the big map with the legend.
+    // 9: riding a tram between stops (M7b).
+    p
+      ..vehicleId = null
+      ..atHelm = false;
+    final li = sim.rail.lines.indexWhere((l) => l.kind == RailKind.tram && l.stops.length > 3);
+    final line = sim.rail.lines[li];
+    final stop = line.stops[2];
+    sim.clock = 14 / 24 * Balance.dayLength;
+    final tram = sim.rail.addTrain(sim, li, stop - 70);
+    p.pos = line.path.at(stop - 60);
+    for (var i = 0; i < 60 * 30 && tram.dwell <= 1; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    p.pos = tram.cars.first.local(0, tram.cars.first.spec.width / 2 + 0.8);
+    await press((v) => game.touch.vehicle = v);
+    for (var i = 0; i < 60 * 20 && tram.speed < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await shot('09-tramvaj');
+    for (var i = 0; i < 60 * 120 && !(tram.speed == 0 && tram.dwell > 1); i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await press((v) => game.touch.vehicle = v);
+    await run(0.5);
+
+    // 10: night: a tram with its lights comes to a stop under the street lamps (M7a.2).
+    sim.clock = 22.5 / 24 * Balance.dayLength;
+    final stop2 = line.stops[4 < line.stops.length ? 4 : line.stops.length - 1];
+    final d2 = line.path.dirAt(stop2);
+    p.pos = line.path.at(stop2 - 14) + Vec2(-d2.y, d2.x) * 3.4;
+    await run(1.5);
+    final night = sim.rail.addTrain(sim, li, stop2 - 60);
+    night.speed = Balance.tramCruise * 0.6;
+    for (var i = 0; i < 60 * 30 && night.dwell <= 2; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await shot('10-noc');
+    sim.clock = 13 / 24 * Balance.dayLength;
+
+    // 11: the big map with the legend.
     await tester.tap(find.byKey(const Key('minimap')));
     await run(1);
-    await shot('09-mapa');
+    await shot('11-mapa');
     debugPrint('SHOT done');
   });
 }

@@ -33,11 +33,11 @@ xcrun simctl status_bar <simulátor> override --time 9:41 --batteryLevel 100 --c
 Jazyk: čeština (nastavení simulátoru cs) i angličtina, stejná sada.
 
 ## Skript
-Celou sadu (10 snímků) nafotí jeden příkaz na spuštěném simulátoru iPhone 6,9″:
+Celou sadu (12 snímků) nafotí jeden příkaz na spuštěném simulátoru iPhone 6,9″:
 ```
 bin/store-shots.sh <udid> cs 4 && bin/store-shots.sh <udid> en 4
 ```
-Skript nastaví jazyk a stavový řádek (9:41), spustí `integration_test/store_shots_test.dart` a vyfotí každou scénu (`SHOT <název>` v logu). Scény: titul, jízda, boj, granát, dispečink, zakázka, dílna, střecha, přívoz, mapa. Ladicí panel je skrytý přes `--dart-define=STORE_SHOTS=true`. Běh trvá asi 4 minuty; přes `nohup`, simulátor občas spadne.
+Skript nastaví jazyk a stavový řádek (9:41), spustí `integration_test/store_shots_test.dart` a vyfotí každou scénu (`SHOT <název>` v logu). Scény: titul, jízda, boj, granát, dispečink, zakázka, dílna, střecha, přívoz, tramvaj, noc, mapa (tramvaj a noc od M7). App Store bere nejvýš 10 snímků: do obchodu jde vše kromě `00-title` a `08-privoz`. Ladicí panel je skrytý přes `--dart-define=STORE_SHOTS=true`. Běh trvá asi 4 minuty; přes `nohup`, simulátor občas spadne.
 
 ## Rozměry
 - iPhone 6,9″: 1320 × 2868 (povinné). 6,5″ App Store dopočítá.
