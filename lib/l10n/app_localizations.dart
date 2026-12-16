@@ -1270,6 +1270,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'snow'**
   String get skySnow;
+
+  /// No description provided for @districtDejvice.
+  ///
+  /// In en, this message translates to:
+  /// **'Dejvice'**
+  String get districtDejvice;
+
+  /// No description provided for @districtHanspaulka.
+  ///
+  /// In en, this message translates to:
+  /// **'Hanspaulka'**
+  String get districtHanspaulka;
+
+  /// No description provided for @districtOrechovka.
+  ///
+  /// In en, this message translates to:
+  /// **'Ořechovka'**
+  String get districtOrechovka;
+
+  /// No description provided for @districtSarka.
+  ///
+  /// In en, this message translates to:
+  /// **'Šárka'**
+  String get districtSarka;
+
+  /// No description provided for @districtLysolaje.
+  ///
+  /// In en, this message translates to:
+  /// **'Lysolaje'**
+  String get districtLysolaje;
+
+  /// No description provided for @districtBaba.
+  ///
+  /// In en, this message translates to:
+  /// **'Baba'**
+  String get districtBaba;
+
+  /// No description provided for @districtPodbaba.
+  ///
+  /// In en, this message translates to:
+  /// **'Podbaba'**
+  String get districtPodbaba;
+
+  /// No description provided for @districtPodhori.
+  ///
+  /// In en, this message translates to:
+  /// **'Podhoří'**
+  String get districtPodhori;
+
+  /// No description provided for @districtBubenec.
+  ///
+  /// In en, this message translates to:
+  /// **'Nový Bubeneč'**
+  String get districtBubenec;
+
+  /// No description provided for @districtOldBubenec.
+  ///
+  /// In en, this message translates to:
+  /// **'Starý Bubeneč'**
+  String get districtOldBubenec;
+
+  /// No description provided for @msgDistrictWon.
+  ///
+  /// In en, this message translates to:
+  /// **'{district} is yours'**
+  String msgDistrictWon(String district);
+
+  /// No description provided for @msgDistrictLost.
+  ///
+  /// In en, this message translates to:
+  /// **'You lost your hold on {district}'**
+  String msgDistrictLost(String district);
+
+  /// No description provided for @msgTribute.
+  ///
+  /// In en, this message translates to:
+  /// **'Your districts paid {amount} CZK'**
+  String msgTribute(String amount);
+
+  /// No description provided for @districtsToggle.
+  ///
+  /// In en, this message translates to:
+  /// **'Districts'**
+  String get districtsToggle;
+
+  /// Pause menu: the district the player is in and their influence there.
+  ///
+  /// In en, this message translates to:
+  /// **'{district} · influence {percent} %'**
+  String districtInfluence(String district, String percent);
+
+  /// No description provided for @districtOwned.
+  ///
+  /// In en, this message translates to:
+  /// **'yours'**
+  String get districtOwned;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

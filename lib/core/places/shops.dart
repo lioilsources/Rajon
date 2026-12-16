@@ -76,6 +76,23 @@ class Shops {
 
   /// The price of [order] for the player now, or null when it cannot be bought.
   double? price(PlayerState p, ShopOrder order) {
+    final base = _basePrice(p, order);
+    if (base == null || !_discounted.contains(order.item)) return base;
+    final at = sim.vehicleById(p.vehicleId)?.pos ?? p.pos;
+    return (base * sim.influence.priceFactor(at)).ceilToDouble();
+  }
+
+  /// What the pump, the workshop and the bistro sell cheaper in the player's districts (M9a).
+  static const _discounted = {
+    ShopItem.food,
+    ShopItem.refuel,
+    ShopItem.repair,
+    ShopItem.plate,
+    ShopItem.wash,
+    ShopItem.paint,
+  };
+
+  double? _basePrice(PlayerState p, ShopOrder order) {
     final v = sim.vehicleById(p.vehicleId);
     return switch (order.item) {
       ShopItem.food => p.hp >= Balance.playerMaxHp ? null : Balance.priceFood,

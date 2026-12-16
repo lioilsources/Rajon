@@ -2,6 +2,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
+import '../core/balance.dart';
 import '../core/map/world_data.dart';
 import '../core/vec2.dart';
 import '../game/map_assets.dart';
@@ -47,6 +48,75 @@ final Expando<(Path, Path, List<Offset>)> _railPaths = Expando();
   }
   return (tram, train, stops);
 }();
+
+/// Each district's area in overview pixels, as runs of grid cells (M9a); built once per map.
+final Expando<List<Path>> _districtPaths = Expando();
+
+List<Path> districtPaths(MapAssets map) => _districtPaths[map] ??= () {
+  final d = map.world.districts;
+  final paths = [for (final _ in d.districts) Path()];
+  final k = d.cell / map.world.overviewMetresPerPixel;
+  final ox = (d.originX - map.world.minX) / map.world.overviewMetresPerPixel;
+  final oy = (d.originY - map.world.minY) / map.world.overviewMetresPerPixel;
+  for (var j = 0; j < d.height; j++) {
+    var i = 0;
+    while (i < d.width) {
+      final v = d.cells[j * d.width + i];
+      var e = i + 1;
+      while (e < d.width && d.cells[j * d.width + e] == v) {
+        e++;
+      }
+      if (v > 0 && v <= paths.length) {
+        paths[v - 1].addRect(Rect.fromLTRB(ox + i * k, oy + j * k, ox + e * k, oy + (j + 1) * k));
+      }
+      i = e;
+    }
+  }
+  return paths;
+}();
+
+/// Colour of a district by the player's [influence] (0 the gang's, 100 the player's).
+Color districtColour(double influence) {
+  final t = (influence / Balance.influenceMax).clamp(0.0, 1.0);
+  final owned = influence >= Balance.influenceOwned;
+  return Color.lerp(Palette.gang, Palette.accent, t)!.withValues(alpha: owned ? 0.34 : 0.18);
+}
+
+/// Districts tinted by influence, with names and percentages (M9a).
+void paintDistricts(Canvas canvas, MapAssets map, List<double> influence, AppLocalizations l, double k) {
+  final paths = districtPaths(map);
+  final districts = map.world.districts.districts;
+  for (var i = 0; i < paths.length && i < influence.length; i++) {
+    canvas.drawPath(paths[i], Paint()..color = districtColour(influence[i]));
+  }
+  for (var i = 0; i < districts.length && i < influence.length; i++) {
+    final owned = influence[i] >= Balance.influenceOwned;
+    final tp = TextPainter(
+      textAlign: TextAlign.center,
+      textDirection: TextDirection.ltr,
+      text: TextSpan(
+        style: TextStyle(
+          color: Palette.text,
+          fontSize: 13 / k,
+          fontWeight: FontWeight.w800,
+          shadows: const [Shadow(blurRadius: 3, color: Color(0xFF000000))],
+        ),
+        children: [
+          TextSpan(text: districtName(l, districts[i].id)),
+          TextSpan(
+            text: '\n${influence[i].round()} %${owned ? ' · ${l.districtOwned}' : ''}',
+            style: TextStyle(
+              fontSize: 11 / k,
+              fontWeight: FontWeight.w600,
+              color: owned ? Palette.warm : Palette.muted,
+            ),
+          ),
+        ],
+      ),
+    )..layout();
+    tp.paint(canvas, overviewPoint(map, districts[i].center) - Offset(tp.width / 2, tp.height / 2));
+  }
+}
 
 /// Draws the tracks and stops; [k] is screen pixels per overview pixel.
 void paintRail(Canvas canvas, MapAssets map, double k) {
@@ -143,10 +213,13 @@ class _MinimapPainter extends CustomPainter {
 
 /// Full-screen map: pan with a finger, zoom with two. The game is paused meanwhile.
 class MapScreen extends StatefulWidget {
-  const MapScreen({super.key, required this.map, required this.player});
+  const MapScreen({super.key, required this.map, required this.player, this.influence = const []});
 
   final MapAssets map;
   final Vec2 player;
+
+  /// The player's influence per district; empty hides the districts layer.
+  final List<double> influence;
 
   @override
   State<MapScreen> createState() => _MapScreenState();
@@ -155,6 +228,9 @@ class MapScreen extends StatefulWidget {
 class _MapScreenState extends State<MapScreen> {
   final TransformationController _ctrl = TransformationController();
   bool _placed = false;
+
+  /// The districts layer is on by default (a switch in the legend).
+  static bool showDistricts = true;
 
   @override
   void dispose() {
@@ -189,13 +265,19 @@ class _MapScreenState extends State<MapScreen> {
                 boundaryMargin: const EdgeInsets.all(400),
                 child: CustomPaint(
                   size: Size(img.width.toDouble(), img.height.toDouble()),
-                  painter: _BigMapPainter(img, p, widget.map),
+                  painter: _BigMapPainter(img, p, widget.map, showDistricts ? widget.influence : const [], l),
                 ),
               ),
               Positioned(
                 right: 8,
                 bottom: 8,
-                child: SafeArea(child: MapLegend(key: const Key('legend'))),
+                child: SafeArea(
+                  child: MapLegend(
+                    key: const Key('legend'),
+                    districts: widget.influence.isEmpty ? null : showDistricts,
+                    onDistricts: (v) => setState(() => showDistricts = v),
+                  ),
+                ),
               ),
               Positioned(
                 left: 8,
@@ -214,7 +296,11 @@ class _MapScreenState extends State<MapScreen> {
 
 /// Role icons with their names (plan §7, Mapa).
 class MapLegend extends StatelessWidget {
-  const MapLegend({super.key});
+  const MapLegend({super.key, this.districts, this.onDistricts});
+
+  /// Whether the districts layer shows; null leaves the switch out.
+  final bool? districts;
+  final ValueChanged<bool>? onDistricts;
 
   @override
   Widget build(BuildContext context) {
@@ -247,6 +333,19 @@ class MapLegend extends StatelessWidget {
                 ],
               ),
             ),
+          if (districts != null)
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(l.districtsToggle, style: const TextStyle(color: Palette.text, fontSize: 12)),
+                Switch(
+                  key: const Key('districtsSwitch'),
+                  value: districts!,
+                  onChanged: onDistricts,
+                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+              ],
+            ),
         ],
       ),
     );
@@ -254,15 +353,18 @@ class MapLegend extends StatelessWidget {
 }
 
 class _BigMapPainter extends CustomPainter {
-  _BigMapPainter(this.image, this.player, this.map);
+  _BigMapPainter(this.image, this.player, this.map, this.influence, this.l);
 
   final ui.Image image;
   final Offset player;
   final MapAssets map;
+  final List<double> influence;
+  final AppLocalizations l;
 
   @override
   void paint(Canvas canvas, Size size) {
     canvas.drawImage(image, Offset.zero, Paint()..filterQuality = FilterQuality.medium);
+    if (influence.isNotEmpty) paintDistricts(canvas, map, influence, l, 1);
     paintRail(canvas, map, 1.5);
     for (final s in map.world.sites) {
       SiteStyle.paintBadge(canvas, overviewPoint(map, s.pos), 7, s.role);
@@ -272,5 +374,5 @@ class _BigMapPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_BigMapPainter old) => old.player != player;
+  bool shouldRepaint(_BigMapPainter old) => old.player != player || old.influence != influence;
 }

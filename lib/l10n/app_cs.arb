@@ -196,5 +196,21 @@
   "skyRain": "déšť",
   "skyStorm": "bouřka",
   "skyFog": "mlha",
-  "skySnow": "sněžení"
+  "skySnow": "sněžení",
+  "districtDejvice": "Dejvice",
+  "districtHanspaulka": "Hanspaulka",
+  "districtOrechovka": "Ořechovka",
+  "districtSarka": "Šárka",
+  "districtLysolaje": "Lysolaje",
+  "districtBaba": "Baba",
+  "districtPodbaba": "Podbaba",
+  "districtPodhori": "Podhoří",
+  "districtBubenec": "Nový Bubeneč",
+  "districtOldBubenec": "Starý Bubeneč",
+  "msgDistrictWon": "{district} je tvoje čtvrť",
+  "msgDistrictLost": "Čtvrť {district} ti vyklouzla",
+  "msgTribute": "Tvoje čtvrti platí {amount} Kč",
+  "districtsToggle": "Čtvrti",
+  "districtInfluence": "{district} · vliv {percent} %",
+  "districtOwned": "tvoje"
 }

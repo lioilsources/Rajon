@@ -436,5 +436,53 @@
   "skyRain": "rain",
   "skyStorm": "storm",
   "skyFog": "fog",
-  "skySnow": "snow"
+  "skySnow": "snow",
+  "districtDejvice": "Dejvice",
+  "districtHanspaulka": "Hanspaulka",
+  "districtOrechovka": "Ořechovka",
+  "districtSarka": "Šárka",
+  "districtLysolaje": "Lysolaje",
+  "districtBaba": "Baba",
+  "districtPodbaba": "Podbaba",
+  "districtPodhori": "Podhoří",
+  "districtBubenec": "Nový Bubeneč",
+  "districtOldBubenec": "Starý Bubeneč",
+  "msgDistrictWon": "{district} is yours",
+  "@msgDistrictWon": {
+    "placeholders": {
+      "district": {
+        "type": "String"
+      }
+    }
+  },
+  "msgDistrictLost": "You lost your hold on {district}",
+  "@msgDistrictLost": {
+    "placeholders": {
+      "district": {
+        "type": "String"
+      }
+    }
+  },
+  "msgTribute": "Your districts paid {amount} CZK",
+  "@msgTribute": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "districtsToggle": "Districts",
+  "districtInfluence": "{district} · influence {percent} %",
+  "@districtInfluence": {
+    "description": "Pause menu: the district the player is in and their influence there.",
+    "placeholders": {
+      "district": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "districtOwned": "yours"
 }

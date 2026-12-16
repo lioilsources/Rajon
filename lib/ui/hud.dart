@@ -13,6 +13,7 @@ import '../game/rajon_game.dart';
 import '../game/touch_input.dart';
 import '../l10n/app_localizations.dart';
 import 'place_panel.dart';
+import 'site_names.dart';
 
 /// Player-facing name of a vehicle kind (plan §8.2).
 String vehicleName(AppLocalizations l, VehicleKind k) => switch (k) {
@@ -67,6 +68,9 @@ String eventText(AppLocalizations l, SimEvent e) => switch (e.kind) {
   // A sound only; never shown (see RajonGame.lastEvent).
   SimEventKind.tramBell => '',
   SimEventKind.thunder => '',
+  SimEventKind.districtWon => l.msgDistrictWon(districtName(l, e.district ?? '')),
+  SimEventKind.districtLost => l.msgDistrictLost(districtName(l, e.district ?? '')),
+  SimEventKind.tribute => l.msgTribute(e.amount.round().toString()),
 };
 
 String jobName(AppLocalizations l, JobKind k) => switch (k) {

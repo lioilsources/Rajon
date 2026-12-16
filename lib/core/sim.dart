@@ -7,6 +7,7 @@ import 'combat/weapons.dart';
 import 'intent.dart';
 import 'map/collision_map.dart';
 import 'map/world_data.dart';
+import 'places/districts.dart';
 import 'places/jobs.dart';
 import 'places/shops.dart';
 import 'rng.dart';
@@ -113,6 +114,9 @@ enum SimEventKind {
   tramBell,
   railWait,
   thunder,
+  districtWon,
+  districtLost,
+  tribute,
 }
 
 class SimEvent {
@@ -125,6 +129,7 @@ class SimEvent {
     this.job,
     this.amount = 0,
     this.crewName,
+    this.district,
   });
 
   final SimEventKind kind;
@@ -141,6 +146,9 @@ class SimEvent {
 
   /// The crew member's name index (level up, back at the bar).
   final int? crewName;
+
+  /// The district won or lost, by its map id.
+  final String? district;
 }
 
 /// A ferry shuttling between two berths on its own.
@@ -179,7 +187,11 @@ class Sim implements TrafficHost, RailHost {
     combat = Combat(this);
     shops = Shops(this);
     jobs = Jobs(this);
+    influence = Influence(this);
   }
+
+  /// The player's influence by district (M9a).
+  late final Influence influence;
 
   /// Dispatch offers and the running job (plan §8.7).
   late final Jobs jobs;
@@ -429,6 +441,7 @@ class Sim implements TrafficHost, RailHost {
       if (job != null) jobs.command(players[i], job);
     }
     jobs.step(players.first, intents.first.interact);
+    influence.step();
     if (tick % Balance.ticksPerSecond == 0) _clearAbandoned();
     tick++;
     clock += _dt;
@@ -896,6 +909,7 @@ class Sim implements TrafficHost, RailHost {
     h.addInt(tick);
     h.addDouble(clock);
     weather.fingerprint(h.addInt, h.addDouble);
+    influence.fingerprint(h.addInt, h.addDouble);
     for (final t in rail.trains) {
       h.addInt(t.line);
       h.addDouble(t.s);
@@ -924,9 +938,9 @@ class Sim implements TrafficHost, RailHost {
   }
 
   /// Version of [toJson]; a save of another version starts a new game.
-  /// Version 3 (before M7) still loads: what it lacks starts from scratch.
-  static const int saveVersion = 4;
-  static const Set<int> _readable = {3, 4};
+  /// Versions 3 (before M7) and 4 (before M9) still load: what they lack starts from scratch.
+  static const int saveVersion = 5;
+  static const Set<int> _readable = {3, 4, 5};
 
   /// Versioned, JSON-ready snapshot of the state.
   Map<String, Object> toJson() => {
@@ -981,6 +995,7 @@ class Sim implements TrafficHost, RailHost {
     'combat': combat.toJson(),
     'sites': shops.toJson(),
     'jobs': jobs.toJson(),
+    'districts': influence.toJson(),
   };
 
   /// Restores a snapshot made by [toJson]. Ferry routes come from [world].
@@ -1071,6 +1086,7 @@ class Sim implements TrafficHost, RailHost {
     }
     sim.shops.loadJson(json['sites'] as List?);
     sim.jobs.loadJson((json['jobs'] as Map?)?.cast<String, Object?>());
+    sim.influence.loadJson((json['districts'] as Map?)?.cast<String, Object?>());
     sim.combat.loadJson((json['combat'] as Map?)?.cast<String, Object?>() ?? const {});
     return sim;
   }

@@ -29,4 +29,22 @@ void main() {
     expect(icons, hasLength(SiteRole.values.length));
     expect(find.text('Benzín'), findsOneWidget);
   });
+
+  testWidgets('the legend switches the districts layer when the map has it', (tester) async {
+    bool? shown;
+    Widget app(bool? districts) => MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      locale: const Locale('cs'),
+      home: Scaffold(
+        body: MapLegend(districts: districts, onDistricts: (v) => shown = v),
+      ),
+    );
+    await tester.pumpWidget(app(null));
+    expect(find.byKey(const Key('districtsSwitch')), findsNothing);
+    await tester.pumpWidget(app(true));
+    expect(find.text('Čtvrti'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('districtsSwitch')));
+    expect(shown, isFalse);
+  });
 }

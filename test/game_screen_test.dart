@@ -76,6 +76,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('pausePanel')), findsOneWidget);
     expect(find.byKey(const Key('pauseDate')), findsOneWidget);
+    // The district the player stands in, with the influence there (M9a).
+    expect(find.byKey(const Key('pauseDistrict')), findsOneWidget);
+    expect(find.textContaining('influence 20 %'), findsOneWidget);
     expect(find.textContaining('winter'), findsOneWidget);
     await tester.tap(find.byKey(const Key('infoSwitch')));
     await tester.pump();
