@@ -5,6 +5,7 @@ import 'package:rajon/core/intent.dart';
 import 'package:rajon/core/map/collision_map.dart';
 import 'package:rajon/core/map/world_data.dart';
 import 'package:rajon/core/places/base.dart';
+import 'package:rajon/core/places/jobs.dart';
 import 'package:rajon/core/sim.dart';
 import 'package:rajon/core/vec2.dart';
 
@@ -84,8 +85,16 @@ void main() {
     runUntil(sim, SimEventKind.raidWarning, 5);
     expect(runUntil(sim, SimEventKind.raidStart, Balance.raidWarning + 2), isNotNull);
     final raid = sim.gang.raid!;
-    expect(raid.raiders.length, raid.size);
+    // They come by car: the riders and those on foot make up the raid.
+    expect(raid.cars, isNotEmpty);
+    expect(raid.raiders.length + raid.cars.fold(0, (n, c) => n + c.riders), raid.size);
     p.hp = 1e9;
+    for (var t = 0; t < (Balance.raidCarDrive + 2) * 60 && raid.cars.isNotEmpty; t++) {
+      sim.step([PlayerIntent.idle]);
+      sim.events.clear();
+    }
+    expect(raid.cars, isEmpty);
+    expect(raid.raiders.length, raid.size);
     for (final a in raid.raiders) {
       a.hp = 0.01;
     }
@@ -154,5 +163,56 @@ void main() {
     expect(back.gang.restUntil, 3);
     expect(back.gang.beaten, 2);
     expect(back.fingerprint(), sim.fingerprint());
+  });
+
+  test('gang cars drive the road network to the target and let the raiders out there', () {
+    final sim = newSim();
+    sim.base.buy(baseSite());
+    final door = world.sites[baseSite()].door;
+    sim.players.first
+      ..pos = door
+      ..hp = 1e9;
+    lateOnDayOne(sim);
+    runUntil(sim, SimEventKind.raidStart, Balance.raidWarning + 5);
+    final raid = sim.gang.raid!;
+    final ids = [for (final c in raid.cars) c.vehicleId];
+    final start = {for (final id in ids) id: (sim.vehicleById(id)!.pos - door).length};
+    for (final d in start.values) {
+      expect(d, inInclusiveRange(Balance.raidCarFrom - 1, Balance.raidCarTo + 1));
+    }
+    for (var t = 0; t < (Balance.raidCarDrive + 2) * 60 && raid.cars.isNotEmpty; t++) {
+      sim.step([PlayerIntent.idle]);
+      sim.events.clear();
+    }
+    // At least one car got well closer before its raiders got out.
+    final closer = ids.where((id) {
+      final v = sim.vehicleById(id);
+      return v != null && (v.pos - door).length < start[id]! - 30;
+    });
+    expect(closer, isNotEmpty);
+    expect(raid.raiders, hasLength(raid.size));
+  });
+
+  test('"drive the gang out": a group in the gang district; downing it pays and adds influence', () {
+    final sim = newSim();
+    final site = world.sites.indexWhere((s) => s.role == SiteRole.dispatch);
+    final p = sim.players.first..pos = world.sites[site].door;
+    final offers = sim.jobs.offers(site);
+    final i = offers.indexWhere((o) => o.kind == JobKind.clear);
+    sim.step([PlayerIntent(job: JobCommand.take(i))]);
+    final job = sim.jobs.active!;
+    expect(job.group, hasLength(Balance.clearGroup));
+    final before = sim.influence.values[sim.gang.hqDistrict];
+    for (final a in sim.combat.actors.where((a) => job.group.contains(a.id))) {
+      a.dead = true;
+    }
+    final money = p.money;
+    sim.step([PlayerIntent.idle]);
+    expect(sim.jobs.active, isNull);
+    expect(p.money, money + offers[i].reward);
+    expect(sim.influence.values[sim.gang.hqDistrict], greaterThanOrEqualTo(before + Balance.clearInfluence));
+    // Not while the gang lies low.
+    sim.gang.restUntil = 99;
+    expect(sim.jobs.offers(site).where((o) => o.kind == JobKind.clear), isEmpty);
   });
 }

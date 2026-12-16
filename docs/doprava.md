@@ -72,3 +72,7 @@ Jádro v `lib/core/weather.dart`, čísla v `Balance` (oddíl seasons and weathe
   - zatažená obloha scénu ztmaví a mokrá silnice je tmavší.
 - Na mokré silnici se lampy odrážejí jako protáhlé pruhy světla a světlomety svítí víc.
 - Zvuky: hrom, smyčka deště a vítr ve sněžení nebo v bouřce (`tool/audio/make_sounds.py`). Ve videích do obchodů se smyčky deště a větru podkládají z logu (`LOOP` v `bin/video-sound.py`). Průchod na simulátoru: `integration_test/weather_tour_test.dart`.
+
+## Auta s trasou (M9c)
+
+`TrafficCar.route` je fronta konektorů, kterými auto projede; `_pickNext` je bere popořadě a při odbočení z trasy ji zahodí a jede náhodně dál. `Traffic.routeTo(pruh, cíl, dosah)` najde nejkratší cestu po pruzích (bez otoček, do 3 km) k pruhu, který vede do `dosah` metrů od cíle. Auto s `kept` doprava neodklízí, ani když je daleko od hráčů; uvolní ho ten, kdo ho poslal (gang po nájezdu). Takto jezdí auta gangu k nájezdu (`docs/boj.md`).

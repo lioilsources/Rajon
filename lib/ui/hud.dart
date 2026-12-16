@@ -85,6 +85,7 @@ String jobName(AppLocalizations l, JobKind k) => switch (k) {
   JobKind.hit => l.jobHit,
   JobKind.protect => l.jobProtect,
   JobKind.bomb => l.jobBomb,
+  JobKind.clear => l.jobClear,
 };
 
 /// What to do now for the running job.
@@ -94,6 +95,7 @@ String jobObjective(AppLocalizations l, Job j) => switch (j.offer.kind) {
   JobKind.hit => l.objHit,
   JobKind.protect => j.stage == 0 ? l.objProtectGo : l.objProtectGuard(j.timer.ceil().toString()),
   JobKind.bomb => j.stage == 0 ? l.objBombGo : l.objBombRun(j.timer.ceil().toString()),
+  JobKind.clear => l.objClear,
 };
 
 /// The running job's objective, under the top edge.

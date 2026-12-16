@@ -79,9 +79,14 @@ void main() {
     final (other, _) = atDispatch();
     for (final (i, s) in world.sites.indexed) {
       if (s.role != SiteRole.dispatch) continue;
-      final offers = sim.jobs.offers(i);
+      final all = sim.jobs.offers(i);
+      // The fourth, "drive the gang out", lies in the gang's district (M9c).
+      final clear = all.where((o) => o.kind == JobKind.clear).toList();
+      expect(clear, hasLength(1));
+      expect(sim.influence.at(clear.single.a), sim.gang.hqDistrict);
+      final offers = all.where((o) => o.kind != JobKind.clear).toList();
       expect(offers, hasLength(Balance.jobOffers));
-      expect([for (final o in offers) o.a], [for (final o in other.jobs.offers(i)) o.a]);
+      expect([for (final o in all) o.a], [for (final o in other.jobs.offers(i)) o.a]);
       for (final o in offers) {
         expect((o.a - s.door).length, inInclusiveRange(Balance.jobNear, Balance.jobFar));
         expect(o.reward, greaterThan(0));

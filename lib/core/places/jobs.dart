@@ -7,8 +7,9 @@ import '../rng.dart';
 import '../sim.dart';
 import '../vec2.dart';
 
-/// The five jobs of the prototype (plan §8.7), placed on the real map.
-enum JobKind { taxi, deliver, hit, protect, bomb }
+/// The five jobs of the prototype (plan §8.7), placed on the real map, and
+/// [clear]: drive the gang out of a corner of its district (M9c), a fourth offer.
+enum JobKind { taxi, deliver, hit, protect, bomb, clear }
 
 /// A job a dispatch offers: where it starts ([a]), where it ends ([b]) and the pay.
 class JobOffer {
@@ -42,6 +43,9 @@ class Job {
 
   /// The fare, the target or the VIP.
   int? actorId;
+
+  /// The gang's group to drive out ([JobKind.clear]).
+  final List<int> group = [];
 
   /// Guard time left, the bomb's fuse, planting progress, the next wave.
   double timer = 0, plant = 0, wave = 0;
@@ -105,7 +109,10 @@ class Jobs {
     final gen = generation[site] ?? 0;
     final r = Rng(sim.worldSeed ^ ((site + 1) * 0x9E3779B1) ^ (gen * 0x85EBCA6B));
     final out = <JobOffer>[];
-    final kinds = List.of(JobKind.values);
+    final kinds = [
+      for (final k in JobKind.values)
+        if (k != JobKind.clear) k,
+    ];
     for (var i = 0; i < Balance.jobOffers && _points.isNotEmpty; i++) {
       final kind = kinds.removeAt(r.nextInt(kinds.length));
       final a = _pick(r, s.door, Balance.jobNear, Balance.jobFar);
@@ -116,7 +123,25 @@ class Jobs {
           (Balance.jobBase[kind.index] + dist * Balance.jobPerMetre[kind.index]) * _repShare(Balance.repRewardBonus);
       out.add(JobOffer(kind, a, b, pay.roundToDouble()));
     }
+    final clear = _clearOffer(r);
+    if (clear != null) out.add(clear);
     return out;
+  }
+
+  /// "Drive the gang out": a road point in the gang's district, away from its seat;
+  /// only while the gang is about (M9c).
+  JobOffer? _clearOffer(Rng r) {
+    final g = sim.gang;
+    final seat = g.hq;
+    if (seat == null || sim.calendar.days.floor() < g.restUntil) return null;
+    final inf = sim.influence;
+    final there = [
+      for (final p in _points)
+        if (inf.at(p) == g.hqDistrict && (p - seat).length > Balance.hqWake) p,
+    ];
+    if (there.isEmpty) return null;
+    final a = there[r.nextInt(there.length)];
+    return JobOffer(JobKind.clear, a, a, (Balance.clearReward * _repShare(Balance.repRewardBonus)).roundToDouble());
   }
 
   /// 1 plus [bonus] scaled by the player's reputation (plan M7 §2.3).
@@ -167,6 +192,19 @@ class Jobs {
             .id;
       case JobKind.protect:
         job.actorId = sim.combat.spawnActor(ActorKind.vip, o.a).id;
+      case JobKind.clear:
+        for (var k = 0; k < Balance.clearGroup; k++) {
+          final ang = k * 2 * math.pi / Balance.clearGroup;
+          job.group.add(
+            sim.combat
+                .spawnActor(
+                  ActorKind.hostile,
+                  o.a + Vec2(math.sin(ang), -math.cos(ang)) * 4,
+                  hp: Balance.hostileHp * _repShare(Balance.repHostileBonus),
+                )
+                .id,
+          );
+        }
       case JobKind.deliver || JobKind.bomb:
         break;
     }
@@ -258,6 +296,12 @@ class Jobs {
       case JobKind.hit:
         final t = _actor(j);
         if (t == null || t.dead) _pay(p, o.reward);
+      case JobKind.clear:
+        final alive = sim.combat.actors.where((a) => j.group.contains(a.id) && !a.dead);
+        if (alive.isEmpty) {
+          sim.influence.add(o.a, Balance.clearInfluence);
+          _pay(p, o.reward);
+        }
       case JobKind.protect:
         final vip = _actor(j);
         if (vip == null || vip.dead) return _fail();

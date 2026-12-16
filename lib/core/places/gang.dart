@@ -23,7 +23,19 @@ class Raid {
   double warning = Balance.raidWarning;
   double left = Balance.raidDuration;
   final List<Actor> raiders = [];
+
+  /// Cars still bringing raiders: vehicle id, how many ride in it, seconds on the road.
+  final List<RaidCar> cars = [];
   bool get started => warning <= 0;
+}
+
+/// A gang car on its way to a raid.
+class RaidCar {
+  RaidCar(this.vehicleId, this.riders);
+
+  final int vehicleId;
+  final int riders;
+  double driven = 0, still = 0;
 }
 
 /// The rival gang (M9c, plan 06 §4): its seat in the district farthest from the
@@ -118,27 +130,113 @@ class Gang {
       r.warning -= dt;
       if (r.warning > 0) return;
       if (!_playerNear(r.at)) return _resolveAway(r);
-      for (var k = 0; k < r.size; k++) {
+      final byCar = _sendCars(r);
+      for (var k = byCar; k < r.size; k++) {
         final ang = rng.nextDouble() * 2 * math.pi;
-        final a = sim.combat.spawnActor(
-          ActorKind.hostile,
-          r.at + Vec2(math.sin(ang), -math.cos(ang)) * Balance.raidSpawnDistance,
-        )..home = r.at;
-        r.raiders.add(a);
+        _raider(r, r.at + Vec2(math.sin(ang), -math.cos(ang)) * Balance.raidSpawnDistance);
       }
       sim.events.add(SimEvent(SimEventKind.raidStart, district: _districtId(r), atBase: r.onBase));
       return;
     }
     r.left -= dt;
+    _unload(r, dt);
     // Raiders head for the target; once there they hold it.
     for (final a in r.raiders) {
       if (!a.dead && (a.pos - r.at).length > 6) a.stroll = r.at;
     }
-    if (r.raiders.every((a) => a.dead)) return _won(r);
+    if (r.cars.isEmpty && r.raiders.every((a) => a.dead)) return _won(r);
     if (r.left <= 0) {
-      sim.combat.actors.removeWhere(r.raiders.contains);
+      _clearRaid(r);
       _lost(r);
     }
+  }
+
+  Actor _raider(Raid r, Vec2 at, {double hp = Balance.hostileHp}) {
+    final a = sim.combat.spawnActor(ActorKind.hostile, at, hp: hp)..home = r.at;
+    r.raiders.add(a);
+    return a;
+  }
+
+  /// Puts gang cars on roads leading to the target; returns how many raiders ride.
+  /// The shortest drives win; a road that only leads round about is left out.
+  int _sendCars(Raid r) {
+    final net = sim.net;
+    final routes = <(double, int, List<int>)>[];
+    for (final li in net.lanesNear(r.at, Balance.raidCarTo)) {
+      final start = net.lanes[li].path.at(0);
+      if (!_carStart(start, r.at)) continue;
+      final route = sim.traffic.routeTo(li, r.at, Balance.raidCarStop);
+      if (route == null) continue;
+      var length = net.lanes[li].length;
+      for (final cid in route) {
+        length += net.connectors[cid].length + net.lanes[net.connectors[cid].toLane].length;
+      }
+      if (length > Balance.raidCarDetour * (start - r.at).length) continue;
+      routes.add((length, li, route));
+    }
+    routes.sort((a, b) => a.$1 != b.$1 ? a.$1.compareTo(b.$1) : a.$2.compareTo(b.$2));
+    final cars = (r.size / Balance.raidCarSeats).ceil();
+    var riding = 0;
+    final used = <int>{};
+    for (final (_, li, route) in routes) {
+      if (r.cars.length >= cars || riding >= r.size) break;
+      if (!used.add(net.lanes[li].edge)) continue;
+      final c = sim.traffic.addCar(sim, r.cars.length.isEven ? VehicleKind.van : VehicleKind.sedan, li, 1, speed: 6)
+        ..kept = true
+        ..fleeing = true;
+      c.route.addAll(route);
+      // The first turn is already picked from the lane's end.
+      if (route.isNotEmpty) c.next = c.route.removeAt(0);
+      final n = math.min(Balance.raidCarSeats, r.size - riding);
+      r.cars.add(RaidCar(c.vehicle.id, n));
+      riding += n;
+    }
+    return riding;
+  }
+
+  bool _carStart(Vec2 p, Vec2 target) {
+    final d = (p - target).length;
+    if (d < Balance.raidCarFrom || d > Balance.raidCarTo) return false;
+    return sim.players.any((pl) => (pl.pos - p).length < Balance.raidCarViewer);
+  }
+
+  /// Cars that have arrived, stalled or been shot up let their raiders out.
+  void _unload(Raid r, double dt) {
+    for (final car in List.of(r.cars)) {
+      final v = sim.vehicleById(car.vehicleId);
+      car.driven += dt;
+      if (v != null) car.still = v.speed.abs() < 0.5 ? car.still + dt : 0;
+      final out =
+          v == null ||
+          v.wreck ||
+          v.burning ||
+          (v.pos - r.at).length < Balance.raidCarStop ||
+          car.driven > Balance.raidCarDrive ||
+          car.still > Balance.raidCarStill;
+      if (!out) continue;
+      r.cars.remove(car);
+      if (v == null) continue;
+      sim.traffic.release(v.id);
+      v.speed = 0;
+      final hurt = v.wreck || v.burning;
+      for (var k = 0; k < car.riders; k++) {
+        final side = k.isEven ? 1.0 : -1.0;
+        _raider(
+          r,
+          v.local(-k * 0.9, side * (v.spec.width / 2 + 0.9)),
+          hp: hurt ? Balance.hostileHp / 2 : Balance.hostileHp,
+        );
+      }
+    }
+  }
+
+  void _clearRaid(Raid r) {
+    sim.combat.actors.removeWhere(r.raiders.contains);
+    for (final car in r.cars) {
+      final c = sim.traffic.carOf(car.vehicleId);
+      if (c != null) c.kept = false;
+    }
+    r.cars.clear();
   }
 
   /// Nobody there to fight: the guards, the turret, the wall and the medic decide.
@@ -216,7 +314,7 @@ class Gang {
     raidDay = math.max(raidDay, restUntil);
     final r = raid;
     if (r != null) {
-      sim.combat.actors.removeWhere(r.raiders.contains);
+      _clearRaid(r);
       raid = null;
     }
     for (final p in sim.players) {

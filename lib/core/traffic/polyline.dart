@@ -132,12 +132,19 @@ class Polyline {
         () {
           final t = i / segments, u = 1 - t;
           final a = u * u * u, b = 3 * u * u * t, c = 3 * u * t * t, e = t * t * t;
-          return Vec2(
-            p0.x * a + p1.x * b + p2.x * c + p3.x * e,
-            p0.y * a + p1.y * b + p2.y * c + p3.y * e,
-          );
+          return Vec2(p0.x * a + p1.x * b + p2.x * c + p3.x * e, p0.y * a + p1.y * b + p2.y * c + p3.y * e);
         }(),
     ]);
+  }
+
+  /// Smallest distance from [p] to the polyline.
+  double distanceTo(Vec2 p) {
+    var best = double.infinity;
+    for (var i = 0; i < points.length - 1; i++) {
+      final d = _ptSeg(p, points[i], points[i + 1]);
+      if (d < best) best = d;
+    }
+    return points.length == 1 ? (p - points.first).length : best;
   }
 
   /// Smallest distance between two polylines (segment to segment).

@@ -855,4 +855,18 @@ abstract final class Balance {
   static const int hqDefenders = 8;
   static const double hqHp = 80, hqWake = 140, hqSleep = 320, hqReward = 1500;
   static const int gangRestDays = 3;
+
+  /// Raiders come by car (2–3 cars, up to [raidCarSeats] each) from a road this far out,
+  /// no farther than this from a player; they get out at [raidCarStop] metres from the
+  /// target, or after [raidCarDrive] seconds, or when the car stands still.
+  static const int raidCarSeats = 3;
+  static const double raidCarFrom = 80, raidCarTo = 160, raidCarViewer = 165;
+  static const double raidCarStop = 22, raidCarDrive = 45, raidCarStill = 4;
+
+  /// A gang car's drive may be at most this many times the straight distance.
+  static const double raidCarDetour = 2.2;
+
+  /// "Drive the gang out" (dispatch): a group in the gang's district; pay and influence there.
+  static const int clearGroup = 5;
+  static const double clearReward = 450, clearInfluence = 20;
 }

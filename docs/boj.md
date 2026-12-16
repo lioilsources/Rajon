@@ -117,7 +117,10 @@ Soupeřící gang **Fialová ruka** (smyšlený, fialová barva) sídlí u silni
 - **Nájezd**: nejvýš jeden za herní den, od druhého dne. Přijde jen na hráče, který má základnu nebo aspoň jednu čtvrť.
   - Cíl je základna (s pravděpodobností 50 %, když má hráč i čtvrti) nebo náhodná hráčova čtvrť.
   - Začne v náhodnou hodinu mezi 9 a 22. Minutu předem přijde varování a minimapa i scéna ukážou cíl.
-- **Když je hráč do 220 m od cíle**, přijde 4–8 nájezdníků (každé 2 dny o jednoho víc) ze vzdálenosti 45 m. Jdou k cíli a drží ho.
+- **Když je hráč do 220 m od cíle**, přijde 4–8 nájezdníků (každé 2 dny o jednoho víc). Jdou k cíli a drží ho.
+  - Většina přijede **auty gangu** (dodávka a sedan, nejvýš 3 v autě). Auto vyjede z pruhu 80–160 m od cíle, který hráč vidí, a jede po silniční síti nejkratší trasou (`Traffic.routeTo`). Trasa smí být nejvýš 2,2× delší než vzdušná čára.
+  - Nájezdníci vystoupí do 22 m od cíle, po 45 s jízdy, když auto 4 s stojí, nebo když je auto rozstřílené (pak s polovičním zdravím).
+  - Kdo se do aut nevejde (žádná vhodná trasa), přijde pěšky ze vzdálenosti 45 m.
   - Když padnou všichni, nájezd je odražený: 300 Kč a +10 vlivu.
   - Když za 150 s nepadnou, gang vyhrál: čtvrť ztratí 25 vlivu, základna polovinu skladu.
 - **Když hráč není poblíž**, rozhodne obrana:
@@ -129,4 +132,7 @@ Soupeřící gang **Fialová ruka** (smyšlený, fialová barva) sídlí u silni
   - Když padnou všichni, gang přišel o sídlo: 1500 Kč a čtvrť sídla je hráčova (vliv 100).
   - Pak gang 3 herní dny nic nepodnikne a sídlo se znovu obsadí.
 - Ukládá se v klíči `gang`: stav náhody, den dalšího nájezdu, klid po porážce a počet porážek. Rozběhnutý nájezd se neukládá (jako zakázka).
-- Na nájezdy auty plán počítal; zatím přicházejí pěšky.
+- **Vyhnat gang**: dispečink nabízí jako čtvrtou zakázku (mimo tři dané semínkem) vyčištění rohu ve čtvrti gangu.
+  - Na silnici v té čtvrti, dál než 140 m od sídla, čeká 5 nepřátel.
+  - Když padnou, zakázka zaplatí 450 Kč (s pověstí víc) a +20 vlivu v té čtvrti.
+  - Zakázka se nenabízí, dokud gang leží v klidu po ztrátě sídla.

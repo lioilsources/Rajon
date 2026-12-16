@@ -604,5 +604,7 @@
         "type": "String"
       }
     }
-  }
+  },
+  "jobClear": "Drive the gang out",
+  "objClear": "Clear the gang out of the marked corner"
 }

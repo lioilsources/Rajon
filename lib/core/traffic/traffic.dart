@@ -81,6 +81,12 @@ class TrafficCar {
   /// Drives off from gunfire: faster, ignores lights and signs.
   bool fleeing = false;
 
+  /// Connectors to take next, in order (a gang car driving to a raid, M9c); empty: pick at random.
+  final List<int> route = [];
+
+  /// Not taken away when far from the players (the gang lets it go itself).
+  bool kept = false;
+
   /// Why it drives as it does (debug): what limits it, why it may not enter.
   String limit = '', denied = '';
 
@@ -127,7 +133,7 @@ class Traffic {
     final l = net.lanes[lane];
     final v = host.spawnVehicle(kind, l.path.at(s), RoadNet.heading(l.path.dirAt(s)));
     final c = TrafficCar(v, lane, s)..speed = speed;
-    c.next = next ?? _pickNext(l);
+    c.next = next ?? _pickNext(l, c);
     cars.add(c);
     _byVehicle[v.id] = c;
     _place(c);
@@ -596,7 +602,7 @@ class Traffic {
         c.granted = false;
         c.stoppedAtSign = false;
         c.wait = 0;
-        c.next = _pickNext(net.lanes[c.lane]);
+        c.next = _pickNext(net.lanes[c.lane], c);
       } else {
         final lane = net.lanes[c.lane];
         if (c.s < lane.length) return;
@@ -617,8 +623,13 @@ class Traffic {
     }
   }
 
-  int _pickNext(Lane lane) {
+  int _pickNext(Lane lane, [TrafficCar? car]) {
     if (lane.out.isEmpty) return -1;
+    final route = car?.route;
+    if (route != null && route.isNotEmpty) {
+      if (lane.out.contains(route.first)) return route.removeAt(0);
+      route.clear();
+    }
     var total = 0.0;
     final w = <double>[];
     for (final cid in lane.out) {
@@ -663,6 +674,7 @@ class Traffic {
     for (final c in List.of(cars)) {
       final d = _nearestViewer(host, c.vehicle.pos);
       final stuck = c.still > Balance.stuckRemoveAfter && d > Balance.outOfView;
+      if (c.kept) continue;
       if (d > Balance.bubbleRadius + 15 || stuck) {
         if (stuck) {
           stuckRemoved++;
@@ -673,6 +685,45 @@ class Traffic {
         _remove(host, c);
       }
     }
+  }
+
+  /// The connectors from the end of [fromLane] to a lane passing within [reach] of [goal]
+  /// (shortest by length), or null when there is no way.
+  List<int>? routeTo(int fromLane, Vec2 goal, double reach) {
+    bool arrives(int li) => net.lanes[li].path.distanceTo(goal) <= reach;
+    if (arrives(fromLane)) return [];
+    final dist = <int, double>{fromLane: 0};
+    final via = <int, int>{};
+    final open = <int>{fromLane};
+    while (open.isNotEmpty) {
+      var li = open.first;
+      for (final o in open) {
+        if (dist[o]! < dist[li]! || (dist[o] == dist[li] && o < li)) li = o;
+      }
+      open.remove(li);
+      if (li != fromLane && arrives(li)) {
+        final out = <int>[];
+        for (var at = li; at != fromLane;) {
+          final cid = via[at]!;
+          out.add(cid);
+          at = net.connectors[cid].fromLane;
+        }
+        return out.reversed.toList();
+      }
+      final base = dist[li]! + net.lanes[li].length;
+      if (base > 3000) continue;
+      for (final cid in net.lanes[li].out) {
+        final conn = net.connectors[cid];
+        if (conn.turn == Turn.uturn) continue;
+        final nd = base + conn.length;
+        if (nd < (dist[conn.toLane] ?? double.infinity)) {
+          dist[conn.toLane] = nd;
+          via[conn.toLane] = cid;
+          open.add(conn.toLane);
+        }
+      }
+    }
+    return null;
   }
 
   /// How many cars the bubble around the players should hold.
