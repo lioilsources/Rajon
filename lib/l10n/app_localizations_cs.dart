@@ -657,4 +657,60 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get skySnow => 'sněžení';
+
+  @override
+  String get districtDejvice => 'Dejvice';
+
+  @override
+  String get districtHanspaulka => 'Hanspaulka';
+
+  @override
+  String get districtOrechovka => 'Ořechovka';
+
+  @override
+  String get districtSarka => 'Šárka';
+
+  @override
+  String get districtLysolaje => 'Lysolaje';
+
+  @override
+  String get districtBaba => 'Baba';
+
+  @override
+  String get districtPodbaba => 'Podbaba';
+
+  @override
+  String get districtPodhori => 'Podhoří';
+
+  @override
+  String get districtBubenec => 'Nový Bubeneč';
+
+  @override
+  String get districtOldBubenec => 'Starý Bubeneč';
+
+  @override
+  String msgDistrictWon(String district) {
+    return '$district je tvoje čtvrť';
+  }
+
+  @override
+  String msgDistrictLost(String district) {
+    return 'Čtvrť $district ti vyklouzla';
+  }
+
+  @override
+  String msgTribute(String amount) {
+    return 'Tvoje čtvrti platí $amount Kč';
+  }
+
+  @override
+  String get districtsToggle => 'Čtvrti';
+
+  @override
+  String districtInfluence(String district, String percent) {
+    return '$district · vliv $percent %';
+  }
+
+  @override
+  String get districtOwned => 'tvoje';
 }

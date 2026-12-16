@@ -84,9 +84,9 @@ class FeedbackWatcher {
 
   static Cue? eventCue(SimEventKind k) => switch (k) {
     SimEventKind.pickedUp => Cue.pickup,
-    SimEventKind.paid => Cue.cash,
-    SimEventKind.jobDone || SimEventKind.crewLevelUp => Cue.done,
-    SimEventKind.jobFailed || SimEventKind.died || SimEventKind.crewDown => Cue.fail,
+    SimEventKind.paid || SimEventKind.tribute => Cue.cash,
+    SimEventKind.jobDone || SimEventKind.crewLevelUp || SimEventKind.districtWon => Cue.done,
+    SimEventKind.jobFailed || SimEventKind.died || SimEventKind.crewDown || SimEventKind.districtLost => Cue.fail,
     SimEventKind.refused ||
     SimEventKind.noAmmo ||
     SimEventKind.mineLimit ||

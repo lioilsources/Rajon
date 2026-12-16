@@ -25,3 +25,18 @@ String siteName(AppLocalizations l, Site s) {
   };
   return names[s.index % names.length];
 }
+
+/// The district's name by its map id (M9a); an unknown id shows as it is.
+String districtName(AppLocalizations l, String id) => switch (id) {
+  'dejvice' => l.districtDejvice,
+  'hanspaulka' => l.districtHanspaulka,
+  'orechovka' => l.districtOrechovka,
+  'sarka' => l.districtSarka,
+  'lysolaje' => l.districtLysolaje,
+  'baba' => l.districtBaba,
+  'podbaba' => l.districtPodbaba,
+  'podhori' => l.districtPodhori,
+  'bubenec' => l.districtBubenec,
+  'old_bubenec' => l.districtOldBubenec,
+  _ => id,
+};

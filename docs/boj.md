@@ -82,3 +82,16 @@ Panel v ladicím buildu má tlačítka Pancíř, Oprava a + parťák. Do M5 zast
   - Odměny za zakázky a odolnost cílů rostou s pověstí, při 100 o polovinu, resp. o 40 %.
   - Co je zamčené pověstí, ukazuje panel místo ceny („Pověst 40“).
 - **Uložení:** verze 4. Uložená hra verze 3 se načte s nulovou pověstí a bez vylepšení.
+
+## Čtvrti a vliv (M9a)
+
+Mapa je rozdělená na 10 čtvrtí (`tool/map/districts.py`, hranice po hlavních ulicích, tratích a řece). V každé má hráč **vliv** 0–100; zbytek patří soupeřícímu gangu (M9c). Nová hra začíná všude na 20. Logika je v `lib/core/places/districts.dart`, čísla v sekci „districts and influence“ v `balance.dart`.
+
+- Splněná zakázka přidá 14 ve čtvrti, kde skončila; nesplněná 5 ubere. Sestřelený nepřítel přidá 1,5 tam, kde padl.
+- Vliv se sám vrací k 20, o 6 bodů za herní den (nahoru i dolů).
+- Od 60 je čtvrť **hráčova** (zpráva „… je tvoje čtvrť“, při ztrátě „Čtvrť … ti vyklouzla“):
+  - pumpa, dílna a bistro v ní účtují o 25 % méně (jídlo, palivo, oprava, pancíř, mytí, barva);
+  - hlídky nepřátel v ní chodí po jednom;
+  - každý nový herní den zaplatí 120 Kč (výběr ze všech hráčových čtvrtí naráz).
+- Velká mapa barví čtvrti od barvy gangu (fialová) po barvu hráče (oranžová) a ukazuje jméno a procento; přepínač „Čtvrti“ v legendě vrstvu skryje. Pauza ukazuje čtvrť, kde hráč stojí, a vliv v ní.
+- Uložení verze 5 nese vliv podle id čtvrti; starší uložení začne všude na 20.

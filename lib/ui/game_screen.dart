@@ -95,6 +95,16 @@ class _GameView extends StatefulWidget {
 }
 
 class _GameViewState extends State<_GameView> {
+  /// The district the player stands in and their influence there (M9a).
+  String? _districtLine(AppLocalizations l) {
+    final sim = _game.sim;
+    final i = sim.influence.at(sim.players.first.pos);
+    if (i < 0) return null;
+    final v = sim.influence.values[i];
+    final name = districtName(l, sim.influence.map.districts[i].id);
+    return l.districtInfluence(name, '${v.round()}') + (sim.influence.owned(i) ? ' · ${l.districtOwned}' : '');
+  }
+
   final DebugStats _stats = DebugStats();
   final TouchInput _touch = TouchInput();
   late final RajonGame _game = RajonGame(map: widget.map, sim: widget.saved, stats: _stats, touch: _touch);
@@ -127,7 +137,11 @@ class _GameViewState extends State<_GameView> {
     _save();
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => MapScreen(map: widget.map, player: _game.sim.players.first.pos),
+        builder: (_) => MapScreen(
+          map: widget.map,
+          player: _game.sim.players.first.pos,
+          influence: List.of(_game.sim.influence.values),
+        ),
       ),
     );
     if (mounted) _game.resumeEngine();
@@ -172,6 +186,12 @@ class _GameViewState extends State<_GameView> {
                     (_game.sim.weatherOn ? ' · ${skyName(l, _game.sim.weather.sky)}' : ''),
                 style: const TextStyle(color: Palette.muted),
               ),
+              if (_districtLine(l) case final line?)
+                Text(
+                  line,
+                  key: const Key('pauseDistrict'),
+                  style: const TextStyle(color: Palette.muted),
+                ),
               ValueListenableBuilder<bool>(
                 valueListenable: Settings.info,
                 builder: (context, info, _) => SwitchListTile(

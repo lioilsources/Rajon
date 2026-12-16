@@ -133,8 +133,12 @@ void main() {
     expect(target.hp, Balance.jobHitHp);
     target.dead = true;
     final money = p.money;
+    final district = sim.influence.at(p.pos);
+    final before = sim.influence.values[district];
     sim.step([PlayerIntent.idle]);
     expect(p.money, money + offer.reward);
+    // A job done raises the player's influence where it ends (M9a).
+    expect(sim.influence.values[district], closeTo(before + Balance.influenceJob, 0.01));
     sim.jobs.generation.clear();
     offerUntil(sim, JobKind.protect);
     take(sim, JobKind.protect);

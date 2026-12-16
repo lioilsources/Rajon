@@ -143,3 +143,28 @@ def test_sample_has_rail_graph(monkeypatch) -> None:
             a, b = (e["a"], e["b"]) if fwd else (e["b"], e["a"])
             assert at is None or at == a
             at = b
+
+
+def test_sample_districts_cover_the_map() -> None:
+    import districts
+
+    import yaml
+
+    osm, bbox = build.load_snapshot(FIXTURE)
+    overrides = yaml.safe_load(OVERRIDES.read_text(encoding="utf-8"))
+    overrides["districts"] = [
+        {"id": "west", "at": [50.1005, 14.3925]},
+        {"id": "east", "at": [50.1005, 14.3970]},
+        {"id": "far", "at": [50.2, 14.5]},  # outside: dropped with a warning
+    ]
+    report = build.Report()
+    mb = build.MapBuild(osm, bbox, overrides, report)
+    mb.run()
+    assert [d[0] for d in mb.districts] == ["west", "east"]
+    assert any("far" in w for w in report.warnings)
+    grid = mb.district_grid
+    assert grid.min() == 1 and grid.max() == 2
+    # Each seed owns its own cell and the west seed lies west of the east one.
+    x0, y0, _, _ = mb.world
+    for k, (_, x, y) in enumerate(mb.districts):
+        assert grid[int((y - y0) / districts.CELL), int((x - x0) / districts.CELL)] == k + 1

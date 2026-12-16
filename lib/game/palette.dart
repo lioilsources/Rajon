@@ -10,4 +10,7 @@ abstract final class Palette {
   static const Color muted = Color(0xFFA89F92);
   static const Color accent = Color(0xFFE25B2A);
   static const Color warm = Color(0xFFF0C36A);
+
+  /// The rival gang's colour on the map (M9).
+  static const Color gang = Color(0xFF6C5BD6);
 }

@@ -44,10 +44,12 @@ Místní metry kolem středu výřezu: x na východ, y na jih (na obrazovce dol�
 | zastávky: počet; kolej, vzdálenost od A (dm) | u16; u16, u16 |
 | železniční přejezdy: počet; kolej, vzdálenost od A (dm), úsek silnice | u16; u16, u16, u32 |
 | trasy: počet; druh, rezerva, počet kroků; krok: kolej + 1, záporně proti směru A → B | u16; u8, u8, u16; i16… |
+| čtvrti: počet; id (u8 délka + UTF-8), x, y semínka | u8; … f32, f32 |
+| mřížka čtvrtí: šířka, výška, x0, y0, velikost buňky (m); index čtvrti + 1 po řádcích (0 žádná) | u16, u16, f32, f32, f32; u8 × w·h |
 
 Druhy překážek: 1 budova, 2 plot, 3 zeď, 4 živý plot, 5 skalní hrana, 6 trať, 7 břeh, 8 hranice mapy. Branky, přechody silnic přes ploty a koleje, mosty a mola už jsou z překážek vyříznuté. Kolize se staví z celé mapy najednou, aby nezávisely na načtených dlaždicích.
 
-Verze `world.bin` je 7 (dlaždice mají dál verzi 1). Povrch po 1 m má příznaky 1 silnice, 2 chůze (chodník, cesta, schody, náměstí, molo, přechod), 4 splavná voda (voda bez mol). Stání lodí hledá `tool/map/extras.py` u konců mol, marín a přístavišť přívozu: místo ve vodě, kam se vejde trup 8 × 3 m souběžně s břehem a jeho bok je do 2 m od břehu. Přívoz je cesta `route=ferry` se stáním na obou koncích. Parkovací místa leží podél obytných ulic širokých aspoň 5,5 m po 7 m, ne blíž než 14 m ke křižovatce, přechodu nebo semaforu; která z nich obsadí auto, rozhoduje semínko světa ve hře.
+Verze `world.bin` je 8 (dlaždice mají dál verzi 1). Povrch po 1 m má příznaky 1 silnice, 2 chůze (chodník, cesta, schody, náměstí, molo, přechod), 4 splavná voda (voda bez mol). Stání lodí hledá `tool/map/extras.py` u konců mol, marín a přístavišť přívozu: místo ve vodě, kam se vejde trup 8 × 3 m souběžně s břehem a jeho bok je do 2 m od břehu. Přívoz je cesta `route=ferry` se stáním na obou koncích. Parkovací místa leží podél obytných ulic širokých aspoň 5,5 m po 7 m, ne blíž než 14 m ke křižovatce, přechodu nebo semaforu; která z nich obsadí auto, rozhoduje semínko světa ve hře.
 
 Parkuje se napůl na chodníku, kde chodník je; bez chodníku jen v ulicích širokých aspoň 8 m, celou šířkou auta na vozovce.
 
@@ -80,3 +82,5 @@ Celá mapa po 2 m na pixel pro minimapu a velkou mapu.
 
 Kolejový graf (`tool/map/rail.py`, M7b) staví z `railway=tram|light_rail` tramvajové a z `railway=rail|narrow_gauge` vlakové koleje, bez tunelů a bez kolejí `service=yard|siding|spur`. Zastávka (`railway=tram_stop`, `public_transport=stop_position` s `tram`/`train=yes`) leží na každé koleji svého druhu do 12 m, nádraží a zastávka vlaku (`railway=station|halt`) do 60 m; dvě zastávky na jedné koleji blíž než 30 m jsou jedna. Železniční přejezd je křížení vlakové koleje s úsekem silnice do 15 m od uzlu `railway=level_crossing`. Snímek nemá relace linek, proto trasy vedou nejkratší cestou mezi konci kolejí (většinou na okraji mapy); kratší než 400 m se zahodí.
 
+
+Čtvrti (`tool/map/districts.py`, M9a) rostou ze semínek v `districts:` v `overrides.yaml` po mřížce 16 m. Buňka na hlavní ulici (secondary a výš), na koleji nebo na vodě stojí 30× víc než volná plocha, takže hranice sedají na hlavní ulice, tratě a řeku. Id čtvrti je klíč jména v ARB (`district_<id>`).

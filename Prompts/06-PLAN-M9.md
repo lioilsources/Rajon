@@ -49,19 +49,21 @@ Hráč si postaví **základnu**, rozšiřuje **vliv po čtvrtích** Hanspaulky 
 
 | Krok | Obsah | Vydání |
 |---|---|---|
-| M8 | počasí a roční období (hotovo v main) | v0.5.0-alpha spolu s M9a? |
-| M9a | čtvrti z OSM, vliv, mapa vlivu, výhody hráčovy čtvrti | v0.5.0-alpha |
+| M8 | počasí a roční období (hotovo) | v0.5.0-alpha (vydáno 16. 12.) |
+| M9a | čtvrti z OSM, vliv, mapa vlivu, výhody hráčovy čtvrti (hotovo, `docs/boj.md`) | — |
 | M9b | základna: koupě, sklad, garáž, vylepšení, stráž | — |
 | M9c | gang, nájezdy, obrana, útok na sídlo | v0.6.0-alpha |
 
 Každý krok má jeden PR s gate a průchod na simulátoru: `integration_test/district_tour_test.dart` (mapa vlivu, koupě základny, nájezd a obrana).
 
-## 7. K rozhodnutí (doporučená volba první)
+## 7. Rozhodnuto (Olin 16. 12.: „a a a a“)
 
-1. Čtvrti: a) z OSM a po hlavních ulicích (doporučeno) / b) pravidelná mřížka.
-2. Základna: a) výběr ze 3–4 budov (doporučeno) / b) jedna pevná budova / c) libovolný garážový dům.
-3. Nájezd, když hráč není poblíž: a) vyhodnotit podle stráží a vylepšení (doporučeno) / b) nájezdy jen v bublině hráče.
-4. Jméno a barva gangu: a) vymyslím (smyšlené, bez skutečných skupin) / b) zadá Olin.
+Ve všech čtyřech bodech platí volba a):
+
+1. Čtvrti z OSM, hranice po hlavních ulicích.
+2. Základna: výběr ze 3–4 budov.
+3. Nájezd, když hráč není poblíž: vyhodnotí se podle stráží a vylepšení.
+4. Jméno a barvu gangu vymyslím (smyšlené, bez skutečných skupin).
 
 ## 8. Dál (M10 a později)
 

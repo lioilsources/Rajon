@@ -33,3 +33,17 @@ baba_area: [[50.1130, 14.3820], [50.1180, 14.3890]]
 
 # Building heights in metres by OSM way id, where the data is wrong.
 heights: {}
+
+# Districts (M9a): seeds for the quarters; borders follow main streets (tool/map/districts.py).
+# The id is the l10n key suffix (district_<id>). Points from OSM place nodes where there is one.
+districts:
+  - {id: dejvice, at: [50.1046, 14.3891]}       # Technická; Vítězné náměstí is boxed in by main streets
+  - {id: hanspaulka, at: [50.1045, 14.3764]}
+  - {id: orechovka, at: [50.0950, 14.3810]}
+  - {id: sarka, at: [50.1122, 14.3720]}         # Horní Šárka
+  - {id: lysolaje, at: [50.1210, 14.3760]}      # Lysolaje and Dolní Šárka
+  - {id: baba, at: [50.1149, 14.3860]}
+  - {id: podbaba, at: [50.1216, 14.3926]}
+  - {id: podhori, at: [50.1229, 14.4007]}
+  - {id: bubenec, at: [50.1072, 14.3987]}       # Nový Bubeneč
+  - {id: old_bubenec, at: [50.1019, 14.4083]}   # Starý Bubeneč

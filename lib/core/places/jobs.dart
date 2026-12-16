@@ -191,6 +191,7 @@ class Jobs {
 
   void _pay(PlayerState p, double amount) {
     p.money += amount;
+    sim.influence.add(_at(p), Balance.influenceJob);
     sim.events.add(SimEvent(SimEventKind.jobDone, job: active!.offer.kind, amount: amount));
     _clear();
     _ended(p, done: true);
@@ -198,6 +199,7 @@ class Jobs {
 
   void _fail() {
     final kind = active!.offer.kind;
+    sim.influence.add(_at(sim.players.first), -Balance.influenceFail);
     _clear();
     _ended(sim.players.first, done: false);
     sim.events.add(SimEvent(SimEventKind.jobFailed, job: kind));

@@ -141,6 +141,9 @@ class Combat {
   final List<Actor> actors = [];
   final List<_Patrol> _patrols = [];
 
+  /// Where the patrol groups gather (tests and the map read these).
+  Iterable<Vec2> get patrolCentres => _patrols.map((p) => p.centre);
+
   /// Crew members who fell, or wait at the bar.
   final List<CrewRecord> records = [];
 
@@ -591,6 +594,7 @@ class Combat {
       for (final p in sim.players) {
         p.money += Balance.hostileReward / sim.players.length;
       }
+      sim.influence.add(a.pos, Balance.influenceKill);
       for (final c in crew) {
         if (c.id == shooter) gainXp(c, Balance.crewXpKill);
       }
@@ -1052,7 +1056,9 @@ class Combat {
         continue;
       }
       if (pa.group.isEmpty && pa.cooldown <= 0 && d < Balance.patrolWake && d > Balance.patrolMinDistance) {
-        final n = Balance.patrolGroupMin + rng.nextInt(Balance.patrolGroupMax - Balance.patrolGroupMin + 1);
+        var n = Balance.patrolGroupMin + rng.nextInt(Balance.patrolGroupMax - Balance.patrolGroupMin + 1);
+        // The player's districts are quieter (M9a).
+        if (sim.influence.ownedAt(pa.centre)) n = Balance.ownedPatrolGroup;
         for (var k = 0; k < n; k++) {
           final ang = rng.nextDouble() * 2 * math.pi;
           final at = nearestFree(

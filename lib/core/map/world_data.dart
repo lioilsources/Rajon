@@ -122,6 +122,37 @@ class ParkingSlot {
   final double heading;
 }
 
+/// A named quarter of the map (M9a); [id] picks the l10n name (`district_<id>`).
+class District {
+  const District(this.id, this.center);
+
+  final String id;
+
+  /// The seed it grew from, used for its label.
+  final Vec2 center;
+}
+
+/// Which district each cell of a coarse grid over the world belongs to.
+class DistrictMap {
+  DistrictMap(this.districts, this.width, this.height, this.originX, this.originY, this.cell, this.cells);
+
+  final List<District> districts;
+  final int width, height;
+  final double originX, originY, cell;
+
+  /// District index + 1 per cell, row by row; 0 is none.
+  final Uint8List cells;
+
+  /// Index into [districts] at a world point, or -1.
+  int at(double x, double y) {
+    final i = ((x - originX) / cell).floor(), j = ((y - originY) / cell).floor();
+    if (i < 0 || j < 0 || i >= width || j >= height) return -1;
+    return cells[j * width + i] - 1;
+  }
+
+  static final DistrictMap empty = DistrictMap(const [], 0, 0, 0, 0, 1, Uint8List(0));
+}
+
 /// One collision polyline in world metres.
 class Barrier {
   const Barrier(this.kind, this.points);
@@ -156,9 +187,11 @@ class WorldData {
     this.sites = const [],
     this.roofs = const [],
     RailGraph? rail,
+    DistrictMap? districts,
   }) : surface = surface ?? SurfaceGrid.empty,
        roads = roads ?? RoadGraph.empty,
-       rail = rail ?? RailGraph.empty;
+       rail = rail ?? RailGraph.empty,
+       districts = districts ?? DistrictMap.empty;
 
   final double minX, minY, maxX, maxY;
   final int tileSize, tilesX, tilesY;
@@ -187,7 +220,10 @@ class WorldData {
   /// Roofs with stairs.
   final List<Roof> roofs;
 
-  static const int formatVersion = 7;
+  /// Quarters of the map for influence (M9a).
+  final DistrictMap districts;
+
+  static const int formatVersion = 8;
 
   factory WorldData.parse(Uint8List bytes) {
     final r = ByteReader(bytes);
@@ -265,6 +301,13 @@ class WorldData {
       roofs.add(Roof(h, foot, top, [for (var k = 0; k < n; k++) Vec2(r.i16() * inv, r.i16() * inv)]));
     }
     final rail = RailGraph.read(r, inv);
+    final districtCount = r.u8();
+    final districtList = [
+      for (var i = 0; i < districtCount; i++) District(utf8.decode(r.bytes(r.u8())), Vec2(r.f32(), r.f32())),
+    ];
+    final dw = r.u16(), dh = r.u16();
+    final dx0 = r.f32(), dy0 = r.f32(), dc = r.f32();
+    final districts = DistrictMap(districtList, dw, dh, dx0, dy0, dc, Uint8List.fromList(r.bytes(dw * dh)));
     return WorldData(
       minX: minX,
       minY: minY,
@@ -285,6 +328,7 @@ class WorldData {
       sites: sites,
       roofs: roofs,
       rail: rail,
+      districts: districts,
     );
   }
 }

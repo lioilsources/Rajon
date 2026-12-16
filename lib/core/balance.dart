@@ -783,4 +783,23 @@ abstract final class Balance {
 
   /// Walkers out in full rain or snowfall, as a fraction of dry.
   static const double badWeatherWalkers = 0.5;
+
+  // ---------------------------------------------------------------- districts and influence (M9a)
+
+  /// The player's influence in a district, 0..[influenceMax] (the rival gang holds the rest).
+  /// A new game starts every district at [influenceRest]; it drifts back there by
+  /// [influenceDrift] points per game day.
+  static const double influenceMax = 100, influenceRest = 20, influenceDrift = 6;
+
+  /// From this influence the district is the player's.
+  static const double influenceOwned = 60;
+
+  /// Influence for a job done where it ends, lost for a failed one, and per hostile downed.
+  static const double influenceJob = 14, influenceFail = 5, influenceKill = 1.5;
+
+  /// In the player's districts: the share off at the pump, the workshop and the bistro,
+  /// patrol groups of this size, and this tribute each new game day.
+  static const double ownedDiscount = 0.25;
+  static const int ownedPatrolGroup = 1;
+  static const double tributePerDay = 120;
 }
