@@ -4,6 +4,7 @@
 The simulator records no audio. With STORE_SHOTS the game logs each sound:
   CUE <epoch ms> <file> <volume>
   ENGINE <epoch ms> <volume> <rate>
+  LOOP <epoch ms> <file> <volume>      (weather loops: rain, wind)
 This lays the assets/audio files at those times, from the recording start,
 and writes a mono WAV as long as the video.
 
@@ -33,9 +34,10 @@ def main() -> None:
     track = np.zeros(n, dtype=np.float32)
     cache: dict[str, np.ndarray] = {}
     engine = []  # (sample, volume, rate)
+    loops: dict[str, list[tuple[int, float, float]]] = {}  # file -> (sample, volume, rate 1)
     for line in Path(log).read_text(errors="replace").splitlines():
         parts = line.split()
-        if len(parts) < 4 or parts[0] not in ("CUE", "ENGINE"):
+        if len(parts) < 4 or parts[0] not in ("CUE", "ENGINE", "LOOP"):
             continue
         at = int((int(parts[1]) - start) * RATE / 1000)
         if parts[0] == "CUE":
@@ -44,18 +46,21 @@ def main() -> None:
             clip = cache.setdefault(parts[2], load(parts[2])) * float(parts[3])
             end = min(n, at + len(clip))
             track[at:end] += clip[: end - at]
+        elif parts[0] == "LOOP":
+            loops.setdefault(parts[2], []).append((max(0, at), float(parts[3]), 1.0))
         else:
             engine.append((max(0, at), float(parts[2]), float(parts[3])))
 
-    # Engine loop: hold each logged volume and rate until the next entry.
-    loop = load("engine.wav")
-    for i, (at, volume, rate) in enumerate(engine):
-        end = engine[i + 1][0] if i + 1 < len(engine) else n
-        end = min(end, n)
-        if volume <= 0 or end <= at:
-            continue
-        idx = (np.arange(end - at) * rate) % len(loop)
-        track[at:end] += np.interp(idx, np.arange(len(loop)), loop) * volume
+    # Loops: hold each logged volume and rate until the next entry.
+    for name, entries in [("engine.wav", engine), *loops.items()]:
+        loop = load(name)
+        for i, (at, volume, rate) in enumerate(entries):
+            end = entries[i + 1][0] if i + 1 < len(entries) else n
+            end = min(end, n)
+            if volume <= 0 or end <= at:
+                continue
+            idx = (np.arange(at, end) * rate) % len(loop)
+            track[at:end] += np.interp(idx, np.arange(len(loop)), loop) * volume
 
     peak = float(np.abs(track).max()) or 1
     track = track / max(1, peak / 0.9)

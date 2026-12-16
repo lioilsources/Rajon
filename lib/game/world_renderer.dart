@@ -74,6 +74,9 @@ class WorldRenderer {
   int drawnVehicles = 0;
   int drawnLamps = 0;
 
+  /// Lamps mirrored in the wet road in the last frame (M8).
+  int drawnReflections = 0;
+
   /// Projection for a view [viewWidth] metres wide; the camera rises with it.
   static ViewProjection projection(Size size, double camX, double camY, double viewWidth) => ViewProjection(
     cx: camX,
@@ -372,7 +375,9 @@ class WorldRenderer {
   void _drawLights(Canvas canvas, ViewProjection v, Sim sim, double x0, double y0, double x1, double y1) {
     final g = light.glow;
     drawnLamps = 0;
+    drawnReflections = 0;
     if (g <= 0) return;
+    final wet = sim.weatherOn ? sim.weather.wet : 0.0;
     final reach = Balance.lampReach;
     final w = tiles.assets.world;
     final ts = w.tileSize.toDouble();
@@ -423,7 +428,7 @@ class WorldRenderer {
         ..lineTo(o(b).dx, o(b).dy)
         ..close();
       beam.shader = ui.Gradient.linear(o(c.local(front, 0)), o(c.local(far, 0)), [
-        Color.from(alpha: 0.26 * g, red: 1, green: 0.95, blue: 0.8),
+        Color.from(alpha: 0.26 * g * (1 + 0.5 * wet), red: 1, green: 0.95, blue: 0.8),
         const Color(0x00FFF2CC),
       ]);
       canvas.drawPath(_path, beam);
@@ -435,6 +440,7 @@ class WorldRenderer {
     drawnLamps = _lamps.length;
     // Lamp heads above the pools.
     const h = Balance.lampHeight;
+    if (wet > 0.05) _drawReflections(canvas, v, g * wet);
     final head = Paint()..color = Color.from(alpha: 0.6 + 0.4 * g, red: 1, green: 0.88, blue: 0.6);
     for (final p in _lamps) {
       canvas.drawCircle(Offset(v.sx(p.x, h), v.sy(p.y, h)), 0.28 * v.scale * v.k(h), head);
@@ -442,6 +448,37 @@ class WorldRenderer {
   }
 
   /// Level crossings: two red lamps blinking by turns while the barriers are down (M7b).
+  /// A wet road mirrors each lamp head: a streak from the foot of the post to
+  /// where the head shows in the water, the head turned over the foot (M8).
+  void _drawReflections(Canvas canvas, ViewProjection v, double strength) {
+    const h = Balance.lampHeight;
+    final paint = Paint()..blendMode = BlendMode.plus;
+    for (final p in _lamps) {
+      final foot = Offset(v.sx(p.x, 0), v.sy(p.y, 0));
+      final head = Offset(v.sx(p.x, h), v.sy(p.y, h));
+      // Straight under the camera the head hides the post: a short streak down the screen.
+      var d = foot - head;
+      if (d.distance < 4 * v.scale) d = Offset(0, 4 * v.scale);
+      final mirror = foot + d;
+      final len = d.distance;
+      final w = 0.32 * v.scale;
+      paint.shader = ui.Gradient.linear(foot, mirror + d * 0.4, [
+        Color.from(alpha: 0.32 * strength, red: 0.98, green: 0.8, blue: 0.45),
+        const Color(0x00F0C36A),
+      ]);
+      canvas
+        ..save()
+        ..translate(foot.dx, foot.dy)
+        ..rotate(math.atan2(d.dy, d.dx))
+        ..drawRRect(
+          RRect.fromRectAndRadius(Rect.fromLTWH(-w, -w, len * 1.4 + w, w * 2), Radius.circular(w)),
+          paint,
+        )
+        ..restore();
+      drawnReflections++;
+    }
+  }
+
   void _drawGates(Canvas canvas, ViewProjection v, Sim sim, double x0, double y0, double x1, double y1) {
     final on = (sim.time * 2).floor().isEven;
     for (final g in sim.rail.gates) {

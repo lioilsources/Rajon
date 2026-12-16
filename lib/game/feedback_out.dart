@@ -71,6 +71,12 @@ class FeedbackOut {
       _loggedRate = r;
       debugPrint('ENGINE $now ${v.toStringAsFixed(2)} ${r.toStringAsFixed(2)}');
     }
+    for (final (loop, volume) in [(_rain, f.rainVolume), (_wind, f.windVolume)]) {
+      if ((volume - loop.logged).abs() > 0.03 || (volume == 0 && loop.logged > 0)) {
+        loop.logged = volume;
+        debugPrint('LOOP $now ${loop.file} ${volume.toStringAsFixed(2)}');
+      }
+    }
   }
 
   void _engineLoop(double volume, double rate) {
@@ -118,6 +124,9 @@ class _Loop {
   AudioPlayer? _player;
   bool _starting = false;
   double _volume = 0;
+
+  /// Last volume written to the store-video log.
+  double logged = 0;
 
   void set(double volume) {
     final p = _player;

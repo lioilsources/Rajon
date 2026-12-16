@@ -70,4 +70,5 @@ Jádro v `lib/core/weather.dart`, čísla v `Balance` (oddíl seasons and weathe
   - `SeasonLook` barví trávu a koruny stromů podle ročního období a přidává sníh na zem i střechy; při změně se dlaždice překreslí;
   - `WeatherPainter` kreslí déšť, vločky, mlhu a záblesk blesku;
   - zatažená obloha scénu ztmaví a mokrá silnice je tmavší.
-- Zvuky: hrom, smyčka deště a vítr ve sněžení nebo v bouřce (`tool/audio/make_sounds.py`). Průchod na simulátoru: `integration_test/weather_tour_test.dart`.
+- Na mokré silnici se lampy odrážejí jako protáhlé pruhy světla a světlomety svítí víc.
+- Zvuky: hrom, smyčka deště a vítr ve sněžení nebo v bouřce (`tool/audio/make_sounds.py`). Ve videích do obchodů se smyčky deště a větru podkládají z logu (`LOOP` v `bin/video-sound.py`). Průchod na simulátoru: `integration_test/weather_tour_test.dart`.
