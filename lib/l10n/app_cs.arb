@@ -240,5 +240,7 @@
   "msgRaidLostDistrict": "Gang ti vzal vliv ve čtvrti {district}.",
   "msgGangBeaten": "Sídlo gangu {gang} padlo! {amount} Kč.",
   "itemBuildWall": "Hradba a brána",
-  "mapGangSeat": "Sídlo: {gang}"
+  "mapGangSeat": "Sídlo: {gang}",
+  "jobClear": "Vyhnat gang",
+  "objClear": "Vyžeň gang z označeného rohu"
 }

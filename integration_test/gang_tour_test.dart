@@ -64,7 +64,9 @@ void main() {
     for (var i = 0; i < 300 && !(sim.gang.raid?.started ?? true); i++) {
       await tester.pump(const Duration(milliseconds: 16));
     }
-    await run(4);
+    await run(2);
+    await shot('najezd-auta');
+    await run(2);
     await shot('najezd-boj');
     for (var i = 0; i < 60 * 90 && sim.gang.raid != null; i++) {
       await tester.pump(const Duration(milliseconds: 16));
@@ -80,6 +82,17 @@ void main() {
     await run(4);
     expect(sim.gang.defenders, isNotEmpty);
     await shot('sidlo-gangu');
+    // The dispatch offers to drive the gang out of its district.
+    p
+      ..hp = 1e6
+      ..pos = sites.firstWhere((s) => s.role == SiteRole.dispatch).door;
+    await run(1.5);
+    await tester.tap(find.byKey(const Key('placeButton')));
+    await run(0.8);
+    expect(find.textContaining('Vyhnat gang'), findsOneWidget);
+    await shot('dispecink-vyhnat');
+    await tester.tap(find.byKey(const Key('placeClose')));
+    await run(0.5);
     p.pos = door;
     await run(1);
     await tester.tap(find.byKey(const Key('minimap')));

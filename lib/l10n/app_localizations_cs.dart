@@ -819,4 +819,10 @@ class AppLocalizationsCs extends AppLocalizations {
   String mapGangSeat(String gang) {
     return 'Sídlo: $gang';
   }
+
+  @override
+  String get jobClear => 'Vyhnat gang';
+
+  @override
+  String get objClear => 'Vyžeň gang z označeného rohu';
 }

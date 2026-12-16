@@ -1534,6 +1534,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Seat of the {gang}'**
   String mapGangSeat(String gang);
+
+  /// No description provided for @jobClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Drive the gang out'**
+  String get jobClear;
+
+  /// No description provided for @objClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear the gang out of the marked corner'**
+  String get objClear;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
