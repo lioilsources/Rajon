@@ -616,4 +616,45 @@ class AppLocalizationsEn extends AppLocalizations {
   String vehicleHp(int hp) {
     return 'HP $hp';
   }
+
+  @override
+  String get weatherToggle => 'Weather';
+
+  @override
+  String get weatherHint => 'Off: always a clear sky.';
+
+  @override
+  String seasonDay(String day, String season) {
+    return 'Day $day of $season';
+  }
+
+  @override
+  String get seasonSpring => 'spring';
+
+  @override
+  String get seasonSummer => 'summer';
+
+  @override
+  String get seasonAutumn => 'autumn';
+
+  @override
+  String get seasonWinter => 'winter';
+
+  @override
+  String get skyClear => 'clear';
+
+  @override
+  String get skyCloudy => 'cloudy';
+
+  @override
+  String get skyRain => 'rain';
+
+  @override
+  String get skyStorm => 'storm';
+
+  @override
+  String get skyFog => 'fog';
+
+  @override
+  String get skySnow => 'snow';
 }

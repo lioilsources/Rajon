@@ -54,3 +54,15 @@ Herní den trvá `Balance.dayLength` (24 min hraní), nová hra začíná v 18:0
 - Auta dopravy čekají jen na stojící soupravu a souprava na auta dopravy nečeká, takže se nikdy nezablokují navzájem.
 - Železniční přejezd: závory se zavřou, když je vlak 220 m před ním, a otevřou se, když přejede; auta před zavřeným přejezdem zastaví.
 - Hráč nastoupí tlačítkem Vůz do stojící tramvaje a jede jako pasažér; vystoupit jde jen ve stání (na zastávce). Řídit ji nejde. Do vlaku se nenastupuje. Uložená hra tramvaje nedrží: hráč se načte pěšky.
+
+## Počasí a roční období (M8)
+Jádro v `lib/core/weather.dart`, čísla v `Balance` (oddíl seasons and weather), plán `Prompts/05-PLAN-M8.md`.
+- Kalendář: roční období trvá `seasonDays` herních dní, nová hra začíná 1. dnem podzimu. V zimě svítá později a stmívá se dřív (posun tabulky `darknessByHour` podle `winterness`), v létě naopak.
+- Počasí: jasno, zataženo, déšť, bouřka, mlha a sníh. Každých `weatherStep` s se losuje další stav podle vah ročního období (sníh jen v zimě, bouřky na jaře a v létě). Starý stav do 30 s odezní a nový nastoupí. Náhoda jde z vlastního `Rng` počasí.
+- Vliv na hru:
+  - na mokru a na sněhu menší přilnavost (`VehiclePhysics.grip`), takže delší brzdění a smyk (`VehicleState.slide`);
+  - doprava jezdí pomaleji (`TrafficHost.trafficSpeed`);
+  - mlha, sněžení a déšť zkracují dohled;
+  - v dešti a ve sněžení je venku méně chodců.
+- Sníh zůstává ležet (`Weather.snow`) a postupně taje. Při bouřce blýská a za 1–3 s zahřmí (událost `thunder`).
+- Nastavení Počasí vypnuto: pořád jasno, ale stav počasí běží dál beze vlivu. Uložená hra nese stav počasí včetně jeho `Rng`.

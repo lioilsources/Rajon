@@ -30,9 +30,9 @@ Future<MapAssets>? _mapLoad;
 @visibleForTesting
 final ValueNotifier<RajonGame?> debugCurrentGame = ValueNotifier(null);
 
-
 /// Store screenshots and videos (docs Prompts/02, 03): no debug panel in a debug build.
 const bool _storeShots = bool.fromEnvironment('STORE_SHOTS');
+
 class GameScreen extends StatefulWidget {
   const GameScreen({super.key, this.fresh = false});
 
@@ -162,7 +162,16 @@ class _GameViewState extends State<_GameView> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(l.pauseTitle, style: const TextStyle(color: Palette.text, fontSize: 18, fontWeight: FontWeight.w800)),
+              Text(
+                l.pauseTitle,
+                style: const TextStyle(color: Palette.text, fontSize: 18, fontWeight: FontWeight.w800),
+              ),
+              Text(
+                key: const Key('pauseDate'),
+                l.seasonDay('${_game.sim.calendar.dayOfSeason}', seasonName(l, _game.sim.season)) +
+                    (_game.sim.weatherOn ? ' · ${skyName(l, _game.sim.weather.sky)}' : ''),
+                style: const TextStyle(color: Palette.muted),
+              ),
               ValueListenableBuilder<bool>(
                 valueListenable: Settings.info,
                 builder: (context, info, _) => SwitchListTile(

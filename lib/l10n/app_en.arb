@@ -413,5 +413,28 @@
         "type": "int"
       }
     }
-  }
+  },
+  "weatherToggle": "Weather",
+  "weatherHint": "Off: always a clear sky.",
+  "seasonDay": "Day {day} of {season}",
+  "@seasonDay": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "season": {
+        "type": "String"
+      }
+    }
+  },
+  "seasonSpring": "spring",
+  "seasonSummer": "summer",
+  "seasonAutumn": "autumn",
+  "seasonWinter": "winter",
+  "skyClear": "clear",
+  "skyCloudy": "cloudy",
+  "skyRain": "rain",
+  "skyStorm": "storm",
+  "skyFog": "fog",
+  "skySnow": "snow"
 }

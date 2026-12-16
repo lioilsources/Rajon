@@ -16,6 +16,7 @@ import 'traffic/road_net.dart';
 import 'traffic/traffic.dart';
 import 'vec2.dart';
 import 'vehicle.dart';
+import 'weather.dart';
 
 /// One player's state. Players are a list (length one for now) so multiplayer
 /// can be added without a global "the player".
@@ -111,6 +112,7 @@ enum SimEventKind {
   crewBack,
   tramBell,
   railWait,
+  thunder,
 }
 
 class SimEvent {
@@ -164,6 +166,7 @@ class Sim implements TrafficHost, RailHost {
     bool populate = true,
   }) : worldSeed = seed,
        rng = Rng(seed),
+       weather = Weather(seed),
        collision = collision ?? CollisionMap.empty(),
        spawnPoint = spawn,
        players = [PlayerState(pos: spawn)] {
@@ -230,8 +233,14 @@ class Sim implements TrafficHost, RailHost {
   /// Hour of the day, 0 to 24.
   double get hour => (clock % Balance.dayLength) / Balance.dayLength * 24;
 
-  /// How dark the scene is: 0 day, 0.5 dusk, 1 deep night.
-  double get darkness => dayNight ? darknessAt(hour) : Balance.duskDarkness;
+  /// How dark the scene is: 0 day, 0.5 dusk, 1 deep night. Winter days are short (M8).
+  double get darkness => dayNight ? darknessAt(_solarHour) : Balance.duskDarkness;
+
+  /// The hour on the equinox clock: in winter mornings stay dark longer and evenings come sooner.
+  double get _solarHour {
+    final w = calendar.winterness, h = hour;
+    return (h < 12 ? h - w * Balance.winterDawnShift : h + w * Balance.winterDuskShift).clamp(0, 24).toDouble();
+  }
 
   static double darknessAt(double hour) {
     const t = Balance.darknessByHour;
@@ -249,14 +258,29 @@ class Sim implements TrafficHost, RailHost {
   @override
   double get night => ((darkness - Balance.duskDarkness) / (1 - Balance.duskDarkness)).clamp(0, 1).toDouble();
 
-  /// Sight of hostiles and crew as a share of the daytime one.
-  double get sightScale => 1 - (1 - Balance.nightSight) * night;
+  /// Sight of hostiles and crew as a share of the daytime one (night and weather).
+  double get sightScale => (1 - (1 - Balance.nightSight) * night) * (weatherOn ? weather.sight : 1);
 
   @override
   double get trafficScale => 1 - (1 - Balance.nightTraffic) * night;
 
   @override
-  double get walkerScale => 1 - (1 - Balance.nightWalkers) * night;
+  double get walkerScale => (1 - (1 - Balance.nightWalkers) * night) * (weatherOn ? weather.walkers : 1);
+
+  @override
+  double get trafficSpeed => weatherOn ? weather.trafficSpeed : 1;
+
+  // ---------------------------------------------------------------- seasons and weather (M8)
+
+  /// Days and seasons from [clock].
+  Calendar get calendar => Calendar(clock);
+  Season get season => calendar.season;
+
+  /// The sky, rain, snow and lightning; it runs even when off, only without effect.
+  final Weather weather;
+
+  /// Weather on; off keeps a clear sky (a player setting, set by the game).
+  bool weatherOn = true;
 
   // ---------------------------------------------------------------- traffic host
 
@@ -408,6 +432,8 @@ class Sim implements TrafficHost, RailHost {
     if (tick % Balance.ticksPerSecond == 0) _clearAbandoned();
     tick++;
     clock += _dt;
+    if (weather.step(_dt, season, hour) && weatherOn) events.add(const SimEvent(SimEventKind.thunder));
+    physics.grip = weatherOn ? weather.grip : 1;
   }
 
   /// Traffic cars whose drivers ran off pile up as the traffic sends new ones:
@@ -869,6 +895,7 @@ class Sim implements TrafficHost, RailHost {
     h.addInt(worldSeed);
     h.addInt(tick);
     h.addDouble(clock);
+    weather.fingerprint(h.addInt, h.addDouble);
     for (final t in rail.trains) {
       h.addInt(t.line);
       h.addDouble(t.s);
@@ -908,6 +935,7 @@ class Sim implements TrafficHost, RailHost {
     'seed': worldSeed,
     'tick': tick,
     'clock': clock,
+    'weather': weather.toJson(),
     'rng': rng.state,
     'players': [
       for (final p in players)
@@ -974,6 +1002,7 @@ class Sim implements TrafficHost, RailHost {
           ..tick = json['tick']! as int
           ..clock = (json['clock'] as num?)?.toDouble() ?? Balance.newGameHour / 24 * Balance.dayLength
           ..rng.state = json['rng']! as int;
+    sim.weather.load((json['weather'] as Map?)?.cast<String, Object?>());
     sim.vehicles.clear();
     sim.ferries.clear();
     sim.traffic.autoSpawn = true;
