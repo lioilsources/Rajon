@@ -52,6 +52,9 @@ class Lane {
   /// Crossings on this lane: arc length and crossing id.
   final List<(double, int)> crossings = [];
 
+  /// Level crossings over a railway (M7b): arc length and gate id.
+  final List<(double, int)> gates = [];
+
   double get length => path.length;
 
   /// Right-of-way priority at the end: signs beat class.

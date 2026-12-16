@@ -1162,6 +1162,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{h}:{m}'**
   String clock(String h, String m);
+
+  /// No description provided for @vehTram.
+  ///
+  /// In en, this message translates to:
+  /// **'Tram'**
+  String get vehTram;
+
+  /// No description provided for @vehLocomotive.
+  ///
+  /// In en, this message translates to:
+  /// **'Locomotive'**
+  String get vehLocomotive;
+
+  /// No description provided for @vehCarriage.
+  ///
+  /// In en, this message translates to:
+  /// **'Carriage'**
+  String get vehCarriage;
+
+  /// No description provided for @msgRailWait.
+  ///
+  /// In en, this message translates to:
+  /// **'Wait until it stops at a stop'**
+  String get msgRailWait;
+
+  /// No description provided for @vehicleHp.
+  ///
+  /// In en, this message translates to:
+  /// **'HP {hp}'**
+  String vehicleHp(int hp);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

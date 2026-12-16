@@ -27,6 +27,7 @@ enum Cue {
   door,
   splash,
   beep,
+  bell,
 }
 
 extension CueFile on Cue {
@@ -91,6 +92,8 @@ class FeedbackWatcher {
     SimEventKind.splash => Cue.splash,
     SimEventKind.bombSet || SimEventKind.guardStart || SimEventKind.jobTaken || SimEventKind.parcelIn => Cue.beep,
     SimEventKind.roofFall => Cue.hurt,
+    SimEventKind.tramBell => Cue.bell,
+    SimEventKind.railWait => Cue.refuse,
     _ => null,
   };
 

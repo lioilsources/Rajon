@@ -599,4 +599,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String clock(String h, String m) {
     return '$h:$m';
   }
+
+  @override
+  String get vehTram => 'Tram';
+
+  @override
+  String get vehLocomotive => 'Locomotive';
+
+  @override
+  String get vehCarriage => 'Carriage';
+
+  @override
+  String get msgRailWait => 'Wait until it stops at a stop';
+
+  @override
+  String vehicleHp(int hp) {
+    return 'HP $hp';
+  }
 }

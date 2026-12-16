@@ -157,6 +157,7 @@ class WorldRenderer {
     if (tint != null) canvas.restore();
     _drawLights(canvas, v, sim, x0, y0, x1, y1);
     _drawSignals(canvas, v, sim, x0, y0, x1, y1);
+    _drawGates(canvas, v, sim, x0, y0, x1, y1);
     _drawSiteDoors(canvas, v, x0, y0, x1, y1);
     _drawHorns(canvas, v, sim, x0, y0, x1, y1);
     for (final p in sim.players) {
@@ -391,7 +392,9 @@ class WorldRenderer {
     final beam = Paint()..blendMode = BlendMode.plus;
     final spot = Paint()..color = Color.from(alpha: g, red: 1, green: 0.95, blue: 0.8);
     for (final c in sim.vehicles) {
-      if (c.wreck || (!driven.contains(c.id) && sim.traffic.carOf(c.id) == null)) continue;
+      final train = sim.rail.trainOf(c.id);
+      if (train != null && !identical(train.cars.first, c)) continue;
+      if (c.wreck || (!driven.contains(c.id) && sim.traffic.carOf(c.id) == null && train == null)) continue;
       final far = c.spec.length / 2 + Balance.headlightReach;
       if (c.pos.x + far < x0 || c.pos.x - far > x1 || c.pos.y + far < y0 || c.pos.y - far > y1) continue;
       final half = c.spec.width / 2 * 0.8, front = c.spec.length / 2;
@@ -422,6 +425,21 @@ class WorldRenderer {
     final head = Paint()..color = Color.from(alpha: 0.6 + 0.4 * g, red: 1, green: 0.88, blue: 0.6);
     for (final p in _lamps) {
       canvas.drawCircle(Offset(v.sx(p.x, h), v.sy(p.y, h)), 0.28 * v.scale * v.k(h), head);
+    }
+  }
+
+  /// Level crossings: two red lamps blinking by turns while the barriers are down (M7b).
+  void _drawGates(Canvas canvas, ViewProjection v, Sim sim, double x0, double y0, double x1, double y1) {
+    final on = (sim.time * 2).floor().isEven;
+    for (final g in sim.rail.gates) {
+      if (!g.closed || g.pos.x < x0 - 10 || g.pos.x > x1 + 10 || g.pos.y < y0 - 10 || g.pos.y > y1 + 10) continue;
+      for (final (dx, lit) in [(-0.5, on), (0.5, !on)]) {
+        final c = Offset(v.sx(g.pos.x + dx, 2), v.sy(g.pos.y, 2));
+        final r = 0.3 * v.scale * v.k(2);
+        canvas
+          ..drawCircle(c, r * 1.5, _fill..color = MapStyle.lampBox)
+          ..drawCircle(c, r, _fill..color = lit ? MapStyle.lampRed : const Color(0xFF3A1A16));
+      }
     }
   }
 

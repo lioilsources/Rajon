@@ -24,7 +24,13 @@ class VehiclePainter {
     VehicleKind.tankLarge: Color(0xFF4A5236),
     VehicleKind.boat: Color(0xFFE8E2D4),
     VehicleKind.ferry: Color(0xFF5E6E78),
+    VehicleKind.tram: Color(0xFFB8322B),
+    VehicleKind.locomotive: Color(0xFF4F6656),
+    VehicleKind.carriage: Color(0xFF66756B),
   };
+
+  /// The cream band of a tram (generic colours, no operator's livery).
+  static const Color _cream = Color(0xFFE9DFC6);
 
   static const Color _glass = Color(0xFF1B2733);
   static const Color _tyre = Color(0xFF0E0D0C);
@@ -38,7 +44,7 @@ class VehiclePainter {
 
   void paint(Canvas canvas, ViewProjection v, VehicleState car) {
     final s = car.spec;
-    final scale = s.boat ? 1.0 : Balance.spriteScale;
+    final scale = s.boat || s.rail ? 1.0 : Balance.spriteScale;
     final l = s.length * scale / 2, w = s.width * scale / 2;
     final h = math.min(s.height, v.height * 0.4);
     final paint = car.paint;
@@ -49,6 +55,10 @@ class VehiclePainter {
     _quad(canvas, v, car, -l + 0.3, l + 0.3, -w + 0.3, w + 0.3, 0, _shadow);
     if (s.boat) {
       _boat(canvas, v, car, l, w, h, body);
+      return;
+    }
+    if (s.rail) {
+      _railCar(canvas, v, car, l, w, h, body);
       return;
     }
     // Wheels peek out at the corners.
@@ -127,6 +137,39 @@ class VehiclePainter {
       final (c0, c1) = left ? (-w, -w * 0.35) : (w * 0.35, w);
       _quad(canvas, v, car, a0, a1, c0, c1, z + 0.02, col);
     }
+  }
+
+  /// A tram car or a train car: long body, window strips, roof; a tram has a cream band and a pantograph.
+  void _railCar(Canvas canvas, ViewProjection v, VehicleState c, double l, double w, double h, Color body) {
+    final tram = c.kind == VehicleKind.tram;
+    final mid = h * 0.55;
+    _quad(canvas, v, c, -l, l, -w, w, mid, _shade(body, 0.7));
+    if (tram) {
+      _quad(canvas, v, c, -l + 0.1, l - 0.1, -w, w, mid + 0.4, _cream);
+    }
+    _quad(canvas, v, c, -l + 0.3, l - 0.3, -w + 0.05, w - 0.05, h, body);
+    _quad(canvas, v, c, -l + 0.6, l - 0.6, -w + 0.12, -w + 0.4, h + 0.01, _glass);
+    _quad(canvas, v, c, -l + 0.6, l - 0.6, w - 0.4, w - 0.12, h + 0.01, _glass);
+    if (c.kind == VehicleKind.locomotive) {
+      _quad(canvas, v, c, l - 1.6, l - 0.3, -w * 0.8, w * 0.8, h + 0.01, _glass);
+      _quad(canvas, v, c, -l + 0.3, -l + 1.6, -w * 0.8, w * 0.8, h + 0.01, _glass);
+    } else if (tram) {
+      _quad(canvas, v, c, -1.2, 1.2, -0.5, 0.5, h + 0.3, const Color(0xFF2A2A2A));
+      _stroke
+        ..color = const Color(0xFF1C1C1C)
+        ..strokeWidth = math.max(1, 0.08 * v.scale);
+      final a = c.local(-1, 0), b = c.local(1.6, 0);
+      canvas.drawLine(
+        Offset(v.sx(a.x, h + 0.3), v.sy(a.y, h + 0.3)),
+        Offset(v.sx(b.x, h + 1.1), v.sy(b.y, h + 1.1)),
+        _stroke,
+      );
+    } else {
+      for (var x = -l + 2; x < l - 1; x += 2.5) {
+        _quad(canvas, v, c, x, x + 0.15, -w + 0.4, w - 0.4, h + 0.01, _shade(body, 0.85));
+      }
+    }
+    if (c.wreck) _quad(canvas, v, c, -l * 0.5, l * 0.5, -w, w, h + 0.02, const Color(0x99000000));
   }
 
   void _boat(Canvas canvas, ViewProjection v, VehicleState b, double l, double w, double h, Color body) {

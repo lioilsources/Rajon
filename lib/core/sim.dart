@@ -11,6 +11,7 @@ import 'places/jobs.dart';
 import 'places/shops.dart';
 import 'rng.dart';
 import 'traffic/pedestrians.dart';
+import 'traffic/rail.dart';
 import 'traffic/road_net.dart';
 import 'traffic/traffic.dart';
 import 'vec2.dart';
@@ -108,6 +109,8 @@ enum SimEventKind {
   roofFall,
   crewLevelUp,
   crewBack,
+  tramBell,
+  railWait,
 }
 
 class SimEvent {
@@ -151,7 +154,7 @@ class FerryState {
 /// The whole game simulation. Pure Dart, deterministic, fixed step.
 ///
 /// Rendering only reads it. Same seed + same intents = same [fingerprint].
-class Sim implements TrafficHost {
+class Sim implements TrafficHost, RailHost {
   Sim({
     int seed = Balance.defaultWorldSeed,
     CollisionMap? collision,
@@ -168,6 +171,7 @@ class Sim implements TrafficHost {
     net = roads ?? (world != null ? RoadNet.build(world!.roads) : RoadNet.empty);
     traffic = Traffic(net, seed)..autoSpawn = populate;
     pedestrians = Pedestrians(net, seed)..autoSpawn = populate;
+    rail = Rail(world?.rail ?? RailGraph.empty, net, seed)..autoSpawn = populate;
     if (world != null) _populate(world!, spawn);
     combat = Combat(this);
     shops = Shops(this);
@@ -201,6 +205,9 @@ class Sim implements TrafficHost {
   late final RoadNet net;
   late final Traffic traffic;
   late final Pedestrians pedestrians;
+
+  /// Trams and trains (M7b).
+  late final Rail rail;
   int _nextVehicleId = 1;
 
   /// Events from the last steps; the caller drains them.
@@ -239,6 +246,7 @@ class Sim implements TrafficHost {
   }
 
   /// How deep into the night, 0 at dusk or brighter, 1 in deep night.
+  @override
   double get night => ((darkness - Balance.duskDarkness) / (1 - Balance.duskDarkness)).clamp(0, 1).toDouble();
 
   /// Sight of hostiles and crew as a share of the daytime one.
@@ -284,6 +292,67 @@ class Sim implements TrafficHost {
   @override
   bool crossingBlocked(int crossingId) => pedestrians.crossingBlocked(crossingId);
 
+  @override
+  bool gateClosed(int gateId) => rail.gateClosed(gateId);
+
+  // ---------------------------------------------------------------- rail host (M7b)
+
+  @override
+  List<(Vec2, double)> get railObstacles => [
+    for (final v in vehicles)
+      if (!v.spec.rail && !v.spec.boat && traffic.carOf(v.id) == null) (v.pos, v.spec.width / 2),
+    for (final p in players)
+      if (p.vehicleId == null && p.roof == null) (p.pos, Balance.personRadius),
+    for (final w in pedestrians.walkers)
+      if (!w.dead) (w.pos, Balance.personRadius),
+    for (final a in combat.actors)
+      if (!a.dead && a.vehicleId == null) (a.pos, Balance.personRadius),
+  ];
+
+  @override
+  VehicleState addRailCar(VehicleKind kind, Vec2 pos, double heading) => addVehicle(kind, pos, heading, fuel: 100);
+
+  @override
+  bool hasPassenger(int vehicleId) =>
+      players.any((p) => p.vehicleId == vehicleId) || combat.actors.any((a) => a.vehicleId == vehicleId);
+
+  @override
+  void tramBell(Vec2 at) {
+    if (players.any((p) => (p.pos - at).length < Balance.tramBellRange)) {
+      events.add(const SimEvent(SimEventKind.tramBell));
+    }
+  }
+
+  /// Trams and trains are not stopped by anything: what is in their way is pushed aside and hurt.
+  void _railImpacts() {
+    for (final t in rail.trains) {
+      if (t.speed < 1) continue;
+      for (final car in t.cars) {
+        final r = car.right;
+        for (final o in vehicles) {
+          if (o.spec.rail || o.spec.boat || o.wreck || traffic.carOf(o.id) != null) continue;
+          if (car.hullDistance(o.pos) > o.spec.width / 2) continue;
+          final d = o.pos - car.pos;
+          final lat = d.x * r.x + d.y * r.y;
+          final side = lat >= 0 ? 1.0 : -1.0;
+          final out = side * (car.spec.width / 2 + o.spec.width / 2 + 0.3) - lat;
+          o.pos = collision.move(o.pos, o.pos + r * out, o.spec.width / 2);
+          o.speed = 0;
+          combat.damageVehicle(o, t.speed * Balance.railHitVehicle, DamageKind.impact, o.pos);
+        }
+        for (final p in players) {
+          if (p.vehicleId != null || p.roof != null || p.jumping) continue;
+          if (car.hullDistance(p.pos) > Balance.personRadius) continue;
+          final d = p.pos - car.pos;
+          final lat = d.x * r.x + d.y * r.y;
+          final out = (lat >= 0 ? 1.0 : -1.0) * (car.spec.width / 2 + Balance.personRadius + 0.4) - lat;
+          p.pos = collision.move(p.pos, p.pos + r * out, Balance.personRadius);
+          combat.hurtPlayer(p, t.speed * Balance.railHitPerson);
+        }
+      }
+    }
+  }
+
   /// Gunfire at [at] (plan §8.4–8.5): walkers run, drivers drive off or get out and run.
   void alarm(Vec2 at, double radius) {
     for (final v in traffic.alarm(this, at, radius)) {
@@ -295,6 +364,7 @@ class Sim implements TrafficHost {
   static const double _dt = Balance.tickDt;
   static final int _jumpIgnore = (1 << BarrierKind.fence) | (1 << BarrierKind.hedge) | (1 << BarrierKind.water);
 
+  @override
   VehicleState? vehicleById(int? id) {
     if (id == null) return null;
     for (final v in vehicles) {
@@ -318,6 +388,12 @@ class Sim implements TrafficHost {
     }
     traffic.step(this);
     pedestrians.step(this, traffic, collision);
+    rail.step(this, tick);
+    _railImpacts();
+    for (final p in players) {
+      final v = vehicleById(p.vehicleId);
+      if (v != null && v.spec.rail) p.pos = v.local(p.deckAlong, p.deckAcross);
+    }
     for (var i = 0; i < players.length; i++) {
       _stepPlayer(players[i], intents[i]);
     }
@@ -386,20 +462,26 @@ class Sim implements TrafficHost {
     }
 
     final boat = v.spec.boat;
-    if (boat && !p.atHelm) {
-      // Walking on deck; a boat coasts, a ferry runs on its own.
-      if (v.kind != VehicleKind.ferry) _coast(v);
+    if ((boat || v.spec.rail) && !p.atHelm) {
+      // Walking on deck; a boat coasts, a ferry, a tram or a train runs on its own.
+      if (v.kind != VehicleKind.ferry && !v.spec.rail) _coast(v);
       _walkOnDeck(p, v, intent.move);
       if (jumpPress && p.jumpCooldown == 0) {
         p.vehicleId = null;
         _startJump(p, intent.move);
         return;
       }
-      if (deckPress && v.kind != VehicleKind.ferry) {
+      if (deckPress && v.kind != VehicleKind.ferry && !v.spec.rail) {
         p.atHelm = true;
         events.add(const SimEvent(SimEventKind.atHelm));
       }
-      if (vehiclePress) _stepOff(p, v);
+      if (vehiclePress) {
+        if (v.spec.rail && v.speed.abs() > 0.3) {
+          events.add(const SimEvent(SimEventKind.railWait));
+        } else {
+          _stepOff(p, v);
+        }
+      }
       return;
     }
 
@@ -562,7 +644,14 @@ class Sim implements TrafficHost {
       events.add(const SimEvent(SimEventKind.noVehicle));
       return;
     }
-    if (best.kind == VehicleKind.ferry) {
+    if (best.spec.rail) {
+      // Only into a tram, and only while it stands.
+      if (best.kind != VehicleKind.tram || best.speed.abs() > 0.3) {
+        events.add(const SimEvent(SimEventKind.railWait));
+        return;
+      }
+      _putOnDeck(p, best, best.pos);
+    } else if (best.kind == VehicleKind.ferry) {
       _putOnDeck(p, best, best.pos);
     } else {
       // Taking a car from its driver: the driver gets out and runs.
@@ -780,6 +869,10 @@ class Sim implements TrafficHost {
     h.addInt(worldSeed);
     h.addInt(tick);
     h.addDouble(clock);
+    for (final t in rail.trains) {
+      h.addInt(t.line);
+      h.addDouble(t.s);
+    }
     h.addInt(rng.state);
     for (final p in players) {
       h.addDouble(p.pos.x);
@@ -827,7 +920,7 @@ class Sim implements TrafficHost {
           'money': p.money,
           'slot': p.weaponSlot,
           'ammo': {for (final e in p.ammo.entries) e.key.name: e.value},
-          'veh': ?p.vehicleId,
+          'veh': ?(rail.trainOf(p.vehicleId) == null ? p.vehicleId : null),
           'helm': p.atHelm,
           'da': p.deckAlong,
           'roof': ?p.roof,
@@ -838,7 +931,7 @@ class Sim implements TrafficHost {
     ],
     'vehicles': [
       for (final v in vehicles)
-        if (traffic.carOf(v.id) == null)
+        if (traffic.carOf(v.id) == null && rail.trainOf(v.id) == null)
           {
             'id': v.id,
             'k': v.kind.name,

@@ -572,6 +572,11 @@ class Combat {
   }
 
   void _ignite(VehicleState v) {
+    // Trams and trains do not burn: at no health left they stand as a wreck.
+    if (v.spec.rail) {
+      if (v.hp <= 0) v.wreck = true;
+      return;
+    }
     if (v.burning || v.wreck) return;
     v.burning = true;
     if (sim.players.any((p) => p.vehicleId == v.id)) sim.events.add(SimEvent(SimEventKind.burning, vehicle: v.kind));

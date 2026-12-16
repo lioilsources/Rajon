@@ -29,6 +29,9 @@ abstract interface class TrafficHost {
 
   /// A walker is on this crossing, or waits at an unsignalled one.
   bool crossingBlocked(int crossingId);
+
+  /// The barriers of level crossing [gateId] are down (M7b).
+  bool gateClosed(int gateId);
 }
 
 /// One car driven by the simulation.
@@ -169,12 +172,17 @@ class Traffic {
     for (final l in _onConn.values) {
       l.sort((a, b) => a.s.compareTo(b.s));
     }
-    // Vehicles not driven by traffic that might stand in a lane.
+    // Vehicles not driven by traffic that might stand in a lane. A moving tram or train is
+    // not waited for (it does not wait for traffic either, so the two never block each other).
     final vs = host.viewers;
     final reach = Balance.bubbleRadius + 40;
     _still = [
       for (final v in host.allVehicles)
-        if (!_byVehicle.containsKey(v.id) && !v.spec.boat && vs.any((p) => _near(p, v.pos, reach))) v,
+        if (!_byVehicle.containsKey(v.id) &&
+            !v.spec.boat &&
+            !(v.spec.rail && v.speed.abs() > 0.5) &&
+            vs.any((p) => _near(p, v.pos, reach)))
+          v,
     ];
     _people = host.peopleInRoad.toList();
   }
@@ -424,6 +432,12 @@ class Traffic {
           if (!host.crossingBlocked(cid)) continue;
           // Too close to stop: drive on; the walker waits.
           if (c.speed * c.speed / (2 * d.clamp(0.01, 1e9)) > Balance.carBrakeMax * 0.7) continue;
+          consider(d, 0, _Limit.crossing);
+        }
+        for (final (s, gid) in net.lanes[id].gates) {
+          final d = off + s - c.length / 2 - 3;
+          if (d < 0 || d > look || !host.gateClosed(gid)) continue;
+          if (c.speed * c.speed / (2 * d.clamp(0.01, 1e9)) > Balance.carBrakeMax) continue;
           consider(d, 0, _Limit.crossing);
         }
       }

@@ -261,6 +261,42 @@ abstract final class Balance {
       seats: 20,
       boat: true,
     ),
+    VehicleKind.tram: VehicleSpec(
+      length: 10.5,
+      width: 2.5,
+      height: 3.4,
+      accel: 1.1,
+      maxSpeed: 14,
+      turn: 0,
+      hp: 1500,
+      fuelUse: 0,
+      seats: 40,
+      rail: true,
+    ),
+    VehicleKind.locomotive: VehicleSpec(
+      length: 17,
+      width: 3,
+      height: 4.2,
+      accel: 0.6,
+      maxSpeed: 25,
+      turn: 0,
+      hp: 3000,
+      fuelUse: 0,
+      seats: 2,
+      rail: true,
+    ),
+    VehicleKind.carriage: VehicleSpec(
+      length: 24,
+      width: 2.9,
+      height: 4,
+      accel: 0.6,
+      maxSpeed: 25,
+      turn: 0,
+      hp: 2500,
+      fuelUse: 0,
+      seats: 80,
+      rail: true,
+    ),
   };
 
   /// Kinds a world seed parks at the kerb, with weights.
@@ -657,4 +693,40 @@ abstract final class Balance {
 
   /// Headlights: how far the cone reaches and how much it widens per metre.
   static const double headlightReach = 16, headlightSpread = 0.32;
+
+  // ---------------------------------------------------------------- trams and trains (M7b)
+
+  /// Lines picked from the map's routes; each runs both ways.
+  static const int tramLines = 4, trainLines = 1;
+
+  /// A tram is this many articulated cars; a train a locomotive and this many carriages.
+  static const int tramCars = 3, trainCarriages = 4;
+
+  /// Gap between coupled cars, metres.
+  static const double railCarGap = 0.4;
+
+  /// Departures per line, seconds of play; at night every other one is left out.
+  static const double tramInterval = 240, trainInterval = 600;
+
+  /// Cruising speed, acceleration and braking, m/s and m/s².
+  static const double tramCruise = 12, trainCruise = 20;
+  static const double tramAccel = 1.1, trainAccel = 0.6, tramBrake = 2.2;
+
+  /// Standing at a stop, seconds; a tram looks this far ahead for something in its way.
+  static const double tramDwell = 8, tramLook = 45;
+
+  /// Average speed for the timetable (stops and starts), as a share of cruising.
+  static const double tramAverage = 0.7;
+
+  /// A tram or train appears no nearer to a player than this (unless at the end of its line).
+  static const double railSpawnMin = 70;
+
+  /// Barriers close when a train is this far before the level crossing.
+  static const double gateWarn = 220;
+
+  /// Hit by a tram or a train: vehicles and people take this much per m/s.
+  static const double railHitVehicle = 18, railHitPerson = 6;
+
+  /// A tram rings its bell at stops this near a player.
+  static const double tramBellRange = 60;
 }
