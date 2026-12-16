@@ -168,3 +168,42 @@ def test_sample_districts_cover_the_map() -> None:
     x0, y0, _, _ = mb.world
     for k, (_, x, y) in enumerate(mb.districts):
         assert grid[int((y - y0) / districts.CELL), int((x - x0) / districts.CELL)] == k + 1
+
+
+def test_road_through_a_building_is_a_passage() -> None:
+    """A building drawn across a road (an untagged gateway) must not wall the road off."""
+    import yaml
+    from shapely.geometry import Point
+
+    osm, bbox = build.load_snapshot(FIXTURE)
+    probe = build.MapBuild(osm, bbox, {}, build.Report())
+    # The longest street segment inside the sample, and its midpoint.
+    best = None
+    for w, (nds, t) in sorted(osm.ways.items()):
+        if t.get("highway") not in ("residential", "tertiary", "secondary"):
+            continue
+        for a, b in zip(nds, nds[1:]):
+            (lo0, la0), (lo1, la1) = osm.nodes[a], osm.nodes[b]
+            if not all(bbox[0] < la < bbox[2] and bbox[1] < lo < bbox[3] for lo, la in ((lo0, la0), (lo1, la1))):
+                continue
+            length = ((lo1 - lo0) * 0.64) ** 2 + (la1 - la0) ** 2
+            if best is None or length > best[0]:
+                best = (length, w, ((lo0 + lo1) / 2, (la0 + la1) / 2))
+    _, wid, (lon, lat) = best
+    # A 30 x 30 m building centred on it.
+    d_lat, d_lon = 15 / 111_320, 15 / (111_320 * 0.64)
+    base = max(osm.nodes) + 1
+    corners = [(lon - d_lon, lat - d_lat), (lon + d_lon, lat - d_lat), (lon + d_lon, lat + d_lat), (lon - d_lon, lat + d_lat)]
+    for i, c in enumerate(corners):
+        osm.nodes[base + i] = c
+    osm.ways[max(osm.ways) + 1] = ([base, base + 1, base + 2, base + 3, base], {"building": "yes"})
+    mb = build.MapBuild(osm, bbox, yaml.safe_load(OVERRIDES.read_text(encoding="utf-8")), build.Report())
+    mb.run()
+    road = probe.geo.line(wid)
+    box = Point(*probe.proj(lon, lat)).buffer(16)
+    crossing = road.intersection(box)
+    walls = [ln for kind, ln in mb.barriers if kind == build.B_BUILDING and ln.intersects(box)]
+    assert walls, "the test building is missing"
+    assert not crossing.is_empty
+    for ln in walls:
+        assert ln.distance(crossing) > 0.5

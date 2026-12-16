@@ -607,22 +607,31 @@ class MapBuild:
         self.report.counts["baba villas"] = sum(1 for b in self.buildings if b.flags & F_BABA)
 
     def building_barriers(self) -> None:
+        # A road or path through a building is a passage, tagged or not: a courtyard
+        # reached only through a gateway would otherwise be walled in.
         passages = []
-        for wid, (_, tags) in self.osm.ways.items():
-            if tags.get("highway") and (tags.get("tunnel") == "building_passage" or tags.get("covered") == "yes"):
-                ln = self.geo.line(wid)
-                if ln is not None:
-                    passages.append(ln.buffer(1.6))
-        cut = unary_union(passages) if passages else None
+        for wid, (_, tags) in sorted(self.osm.ways.items()):
+            hw = tags.get("highway")
+            if not hw or hw == "corridor" or tags.get("indoor") == "yes" or tags.get("area") == "yes":
+                continue
+            ln = self.geo.line(wid)
+            if ln is not None:
+                passages.append(ln)
         tree = shapely.STRtree(passages) if passages else None
+        opened = 0
         for b in self.buildings:
             if b.kind == K_ROOF:
                 continue
             outline = lines_of(b.poly)
-            if tree is not None and len(tree.query(b.poly)) > 0:
-                outline = lines_of(unary_union(outline).difference(cut))
+            if tree is not None:
+                hits = [passages[i] for i in sorted(tree.query(b.poly.boundary, predicate="intersects"))]
+                if hits:
+                    cut = unary_union([h.intersection(b.poly.buffer(2.0)).buffer(1.6) for h in hits])
+                    outline = lines_of(unary_union(outline).difference(cut))
+                    opened += 1
             for ln in outline:
                 self.barriers.append((B_BUILDING, ln))
+        self.report.counts["buildings with a passage"] = opened
 
     def finish_barriers(self) -> None:
         # Gates and road crossings open fences, walls and cliffs.
@@ -1042,7 +1051,9 @@ def check_reach(mb: MapBuild, debug_png: Path | None = None) -> None:
     labels, _ = ndimage.label(~blocked)
 
     def label_at(name):
-        x, y = mb.places[name]
+        return label_xy(*mb.places[name])
+
+    def label_xy(x, y):
         cx, cy = int((x - x0) / REACH_M_PER_PX), int((y - y0) / REACH_M_PER_PX)
         best = None
         for rad in range(0, 120):
@@ -1062,6 +1073,10 @@ def check_reach(mb: MapBuild, debug_png: Path | None = None) -> None:
     for name in REACH_TARGETS:
         if name in mb.places and label_at(name) != start:
             mb.report.errors.append(f"{name} is not reachable on foot from spawn")
+    # Every place's door must be reachable too: a player could never enter it.
+    for role, k, _, _, dx, dy in getattr(mb, "sites", []):
+        if label_xy(dx, dy) != start:
+            mb.report.errors.append(f"door of site role {role} #{k} at {dx:.0f},{dy:.0f} is not reachable on foot from spawn")
     if debug_png is not None:
         rgb = np.zeros((h, w, 3), dtype=np.uint8)
         rgb[reach] = (40, 90, 40)
