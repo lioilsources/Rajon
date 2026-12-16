@@ -14,7 +14,9 @@ curl -o run/osm/Prag.osm.pbf https://download.bbbike.org/osm/bbbike/Prag/Prag.os
 
 Data jsou z regionálního výřezu OSM (BBBike, Praha), ne z Overpass API: veřejný Overpass hromadné dotazy odmítá. Snímek je ořezaný na výřez z plánu §5.1.
 
-Zpráva ze stavby obsahuje počty, šířky chodníků, souřadnice míst a kontrolu dosažitelnosti pěšky ze startu. Obrázek `run/map-reach.png` ukazuje dosažitelnou plochu zeleně a překážky oranžově.
+Zpráva ze stavby obsahuje počty, šířky chodníků, souřadnice míst a kontrolu dosažitelnosti pěšky ze startu. Kontrola hlásí chybu, když na vchod kteréhokoli místa (zbrojnice, dispečink, …) nejde dojít pěšky ze startu.
+
+Zdi budov se přerušují, kudy přes ně vede silnice nebo cesta (kromě `highway=corridor` a `indoor=yes`), i když v OSM chybí `tunnel=building_passage`. Jinak by se dvůr přístupný jen průjezdem uzavřel; tak se stalo vchodu zbrojnice v Technické. Obrázek `run/map-reach.png` ukazuje dosažitelnou plochu zeleně a překážky oranžově.
 
 ## Souřadnice
 
