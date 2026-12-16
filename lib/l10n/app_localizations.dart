@@ -1366,6 +1366,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'yours'**
   String get districtOwned;
+
+  /// No description provided for @roleBase.
+  ///
+  /// In en, this message translates to:
+  /// **'Base'**
+  String get roleBase;
+
+  /// No description provided for @siteBase0.
+  ///
+  /// In en, this message translates to:
+  /// **'Linden Garages'**
+  String get siteBase0;
+
+  /// No description provided for @siteBase1.
+  ///
+  /// In en, this message translates to:
+  /// **'Old Soda Works'**
+  String get siteBase1;
+
+  /// No description provided for @siteBase2.
+  ///
+  /// In en, this message translates to:
+  /// **'Sunny Side Workshops'**
+  String get siteBase2;
+
+  /// No description provided for @siteBase3.
+  ///
+  /// In en, this message translates to:
+  /// **'Chestnut Yard'**
+  String get siteBase3;
+
+  /// No description provided for @itemBuyBase.
+  ///
+  /// In en, this message translates to:
+  /// **'Buy it as your base'**
+  String get itemBuyBase;
+
+  /// No description provided for @itemStash.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave your ammunition in the store'**
+  String get itemStash;
+
+  /// No description provided for @itemUnstash.
+  ///
+  /// In en, this message translates to:
+  /// **'Take ammunition from the store ({count})'**
+  String itemUnstash(String count);
+
+  /// No description provided for @itemPark.
+  ///
+  /// In en, this message translates to:
+  /// **'Park the vehicle in the garage'**
+  String get itemPark;
+
+  /// No description provided for @itemFetch.
+  ///
+  /// In en, this message translates to:
+  /// **'Take out: {vehicle}'**
+  String itemFetch(String vehicle);
+
+  /// No description provided for @itemBuildTurret.
+  ///
+  /// In en, this message translates to:
+  /// **'Machine-gun nest on the roof'**
+  String get itemBuildTurret;
+
+  /// No description provided for @itemBuildMedic.
+  ///
+  /// In en, this message translates to:
+  /// **'Medic at the door'**
+  String get itemBuildMedic;
+
+  /// No description provided for @itemBuildGarage.
+  ///
+  /// In en, this message translates to:
+  /// **'Third garage stall'**
+  String get itemBuildGarage;
+
+  /// No description provided for @itemGuard.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: guard the base'**
+  String itemGuard(String name);
+
+  /// No description provided for @itemRecall.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: back to the crew'**
+  String itemRecall(String name);
+
+  /// No description provided for @baseOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Your base is elsewhere.'**
+  String get baseOther;
+
+  /// No description provided for @baseInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Garage {used}/{stalls} · store {ammo} rounds'**
+  String baseInfo(String used, String stalls, String ammo);
+
+  /// No description provided for @msgDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get msgDone;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

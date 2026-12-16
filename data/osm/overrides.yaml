@@ -19,7 +19,8 @@ places:
   townhall: [50.1018, 14.4016]
 
 # Places with a role (plan §8.6) that OSM does not have; the build adds them to
-# those found in OSM. Roles: dispatch, fuel, workshop, bistro, bar, armory, harbour.
+# those found in OSM. Roles: dispatch, fuel, workshop, bistro, bar, armory, harbour, base.
+# Bases (M9b) exist only here: the buildings a player may buy as a base.
 sites:
   - {role: dispatch, at: [50.1006, 14.3955], note: Vítězné náměstí}
   - {role: dispatch, at: [50.1121, 14.3962], note: Podbaba}
@@ -27,6 +28,10 @@ sites:
   - {role: armory, at: [50.1040, 14.3880], note: Technická}
   - {role: armory, at: [50.0975, 14.3990], note: Dejvická}
   - {role: armory, at: [50.1165, 14.3860], note: Baba}
+  - {role: base, at: [50.1075, 14.3790], note: Hanspaulka}
+  - {role: base, at: [50.1128, 14.3972], note: Podbaba}
+  - {role: base, at: [50.0985, 14.3870], note: Dejvice}
+  - {role: base, at: [50.1035, 14.4045], note: Bubeneč}
 
 # Villas of the Baba estate: flat white roofs and stable ids.
 baba_area: [[50.1130, 14.3820], [50.1180, 14.3890]]

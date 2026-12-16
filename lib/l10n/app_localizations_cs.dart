@@ -713,4 +713,68 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get districtOwned => 'tvoje';
+
+  @override
+  String get roleBase => 'Základna';
+
+  @override
+  String get siteBase0 => 'Garáže U Lípy';
+
+  @override
+  String get siteBase1 => 'Stará sodovkárna';
+
+  @override
+  String get siteBase2 => 'Dílny Na Výsluní';
+
+  @override
+  String get siteBase3 => 'Dvůr U Kaštanu';
+
+  @override
+  String get itemBuyBase => 'Koupit jako základnu';
+
+  @override
+  String get itemStash => 'Uložit náboje do skladu';
+
+  @override
+  String itemUnstash(String count) {
+    return 'Vzít náboje ze skladu ($count)';
+  }
+
+  @override
+  String get itemPark => 'Zaparkovat v garáži';
+
+  @override
+  String itemFetch(String vehicle) {
+    return 'Vyjet: $vehicle';
+  }
+
+  @override
+  String get itemBuildTurret => 'Kulometné hnízdo na střeše';
+
+  @override
+  String get itemBuildMedic => 'Lékárna u dveří';
+
+  @override
+  String get itemBuildGarage => 'Třetí stání v garáži';
+
+  @override
+  String itemGuard(String name) {
+    return '$name: hlídat základnu';
+  }
+
+  @override
+  String itemRecall(String name) {
+    return '$name: zpět do party';
+  }
+
+  @override
+  String get baseOther => 'Tvoje základna je jinde.';
+
+  @override
+  String baseInfo(String used, String stalls, String ammo) {
+    return 'Garáž $used/$stalls · sklad $ammo nábojů';
+  }
+
+  @override
+  String get msgDone => 'Hotovo';
 }

@@ -48,6 +48,9 @@ class Actor {
   /// Crew progression (plan M7 §2.1): level 1..[Balance.crewLevelMax] and experience.
   int level = 1, xp = 0;
 
+  /// A crew member left to guard the base (M9b): stays there, does not follow.
+  bool guard = false;
+
   Team get team => kind == ActorKind.hostile ? Team.enemy : Team.player;
 }
 
@@ -311,9 +314,12 @@ class Combat {
       ..hp = Balance.playerMaxHp
       ..armor = 0
       ..money -= fine;
+    // Half the ammunition carried is gone; the base stash keeps its own (M9b).
+    p.ammo.updateAll((_, n) => n - (n * Balance.deathAmmoLoss).floor());
     trail.clear();
-    // The crew comes round with the player.
+    // The crew comes round with the player; guards stay at the base.
     for (final a in crew) {
+      if (a.guard) continue;
       a.vehicleId = null;
       a.pos = nearestFree(_collision, p.pos, Balance.personRadius, maxDist: 6);
     }
@@ -809,10 +815,17 @@ class Combat {
       if (a.kind == ActorKind.crew && !a.dead) a,
   ];
 
+  /// Fires from a fixed gun of the player's side (the base turret, M9b).
+  void fireFrom(WeaponKind kind, Vec2 from, Vec2 dir) => _fire(kind, Team.player, from, dir);
+
+  /// The crew gets out of [vehicleId] (parking it in the base garage).
+  void crewOutOf(int vehicleId) => _crewOut(vehicleId);
+
   void _crewIn(PlayerState p, VehicleState v) {
     var seats = v.spec.seats - 1 - actors.where((a) => a.vehicleId == v.id).length;
     for (final a in crew) {
       if (seats <= 0) break;
+      if (a.guard) continue;
       if (a.vehicleId != null || (a.pos - p.pos).length > Balance.crewBoardReach) continue;
       a.vehicleId = v.id;
       seats--;
@@ -863,7 +876,7 @@ class Combat {
   // ---------------------------------------------------------------- actors
 
   void _actors() {
-    var k = 0;
+    var k = 0, g = 0;
     for (final a in actors) {
       if (a.dead) {
         a.deadAge += _dt;
@@ -871,6 +884,8 @@ class Combat {
       }
       if (a.cool > 0) a.cool = math.max(0, a.cool - _dt);
       switch (a.kind) {
+        case ActorKind.crew when a.guard && sim.base.place != null:
+          _guardThink(a, g++);
         case ActorKind.crew:
           _crewThink(a, k++);
         case ActorKind.hostile:
@@ -981,6 +996,25 @@ class Combat {
         a.pos = _collision.move(a.pos, a.pos + dir * (speed * _dt), Balance.personRadius);
         a.heading = Sim.headingOf(dir);
       }
+    }
+    _crewShoot(a, Balance.crewCooldown * _faster(a));
+  }
+
+  /// A guard walks to its post by the base door and shoots from there.
+  void _guardThink(Actor a, int index) {
+    a.vehicleId = null;
+    final post = sim.base.guardPost(index);
+    final d = post - a.pos;
+    if (d.length > 30) {
+      a.pos = nearestFree(_collision, post, Balance.personRadius, maxDist: 4);
+    } else if (d.length > 0.6) {
+      final dir = _unit(d);
+      a.pos = _collision.move(
+        a.pos,
+        a.pos + dir * (math.min(Balance.crewSpeed, d.length * 3) * _dt),
+        Balance.personRadius,
+      );
+      a.heading = Sim.headingOf(dir);
     }
     _crewShoot(a, Balance.crewCooldown * _faster(a));
   }
@@ -1155,7 +1189,8 @@ class Combat {
   Map<String, Object> toJson() => {
     'taken': {for (final e in takenPickups.entries) '${e.key}': e.value},
     'crew': [
-      for (final a in crew) {'n': a.name, 'hp': a.hp, 'w': a.weapon.name, 'lv': a.level, 'xp': a.xp},
+      for (final a in crew)
+        {'n': a.name, 'hp': a.hp, 'w': a.weapon.name, 'lv': a.level, 'xp': a.xp, if (a.guard) 'g': true},
     ],
     'records': [
       for (final r in records) {'n': r.name, 'lv': r.level, 'w': r.weapon.name, 'back': r.back},
@@ -1174,6 +1209,7 @@ class Combat {
     for (final c in ((json['crew'] as List?) ?? const []).cast<Map<String, Object?>>()) {
       final a = addCrew(c['n'] as int? ?? 0, level: c['lv'] as int? ?? 1, weapon: weapon(c['w']));
       a
+        ..guard = c['g'] as bool? ?? false
         ..xp = math.max(a.xp, c['xp'] as int? ?? 0)
         ..hp = math.min(a.maxHp, (c['hp'] as num?)?.toDouble() ?? a.maxHp);
     }

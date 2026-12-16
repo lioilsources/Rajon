@@ -7,6 +7,7 @@ import 'combat/weapons.dart';
 import 'intent.dart';
 import 'map/collision_map.dart';
 import 'map/world_data.dart';
+import 'places/base.dart';
 import 'places/districts.dart';
 import 'places/jobs.dart';
 import 'places/shops.dart';
@@ -188,7 +189,11 @@ class Sim implements TrafficHost, RailHost {
     shops = Shops(this);
     jobs = Jobs(this);
     influence = Influence(this);
+    base = Base(this);
   }
+
+  /// The player's base (M9b).
+  late final Base base;
 
   /// The player's influence by district (M9a).
   late final Influence influence;
@@ -442,6 +447,7 @@ class Sim implements TrafficHost, RailHost {
     }
     jobs.step(players.first, intents.first.interact);
     influence.step();
+    base.step();
     if (tick % Balance.ticksPerSecond == 0) _clearAbandoned();
     tick++;
     clock += _dt;
@@ -910,6 +916,7 @@ class Sim implements TrafficHost, RailHost {
     h.addDouble(clock);
     weather.fingerprint(h.addInt, h.addDouble);
     influence.fingerprint(h.addInt, h.addDouble);
+    base.fingerprint(h.addInt);
     for (final t in rail.trains) {
       h.addInt(t.line);
       h.addDouble(t.s);
@@ -996,6 +1003,7 @@ class Sim implements TrafficHost, RailHost {
     'sites': shops.toJson(),
     'jobs': jobs.toJson(),
     'districts': influence.toJson(),
+    'base': base.toJson(),
   };
 
   /// Restores a snapshot made by [toJson]. Ferry routes come from [world].
@@ -1087,6 +1095,7 @@ class Sim implements TrafficHost, RailHost {
     sim.shops.loadJson(json['sites'] as List?);
     sim.jobs.loadJson((json['jobs'] as Map?)?.cast<String, Object?>());
     sim.influence.loadJson((json['districts'] as Map?)?.cast<String, Object?>());
+    sim.base.loadJson((json['base'] as Map?)?.cast<String, Object?>());
     sim.combat.loadJson((json['combat'] as Map?)?.cast<String, Object?>() ?? const {});
     return sim;
   }

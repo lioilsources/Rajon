@@ -62,7 +62,7 @@ abstract final class SpotKind {
 }
 
 /// Roles of places (plan §8.6), as written by tool/map/sites.py.
-enum SiteRole { dispatch, fuel, workshop, bistro, bar, armory, harbour }
+enum SiteRole { dispatch, fuel, workshop, bistro, bar, armory, harbour, base }
 
 /// A place with a role: where it stands and the door on the road network.
 class Site {

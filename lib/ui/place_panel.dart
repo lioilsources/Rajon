@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../core/balance.dart';
 import '../core/combat/weapons.dart';
 import '../core/map/world_data.dart';
+import '../core/places/base.dart';
 import '../core/places/jobs.dart';
 import '../core/places/shops.dart';
 import '../core/sim.dart';
@@ -40,8 +41,27 @@ List<ShopOrder> ordersFor(SiteRole role, {int crew = 0, Iterable<int> back = con
       ShopOrder(ShopItem.dismiss, i),
     ],
   ],
-  SiteRole.dispatch || SiteRole.harbour => const [],
+  // The base's list depends on the game; see [baseOrders].
+  SiteRole.dispatch || SiteRole.harbour || SiteRole.base => const [],
 };
+
+/// What the base at [siteIndex] offers (M9b): to buy it, or, when it is the
+/// player's, the store, the garage, upgrades and guards.
+List<ShopOrder> baseOrders(Sim sim, int siteIndex) {
+  final base = sim.base;
+  if (base.site == null) return const [ShopOrder(ShopItem.buyBase)];
+  if (base.site != siteIndex) return const [];
+  final crew = sim.combat.crew;
+  return [
+    const ShopOrder(ShopItem.stash),
+    const ShopOrder(ShopItem.unstash),
+    const ShopOrder(ShopItem.park),
+    for (var i = 0; i < base.garage.length; i++) ShopOrder(ShopItem.fetch, i),
+    for (final u in BaseUpgrade.values)
+      if (!base.built.contains(u)) ShopOrder(ShopItem.build, u.index),
+    for (var i = 0; i < crew.length; i++) ShopOrder(crew[i].guard ? ShopItem.recall : ShopItem.guard, i),
+  ];
+}
 
 /// A crew member's name; past the list, names repeat with a number.
 String crewName(AppLocalizations l, int i) {
@@ -68,6 +88,15 @@ String itemName(AppLocalizations l, ShopOrder o, Sim sim) {
       weaponName(l, handWeapons[o.arg]),
       tierMark(math.min(Balance.weaponTierMax, p.tierOf(handWeapons[o.arg]) + 1)),
     ),
+    ShopItem.unstash => l.itemUnstash('${sim.base.stashed}'),
+    ShopItem.fetch => l.itemFetch(o.arg < sim.base.garage.length ? vehicleName(l, sim.base.garage[o.arg].kind) : ''),
+    ShopItem.build => switch (BaseUpgrade.values[o.arg]) {
+      BaseUpgrade.turret => l.itemBuildTurret,
+      BaseUpgrade.medic => l.itemBuildMedic,
+      BaseUpgrade.garage => l.itemBuildGarage,
+    },
+    ShopItem.guard => l.itemGuard(who),
+    ShopItem.recall => l.itemRecall(who),
     _ => _plainItemName(l, o),
   };
 }
@@ -82,7 +111,19 @@ String _plainItemName(AppLocalizations l, ShopOrder o) => switch (o.item) {
   ShopItem.wash => l.itemWash,
   ShopItem.paint => l.itemPaint,
   ShopItem.recruit => l.itemRecruit,
-  ShopItem.train || ShopItem.arm || ShopItem.dismiss || ShopItem.rejoin || ShopItem.upgrade => '',
+  ShopItem.buyBase => l.itemBuyBase,
+  ShopItem.stash => l.itemStash,
+  ShopItem.park => l.itemPark,
+  ShopItem.train ||
+  ShopItem.arm ||
+  ShopItem.dismiss ||
+  ShopItem.rejoin ||
+  ShopItem.upgrade ||
+  ShopItem.unstash ||
+  ShopItem.fetch ||
+  ShopItem.build ||
+  ShopItem.guard ||
+  ShopItem.recall => '',
 };
 
 String refusalText(AppLocalizations l, SimEvent e) => switch (e.refusal) {
@@ -141,7 +182,7 @@ class _PlacePanelState extends State<PlacePanel> {
       _note = e == null
           ? null
           : e.kind == SimEventKind.paid
-          ? l.msgPaid(e.amount.round().toString())
+          ? (e.amount > 0 ? l.msgPaid(e.amount.round().toString()) : l.msgDone)
           : refusalText(l, e);
     });
   }
@@ -151,14 +192,17 @@ class _PlacePanelState extends State<PlacePanel> {
     final l = AppLocalizations.of(context);
     final sim = widget.game.sim;
     final p = sim.players.first;
-    final orders = ordersFor(
-      widget.site.role,
-      crew: sim.combat.crew.length,
-      back: [
-        for (final (i, r) in sim.combat.records.indexed)
-          if (r.back) i,
-      ],
-    );
+    final siteIndex = sim.world?.sites.indexOf(widget.site) ?? -1;
+    final orders = widget.site.role == SiteRole.base
+        ? baseOrders(sim, siteIndex)
+        : ordersFor(
+            widget.site.role,
+            crew: sim.combat.crew.length,
+            back: [
+              for (final (i, r) in sim.combat.records.indexed)
+                if (r.back) i,
+            ],
+          );
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
@@ -196,6 +240,14 @@ class _PlacePanelState extends State<PlacePanel> {
             const SizedBox(height: 8),
             if (widget.site.role == SiteRole.dispatch)
               _DispatchList(game: widget.game, site: widget.site, onChanged: () => setState(() {}))
+            else if (widget.site.role == SiteRole.base && sim.base.site == siteIndex)
+              Text(
+                l.baseInfo('${sim.base.garage.length}', '${sim.base.stalls}', '${sim.base.stashed}'),
+                key: const Key('baseInfo'),
+                style: const TextStyle(color: Palette.muted),
+              )
+            else if (widget.site.role == SiteRole.base && sim.base.site != null)
+              Text(l.baseOther, style: const TextStyle(color: Palette.muted))
             else if (orders.isEmpty)
               Text(l.placeNothing, style: const TextStyle(color: Palette.muted)),
             Flexible(
