@@ -1192,6 +1192,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'HP {hp}'**
   String vehicleHp(int hp);
+
+  /// No description provided for @weatherToggle.
+  ///
+  /// In en, this message translates to:
+  /// **'Weather'**
+  String get weatherToggle;
+
+  /// No description provided for @weatherHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Off: always a clear sky.'**
+  String get weatherHint;
+
+  /// No description provided for @seasonDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Day {day} of {season}'**
+  String seasonDay(String day, String season);
+
+  /// No description provided for @seasonSpring.
+  ///
+  /// In en, this message translates to:
+  /// **'spring'**
+  String get seasonSpring;
+
+  /// No description provided for @seasonSummer.
+  ///
+  /// In en, this message translates to:
+  /// **'summer'**
+  String get seasonSummer;
+
+  /// No description provided for @seasonAutumn.
+  ///
+  /// In en, this message translates to:
+  /// **'autumn'**
+  String get seasonAutumn;
+
+  /// No description provided for @seasonWinter.
+  ///
+  /// In en, this message translates to:
+  /// **'winter'**
+  String get seasonWinter;
+
+  /// No description provided for @skyClear.
+  ///
+  /// In en, this message translates to:
+  /// **'clear'**
+  String get skyClear;
+
+  /// No description provided for @skyCloudy.
+  ///
+  /// In en, this message translates to:
+  /// **'cloudy'**
+  String get skyCloudy;
+
+  /// No description provided for @skyRain.
+  ///
+  /// In en, this message translates to:
+  /// **'rain'**
+  String get skyRain;
+
+  /// No description provided for @skyStorm.
+  ///
+  /// In en, this message translates to:
+  /// **'storm'**
+  String get skyStorm;
+
+  /// No description provided for @skyFog.
+  ///
+  /// In en, this message translates to:
+  /// **'fog'**
+  String get skyFog;
+
+  /// No description provided for @skySnow.
+  ///
+  /// In en, this message translates to:
+  /// **'snow'**
+  String get skySnow;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

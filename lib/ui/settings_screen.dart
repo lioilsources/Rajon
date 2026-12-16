@@ -88,6 +88,17 @@ class SettingsScreen extends StatelessWidget {
                 onChanged: Settings.setDayNight,
               ),
             ),
+            ValueListenableBuilder<bool>(
+              valueListenable: Settings.weather,
+              builder: (context, v, _) => SwitchListTile(
+                key: const Key('weatherSwitch'),
+                contentPadding: EdgeInsets.zero,
+                title: Text(l.weatherToggle),
+                subtitle: Text(l.weatherHint, style: const TextStyle(color: Palette.muted)),
+                value: v,
+                onChanged: Settings.setWeather,
+              ),
+            ),
           ],
         ),
       ),

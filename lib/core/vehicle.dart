@@ -26,6 +26,9 @@ class VehicleState {
 
   /// Signed speed along [heading], m/s.
   double speed = 0;
+
+  /// Angle of travel off the heading while sliding on a wet or snowy road (M8).
+  double slide = 0;
   double hp;
 
   /// 0..100.
@@ -175,6 +178,9 @@ class VehiclePhysics {
   final CollisionMap collision;
   final SurfaceGrid surface;
 
+  /// Tyre grip, 1 on a dry road (set by the weather, M8).
+  double grip = 1;
+
   /// Barrier kinds a boat ignores: it is kept on the water by the surface grid.
   static final int boatIgnore =
       (1 << BarrierKind.water) |
@@ -190,14 +196,23 @@ class VehiclePhysics {
     final s = v.spec;
     if (v.fuel <= 0 && throttle > 0) throttle = 0;
     final paved = s.boat || surface.cells.isEmpty || surface.at(v.pos.x, v.pos.y) & (Surface.road | Surface.foot) != 0;
-    final accel = s.accel * (paved || s.tank ? 1 : Balance.offRoadAccel) * v.accelFactor;
+    final g = s.boat ? 1.0 : grip;
+    final accel = s.accel * (paved || s.tank ? 1 : Balance.offRoadAccel) * v.accelFactor * g;
     final max = s.maxSpeed * (paved ? 1 : (s.tank ? Balance.offRoadMaxTank : Balance.offRoadMax)) * v.speedFactor;
     v.speed += throttle * accel * dt;
     v.speed -= v.speed * Balance.vehicleDrag * dt;
     v.speed = v.speed.clamp(-max * Balance.reverseFraction, max);
     final sf = (v.speed.abs() / Balance.steerFullSpeed).clamp(Balance.steerMinFactor, 1.0);
     final reverse = v.speed >= -0.8 ? 1 : -1;
+    final before = v.heading;
     if (v.speed.abs() > 0.05 || s.tank) v.heading = wrapAngle(v.heading + steer * s.turn * sf * reverse * dt);
+    if (g >= 1) {
+      v.slide = 0;
+    } else {
+      // The car turns, its travel lags behind and catches up with the grip there is.
+      v.slide = wrapAngle(v.slide - wrapAngle(v.heading - before));
+      v.slide *= math.exp(-Balance.slideRecover * g / (1 - g) * dt);
+    }
     if (throttle.abs() > 0.2 && v.speed.abs() > 3) {
       v.fuel = math.max(0, v.fuel - s.fuelUse * dt * throttle.abs());
       if (!paved) v.dirt = math.min(1, v.dirt + v.speed.abs() * dt * Balance.dirtPerMetre);
@@ -211,13 +226,14 @@ class VehiclePhysics {
     final dist = v.speed * dt;
     final r = v.circleRadius;
     final steps = math.max(1, (dist.abs() / (r * 0.6)).ceil());
+    final dir = v.slide == 0 ? v.forward : Vec2(math.sin(v.heading + v.slide), -math.cos(v.heading + v.slide));
     v.blocked = false;
     v.hitAt = null;
     v.hitOther = null;
     v.hitSpeed = 0;
     for (var k = 0; k < steps; k++) {
       final before = v.pos;
-      v.pos = v.pos + v.forward * (dist / steps);
+      v.pos = v.pos + dir * (dist / steps);
       if (s.boat) {
         if (!_afloat(v)) {
           v.pos = before;
@@ -230,6 +246,7 @@ class VehiclePhysics {
       }
       _resolveVehicles(v, others);
     }
+    if (v.blocked) v.slide = 0;
     if (v.blocked && !s.boat) {
       v.speed *= v.speed.abs() > Balance.crashSpeed ? Balance.crashKeep : 0.8;
     }

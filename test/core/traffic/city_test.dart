@@ -32,7 +32,9 @@ void main() {
   for (final place in ['spawn', 'cvut_a', 'podbaba_station']) {
     test('(7) ten minutes around $place without a lasting jam', () {
       // Endless dusk: ten minutes of play would run into the thinner night traffic.
-      final sim = citySim(place)..dayNight = false;
+      final sim = citySim(place)
+        ..dayNight = false
+        ..weatherOn = false;
       final lastMove = <int, double>{};
       final lastPos = <int, Vec2>{};
       var worst = 0.0;
@@ -55,8 +57,10 @@ void main() {
         lastMove.removeWhere((k, _) => !live.contains(k));
       }
       // ignore: avoid_print
-      print('$place: worst standstill ${worst.toStringAsFixed(0)} s, removed stuck ${sim.traffic.stuckRemoved}, '
-          'cars ${sim.traffic.cars.length}, walkers ${sim.pedestrians.walkers.length}');
+      print(
+        '$place: worst standstill ${worst.toStringAsFixed(0)} s, removed stuck ${sim.traffic.stuckRemoved}, '
+        'cars ${sim.traffic.cars.length}, walkers ${sim.pedestrians.walkers.length}',
+      );
       // Two signal cycles is the longest anyone may stand; the safety valve (plan §8.4)
       // may take away the odd car out of view, not a stream of them.
       expect(worst, lessThan(60));

@@ -40,6 +40,15 @@ class Settings {
     await (await SharedPreferences.getInstance()).setBool(_dayNightKey, v);
   }
 
+  /// Weather (M8), on by default; off keeps a clear sky.
+  static final ValueNotifier<bool> weather = ValueNotifier(true);
+  static const _weatherKey = 'weather';
+
+  static Future<void> setWeather(bool v) async {
+    weather.value = v;
+    await (await SharedPreferences.getInstance()).setBool(_weatherKey, v);
+  }
+
   static Future<void> setSound(bool v) async {
     sound.value = v;
     await (await SharedPreferences.getInstance()).setBool(_soundKey, v);
@@ -56,6 +65,7 @@ class Settings {
     sound.value = prefs.getBool(_soundKey) ?? true;
     vibration.value = prefs.getBool(_vibrationKey) ?? true;
     dayNight.value = prefs.getBool(_dayNightKey) ?? true;
+    weather.value = prefs.getBool(_weatherKey) ?? true;
     scheme.value = InputScheme.values.asNameMap()[prefs.getString(_schemeKey)] ?? InputScheme.a;
     buildingHeight.value = _clampHeight(prefs.getDouble(_heightKey) ?? Balance.maxDrawHeightFactor);
   }

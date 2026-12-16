@@ -7,6 +7,7 @@ import '../core/combat/weapons.dart';
 import '../core/places/jobs.dart';
 import '../core/sim.dart';
 import '../core/vehicle.dart';
+import '../core/weather.dart';
 import '../game/palette.dart';
 import '../game/rajon_game.dart';
 import '../game/touch_input.dart';
@@ -65,6 +66,7 @@ String eventText(AppLocalizations l, SimEvent e) => switch (e.kind) {
   SimEventKind.railWait => l.msgRailWait,
   // A sound only; never shown (see RajonGame.lastEvent).
   SimEventKind.tramBell => '',
+  SimEventKind.thunder => '',
 };
 
 String jobName(AppLocalizations l, JobKind k) => switch (k) {
@@ -147,7 +149,12 @@ class PlayerHud extends StatelessWidget {
               Text(l.money(p.money.round().toString()), style: _style.copyWith(color: Palette.warm)),
               if (game.sim.dayNight) ...[
                 const SizedBox(height: 4),
-                _Clock(hour: game.sim.hour, night: game.sim.darkness >= Balance.duskDarkness),
+                _Clock(
+                  hour: game.sim.hour,
+                  night: game.sim.darkness >= Balance.duskDarkness,
+                  season: game.sim.season,
+                  sky: game.sim.weatherOn && game.sim.weather.amount > 0.3 ? game.sim.weather.sky : Sky.clear,
+                ),
               ],
             ],
           ),
@@ -421,10 +428,12 @@ class _Bar extends StatelessWidget {
 
 /// The game hour with a sun or a moon (M7a.2).
 class _Clock extends StatelessWidget {
-  const _Clock({required this.hour, required this.night});
+  const _Clock({required this.hour, required this.night, required this.season, required this.sky});
 
   final double hour;
   final bool night;
+  final Season season;
+  final Sky sky;
 
   @override
   Widget build(BuildContext context) {
@@ -438,7 +447,45 @@ class _Clock extends StatelessWidget {
           AppLocalizations.of(context).clock(h.toString().padLeft(2, '0'), m.toString().padLeft(2, '0')),
           style: _style,
         ),
+        const SizedBox(width: 6),
+        Icon(seasonIcon(season), key: Key('season_${season.name}'), size: 13, color: Palette.muted),
+        if (sky != Sky.clear) ...[
+          const SizedBox(width: 4),
+          Icon(skyIcon(sky), key: Key('sky_${sky.name}'), size: 13, color: Palette.muted),
+        ],
       ],
     );
   }
 }
+
+IconData seasonIcon(Season s) => switch (s) {
+  Season.spring => Icons.local_florist,
+  Season.summer => Icons.park,
+  Season.autumn => Icons.eco,
+  Season.winter => Icons.ac_unit,
+};
+
+IconData skyIcon(Sky s) => switch (s) {
+  Sky.clear => Icons.wb_sunny,
+  Sky.cloudy => Icons.cloud,
+  Sky.rain => Icons.water_drop,
+  Sky.storm => Icons.thunderstorm,
+  Sky.fog => Icons.foggy,
+  Sky.snow => Icons.cloudy_snowing,
+};
+
+String seasonName(AppLocalizations l, Season s) => switch (s) {
+  Season.spring => l.seasonSpring,
+  Season.summer => l.seasonSummer,
+  Season.autumn => l.seasonAutumn,
+  Season.winter => l.seasonWinter,
+};
+
+String skyName(AppLocalizations l, Sky s) => switch (s) {
+  Sky.clear => l.skyClear,
+  Sky.cloudy => l.skyCloudy,
+  Sky.rain => l.skyRain,
+  Sky.storm => l.skyStorm,
+  Sky.fog => l.skyFog,
+  Sky.snow => l.skySnow,
+};

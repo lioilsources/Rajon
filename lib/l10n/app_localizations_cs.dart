@@ -616,4 +616,45 @@ class AppLocalizationsCs extends AppLocalizations {
   String vehicleHp(int hp) {
     return 'HP $hp';
   }
+
+  @override
+  String get weatherToggle => 'Počasí';
+
+  @override
+  String get weatherHint => 'Vypnuto: pořád jasno.';
+
+  @override
+  String seasonDay(String day, String season) {
+    return '$season, $day. den';
+  }
+
+  @override
+  String get seasonSpring => 'Jaro';
+
+  @override
+  String get seasonSummer => 'Léto';
+
+  @override
+  String get seasonAutumn => 'Podzim';
+
+  @override
+  String get seasonWinter => 'Zima';
+
+  @override
+  String get skyClear => 'jasno';
+
+  @override
+  String get skyCloudy => 'zataženo';
+
+  @override
+  String get skyRain => 'déšť';
+
+  @override
+  String get skyStorm => 'bouřka';
+
+  @override
+  String get skyFog => 'mlha';
+
+  @override
+  String get skySnow => 'sněžení';
 }

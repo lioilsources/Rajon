@@ -183,5 +183,18 @@
   "vehLocomotive": "Lokomotiva",
   "vehCarriage": "Vagon",
   "msgRailWait": "Počkej, až zastaví",
-  "vehicleHp": "HP {hp}"
+  "vehicleHp": "HP {hp}",
+  "weatherToggle": "Počasí",
+  "weatherHint": "Vypnuto: pořád jasno.",
+  "seasonDay": "{season}, {day}. den",
+  "seasonSpring": "Jaro",
+  "seasonSummer": "Léto",
+  "seasonAutumn": "Podzim",
+  "seasonWinter": "Zima",
+  "skyClear": "jasno",
+  "skyCloudy": "zataženo",
+  "skyRain": "déšť",
+  "skyStorm": "bouřka",
+  "skyFog": "mlha",
+  "skySnow": "sněžení"
 }

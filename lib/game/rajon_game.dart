@@ -251,6 +251,7 @@ class RajonGame extends FlameGame with KeyboardEvents {
     _stepsRun = _stepper.advance(dt);
     for (var i = 0; i < _stepsRun; i++) {
       sim.dayNight = Settings.dayNight.value;
+      sim.weatherOn = Settings.weather.value;
       sim.step([fly ? PlayerIntent.idle : intent]);
       if (_fireAt != null) {
         // A double tap fires once.
@@ -263,7 +264,7 @@ class RajonGame extends FlameGame with KeyboardEvents {
     _watch.stop();
     _out.play(_feel.frame(sim, sim.events, dt));
     if (sim.events.isNotEmpty) {
-      final shown = sim.events.where((e) => e.kind != SimEventKind.tramBell);
+      final shown = sim.events.where((e) => e.kind != SimEventKind.tramBell && e.kind != SimEventKind.thunder);
       if (shown.isNotEmpty) lastEvent.value = shown.last;
       sim.events.clear();
     }

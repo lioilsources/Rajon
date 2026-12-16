@@ -15,6 +15,9 @@ abstract interface class TrafficHost {
   double get trafficScale;
   double get walkerScale;
 
+  /// Share of the usual traffic speed (slower in rain and on snow, M8).
+  double get trafficSpeed;
+
   /// Where the players are: the bubble is around them.
   List<Vec2> get viewers;
 
@@ -335,6 +338,7 @@ class Traffic {
   }
 
   bool Function(int) _crossingBlocked = (_) => false;
+  double _speedScale = 1;
 
   /// Whether [d] goes before [c] at junction [j] (plan §8.4).
   bool _priority(Junction j, TrafficCar d, TrafficCar c) {
@@ -373,11 +377,13 @@ class Traffic {
       v = net.lanes[c.lane].speed;
     }
     if (c.overtaking) v = math.min(v, Balance.overtakeSpeed);
+    v *= _speedScale;
     return c.fleeing ? v * Balance.fleeSpeedFactor : v;
   }
 
   void _drive(TrafficHost host, TrafficCar c) {
     _crossingBlocked = host.crossingBlocked;
+    _speedScale = host.trafficSpeed;
     final look = Balance.lookAhead + c.speed * Balance.lookAheadTime;
     var gap = double.infinity, leadV = 0.0;
     var why = _Limit.free;

@@ -3,6 +3,7 @@
 /// Units: metres, seconds, radians.
 import 'combat/weapons.dart';
 import 'vehicle_kind.dart';
+import 'weather.dart';
 
 export 'vehicle_kind.dart';
 
@@ -729,4 +730,54 @@ abstract final class Balance {
 
   /// A tram rings its bell at stops this near a player.
   static const double tramBellRange = 60;
+
+  // ---------------------------------------------------------------- seasons and weather (M8)
+
+  /// Game days per season; a new game starts on the first day of this season.
+  static const int seasonDays = 6;
+  static const Season newGameSeason = Season.autumn;
+
+  /// Hours by which the winter solstice moves sunrise later and sunset earlier
+  /// (the summer one the other way); the equinoxes keep [darknessByHour].
+  static const double winterDawnShift = 1.5, winterDuskShift = 2.25;
+
+  /// Seconds between draws of the sky, and of a sky fading out or in.
+  static const double weatherStep = 90, weatherFade = 30;
+
+  /// Chance that a draw keeps the coming sky.
+  static const double weatherKeep = 0.4;
+
+  /// Weights of each sky by season (snow only in winter, storms in spring and summer).
+  static const Map<Season, Map<Sky, double>> skyWeights = {
+    Season.spring: {Sky.clear: 35, Sky.cloudy: 30, Sky.rain: 25, Sky.storm: 5, Sky.fog: 5},
+    Season.summer: {Sky.clear: 50, Sky.cloudy: 20, Sky.rain: 15, Sky.storm: 15},
+    Season.autumn: {Sky.clear: 25, Sky.cloudy: 30, Sky.rain: 25, Sky.fog: 20},
+    Season.winter: {Sky.clear: 20, Sky.cloudy: 30, Sky.rain: 5, Sky.fog: 15, Sky.snow: 30},
+  };
+
+  /// Fog between 10:00 and 21:00 is this much less likely.
+  static const double fogDaytime = 0.3;
+
+  /// Seconds of full snowfall to cover the ground, and of thaw to clear it in
+  /// winter (four times faster in the other seasons).
+  static const double snowFill = 120, snowMelt = 300;
+
+  /// Storm: lightning strikes per second, fade of the flash, thunder delay range.
+  static const double lightningPerSecond = 0.08, flashFade = 0.4;
+  static const double thunderDelayMin = 1, thunderDelayMax = 3;
+
+  /// Tyre grip in full rain and on snow, as fractions of dry.
+  static const double gripRain = 0.75, gripSnow = 0.5;
+
+  /// How fast a slide straightens at grip 0.5 (rad/s per rad); faster with more grip.
+  static const double slideRecover = 2.5;
+
+  /// Sight in full fog, snowfall and rain, as fractions of clear.
+  static const double fogSight = 0.55, snowSight = 0.75, rainSight = 0.85;
+
+  /// Traffic speed in full rain and on snow, as fractions of dry.
+  static const double rainTrafficSpeed = 0.8, snowTrafficSpeed = 0.6;
+
+  /// Walkers out in full rain or snowfall, as a fraction of dry.
+  static const double badWeatherWalkers = 0.5;
 }
