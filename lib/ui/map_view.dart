@@ -213,13 +213,16 @@ class _MinimapPainter extends CustomPainter {
 
 /// Full-screen map: pan with a finger, zoom with two. The game is paused meanwhile.
 class MapScreen extends StatefulWidget {
-  const MapScreen({super.key, required this.map, required this.player, this.influence = const []});
+  const MapScreen({super.key, required this.map, required this.player, this.influence = const [], this.gangSeat});
 
   final MapAssets map;
   final Vec2 player;
 
   /// The player's influence per district; empty hides the districts layer.
   final List<double> influence;
+
+  /// Where the rival gang sits (M9c), marked on the map.
+  final Vec2? gangSeat;
 
   @override
   State<MapScreen> createState() => _MapScreenState();
@@ -265,7 +268,14 @@ class _MapScreenState extends State<MapScreen> {
                 boundaryMargin: const EdgeInsets.all(400),
                 child: CustomPaint(
                   size: Size(img.width.toDouble(), img.height.toDouble()),
-                  painter: _BigMapPainter(img, p, widget.map, showDistricts ? widget.influence : const [], l),
+                  painter: _BigMapPainter(
+                    img,
+                    p,
+                    widget.map,
+                    showDistricts ? widget.influence : const [],
+                    l,
+                    widget.gangSeat == null ? null : overviewPoint(widget.map, widget.gangSeat!),
+                  ),
                 ),
               ),
               Positioned(
@@ -353,13 +363,14 @@ class MapLegend extends StatelessWidget {
 }
 
 class _BigMapPainter extends CustomPainter {
-  _BigMapPainter(this.image, this.player, this.map, this.influence, this.l);
+  _BigMapPainter(this.image, this.player, this.map, this.influence, this.l, this.seat);
 
   final ui.Image image;
   final Offset player;
   final MapAssets map;
   final List<double> influence;
   final AppLocalizations l;
+  final Offset? seat;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -368,6 +379,25 @@ class _BigMapPainter extends CustomPainter {
     paintRail(canvas, map, 1.5);
     for (final s in map.world.sites) {
       SiteStyle.paintBadge(canvas, overviewPoint(map, s.pos), 7, s.role);
+    }
+    final s = seat;
+    if (s != null) {
+      canvas
+        ..drawCircle(s, 10, Paint()..color = const Color(0xCC000000))
+        ..drawCircle(s, 8, Paint()..color = Palette.gang);
+      final tp = TextPainter(
+        textDirection: TextDirection.ltr,
+        text: TextSpan(
+          text: l.mapGangSeat(l.gangName),
+          style: const TextStyle(
+            color: Palette.text,
+            fontSize: 12,
+            fontWeight: FontWeight.w800,
+            shadows: [Shadow(blurRadius: 3, color: Color(0xFF000000))],
+          ),
+        ),
+      )..layout();
+      tp.paint(canvas, s + Offset(-tp.width / 2, 12));
     }
     canvas.drawCircle(player, 7, Paint()..color = Palette.text);
     canvas.drawCircle(player, 5, Paint()..color = Palette.accent);

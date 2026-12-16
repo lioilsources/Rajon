@@ -141,6 +141,7 @@ class _GameViewState extends State<_GameView> {
           map: widget.map,
           player: _game.sim.players.first.pos,
           influence: List.of(_game.sim.influence.values),
+          gangSeat: _game.sim.gang.hq,
         ),
       ),
     );
@@ -298,7 +299,7 @@ class _GameViewState extends State<_GameView> {
                   position: _game.cameraPos,
                   span: Balance.minimapSpan,
                   onTap: _openMap,
-                  target: () => _game.sim.jobs.active?.target,
+                  target: () => _game.sim.jobs.active?.target ?? _game.sim.gang.target,
                 ),
               ],
             ),

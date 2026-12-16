@@ -85,8 +85,16 @@ class FeedbackWatcher {
   static Cue? eventCue(SimEventKind k) => switch (k) {
     SimEventKind.pickedUp => Cue.pickup,
     SimEventKind.paid || SimEventKind.tribute => Cue.cash,
-    SimEventKind.jobDone || SimEventKind.crewLevelUp || SimEventKind.districtWon => Cue.done,
-    SimEventKind.jobFailed || SimEventKind.died || SimEventKind.crewDown || SimEventKind.districtLost => Cue.fail,
+    SimEventKind.jobDone ||
+    SimEventKind.crewLevelUp ||
+    SimEventKind.districtWon ||
+    SimEventKind.raidRepelled ||
+    SimEventKind.gangBeaten => Cue.done,
+    SimEventKind.jobFailed ||
+    SimEventKind.died ||
+    SimEventKind.crewDown ||
+    SimEventKind.districtLost ||
+    SimEventKind.raidLost => Cue.fail,
     SimEventKind.refused ||
     SimEventKind.noAmmo ||
     SimEventKind.mineLimit ||
@@ -95,7 +103,12 @@ class FeedbackWatcher {
     SimEventKind.emptyTank => Cue.refuse,
     SimEventKind.boarded || SimEventKind.leftVehicle || SimEventKind.carjacked || SimEventKind.fareIn => Cue.door,
     SimEventKind.splash => Cue.splash,
-    SimEventKind.bombSet || SimEventKind.guardStart || SimEventKind.jobTaken || SimEventKind.parcelIn => Cue.beep,
+    SimEventKind.bombSet ||
+    SimEventKind.guardStart ||
+    SimEventKind.jobTaken ||
+    SimEventKind.parcelIn ||
+    SimEventKind.raidWarning ||
+    SimEventKind.raidStart => Cue.beep,
     SimEventKind.roofFall => Cue.hurt,
     SimEventKind.tramBell => Cue.bell,
     SimEventKind.railWait => Cue.refuse,

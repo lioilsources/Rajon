@@ -1474,6 +1474,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Done'**
   String get msgDone;
+
+  /// The rival gang, fictional.
+  ///
+  /// In en, this message translates to:
+  /// **'Violet Hand'**
+  String get gangName;
+
+  /// No description provided for @msgRaidOnBase.
+  ///
+  /// In en, this message translates to:
+  /// **'{gang} are coming for your base! A minute to get there.'**
+  String msgRaidOnBase(String gang);
+
+  /// No description provided for @msgRaidOnDistrict.
+  ///
+  /// In en, this message translates to:
+  /// **'{gang} are coming for {district}! A minute to get there.'**
+  String msgRaidOnDistrict(String gang, String district);
+
+  /// No description provided for @msgRaidStart.
+  ///
+  /// In en, this message translates to:
+  /// **'The raid is on!'**
+  String get msgRaidStart;
+
+  /// No description provided for @msgRaidRepelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Raid beaten off. {amount} CZK.'**
+  String msgRaidRepelled(String amount);
+
+  /// No description provided for @msgRaidLostBase.
+  ///
+  /// In en, this message translates to:
+  /// **'The gang plundered your base store.'**
+  String get msgRaidLostBase;
+
+  /// No description provided for @msgRaidLostDistrict.
+  ///
+  /// In en, this message translates to:
+  /// **'The gang took a hold on {district}.'**
+  String msgRaidLostDistrict(String district);
+
+  /// No description provided for @msgGangBeaten.
+  ///
+  /// In en, this message translates to:
+  /// **'The {gang} seat has fallen! {amount} CZK.'**
+  String msgGangBeaten(String gang, String amount);
+
+  /// No description provided for @itemBuildWall.
+  ///
+  /// In en, this message translates to:
+  /// **'Wall and gate'**
+  String get itemBuildWall;
+
+  /// No description provided for @mapGangSeat.
+  ///
+  /// In en, this message translates to:
+  /// **'Seat of the {gang}'**
+  String mapGangSeat(String gang);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

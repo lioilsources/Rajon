@@ -94,6 +94,7 @@ String itemName(AppLocalizations l, ShopOrder o, Sim sim) {
       BaseUpgrade.turret => l.itemBuildTurret,
       BaseUpgrade.medic => l.itemBuildMedic,
       BaseUpgrade.garage => l.itemBuildGarage,
+      BaseUpgrade.wall => l.itemBuildWall,
     },
     ShopItem.guard => l.itemGuard(who),
     ShopItem.recall => l.itemRecall(who),

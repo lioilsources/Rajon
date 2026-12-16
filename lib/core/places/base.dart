@@ -8,8 +8,8 @@ import '../sim.dart';
 import '../vec2.dart';
 import '../vehicle.dart';
 
-/// What can be built at a base (M9b); prices in [Balance.baseUpgradePrice].
-enum BaseUpgrade { turret, medic, garage }
+/// What can be built at a base (M9b; the wall with raids in M9c); prices in [Balance.baseUpgradePrice].
+enum BaseUpgrade { turret, medic, garage, wall }
 
 /// A vehicle kept in the base garage: it leaves the street and comes back as it was.
 class GarageCar {

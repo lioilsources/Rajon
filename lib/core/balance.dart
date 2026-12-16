@@ -808,8 +808,8 @@ abstract final class Balance {
   /// A base costs about ten jobs; one per player.
   static const double basePrice = 2000;
 
-  /// Upgrades by [BaseUpgrade] index (turret, medic, garage): price each, one level.
-  static const List<double> baseUpgradePrice = [900, 600, 700];
+  /// Upgrades by [BaseUpgrade] index (turret, medic, garage, wall): price each, one level.
+  static const List<double> baseUpgradePrice = [900, 600, 700, 800];
 
   /// Garage stalls; the garage upgrade adds one.
   static const int garageStalls = 2;
@@ -826,4 +826,33 @@ abstract final class Balance {
 
   /// Dying loses this share of the ammunition carried (the base stash keeps its own).
   static const double deathAmmoLoss = 0.5;
+
+  // ---------------------------------------------------------------- the rival gang (M9c)
+
+  /// At most one raid a game day, from the second day, when the player has a base
+  /// or a district; it starts between these hours, after [raidWarning] seconds of warning.
+  static const double raidHourMin = 9, raidHourMax = 22, raidWarning = 60;
+
+  /// Raiders: how many (growing by one every [raidGrowthDays], up to [raidMax]),
+  /// how far out they appear, and how long they stay before the raid counts as lost.
+  static const int raidMin = 4, raidMax = 8, raidGrowthDays = 2;
+  static const double raidSpawnDistance = 45, raidDuration = 150;
+
+  /// The player counts as there within this distance; otherwise the defence decides.
+  static const double raidNear = 220;
+
+  /// Defence points when the player is away: per guard, turret, wall, medic; a district
+  /// gets one per this many influence points above ownership.
+  static const double defenceGuard = 2, defenceTurret = 3, defenceWall = 3, defenceMedic = 1;
+  static const double defenceInfluenceStep = 8;
+
+  /// A raid beaten off pays this and adds influence; a lost one costs influence in the
+  /// district and this share of the base store.
+  static const double raidReward = 300, raidWinInfluence = 10, raidLossInfluence = 25, raidStashLoss = 0.5;
+
+  /// The gang's seat: defenders, their health, wake distance and the reward for taking it;
+  /// then the gang lies low for [gangRestDays] game days.
+  static const int hqDefenders = 8;
+  static const double hqHp = 80, hqWake = 140, hqSleep = 320, hqReward = 1500;
+  static const int gangRestDays = 3;
 }

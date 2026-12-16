@@ -52,7 +52,7 @@ Hráč si postaví **základnu**, rozšiřuje **vliv po čtvrtích** Hanspaulky 
 | M8 | počasí a roční období (hotovo) | v0.5.0-alpha (vydáno 16. 12.) |
 | M9a | čtvrti z OSM, vliv, mapa vlivu, výhody hráčovy čtvrti (hotovo, `docs/boj.md`) | — |
 | M9b | základna: koupě, sklad, garáž, vylepšení, stráž (hotovo, `docs/boj.md`; hradba a brána přijdou s nájezdy v M9c) | — |
-| M9c | gang, nájezdy, obrana, útok na sídlo | v0.6.0-alpha |
+| M9c | gang, nájezdy, obrana, útok na sídlo (hotovo, `docs/boj.md`; nájezdníci zatím pěšky, zakázka „Vyhnat gang“ chybí) | v0.6.0-alpha |
 
 Každý krok má jeden PR s gate a průchod na simulátoru: `integration_test/district_tour_test.dart` (mapa vlivu, koupě základny, nájezd a obrana).
 

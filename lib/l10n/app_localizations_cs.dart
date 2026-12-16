@@ -777,4 +777,46 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get msgDone => 'Hotovo';
+
+  @override
+  String get gangName => 'Fialová ruka';
+
+  @override
+  String msgRaidOnBase(String gang) {
+    return '$gang jde na tvoji základnu! Máš minutu.';
+  }
+
+  @override
+  String msgRaidOnDistrict(String gang, String district) {
+    return '$gang jde na čtvrť $district! Máš minutu.';
+  }
+
+  @override
+  String get msgRaidStart => 'Nájezd začal!';
+
+  @override
+  String msgRaidRepelled(String amount) {
+    return 'Nájezd odražen. $amount Kč.';
+  }
+
+  @override
+  String get msgRaidLostBase => 'Gang vyplenil sklad základny.';
+
+  @override
+  String msgRaidLostDistrict(String district) {
+    return 'Gang ti vzal vliv ve čtvrti $district.';
+  }
+
+  @override
+  String msgGangBeaten(String gang, String amount) {
+    return 'Sídlo gangu $gang padlo! $amount Kč.';
+  }
+
+  @override
+  String get itemBuildWall => 'Hradba a brána';
+
+  @override
+  String mapGangSeat(String gang) {
+    return 'Sídlo: $gang';
+  }
 }
