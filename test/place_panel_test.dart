@@ -14,7 +14,8 @@ void main() {
     final sold = {
       for (final r in SiteRole.values) ...ordersFor(r, crew: 1, back: [0]).map((o) => o.item),
     };
-    expect(sold, ShopItem.values.toSet());
+    // The base's list comes from baseOrders (it depends on the game); every other item is on a list.
+    expect(sold, ShopItem.values.where((i) => sellerOf(i) != SiteRole.base).toSet());
     expect(ordersFor(SiteRole.workshop).where((o) => o.item == ShopItem.paint), hasLength(Balance.paints.length));
   });
 }

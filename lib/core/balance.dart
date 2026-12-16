@@ -802,4 +802,28 @@ abstract final class Balance {
   static const double ownedDiscount = 0.25;
   static const int ownedPatrolGroup = 1;
   static const double tributePerDay = 120;
+
+  // ---------------------------------------------------------------- base (M9b)
+
+  /// A base costs about ten jobs; one per player.
+  static const double basePrice = 2000;
+
+  /// Upgrades by [BaseUpgrade] index (turret, medic, garage): price each, one level.
+  static const List<double> baseUpgradePrice = [900, 600, 700];
+
+  /// Garage stalls; the garage upgrade adds one.
+  static const int garageStalls = 2;
+
+  /// The turret on the roof: reach, time between bursts.
+  static const double turretRange = 24, turretCooldown = 0.35;
+
+  /// The medic heals players and crew this close to the door, HP per second.
+  static const double medicReach = 14, medicHeal = 6;
+
+  /// Guards stand this far from the door, at most this many.
+  static const double guardSpread = 3;
+  static const int guardMax = 3;
+
+  /// Dying loses this share of the ammunition carried (the base stash keeps its own).
+  static const double deathAmmoLoss = 0.5;
 }

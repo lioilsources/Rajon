@@ -713,4 +713,68 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get districtOwned => 'yours';
+
+  @override
+  String get roleBase => 'Base';
+
+  @override
+  String get siteBase0 => 'Linden Garages';
+
+  @override
+  String get siteBase1 => 'Old Soda Works';
+
+  @override
+  String get siteBase2 => 'Sunny Side Workshops';
+
+  @override
+  String get siteBase3 => 'Chestnut Yard';
+
+  @override
+  String get itemBuyBase => 'Buy it as your base';
+
+  @override
+  String get itemStash => 'Leave your ammunition in the store';
+
+  @override
+  String itemUnstash(String count) {
+    return 'Take ammunition from the store ($count)';
+  }
+
+  @override
+  String get itemPark => 'Park the vehicle in the garage';
+
+  @override
+  String itemFetch(String vehicle) {
+    return 'Take out: $vehicle';
+  }
+
+  @override
+  String get itemBuildTurret => 'Machine-gun nest on the roof';
+
+  @override
+  String get itemBuildMedic => 'Medic at the door';
+
+  @override
+  String get itemBuildGarage => 'Third garage stall';
+
+  @override
+  String itemGuard(String name) {
+    return '$name: guard the base';
+  }
+
+  @override
+  String itemRecall(String name) {
+    return '$name: back to the crew';
+  }
+
+  @override
+  String get baseOther => 'Your base is elsewhere.';
+
+  @override
+  String baseInfo(String used, String stalls, String ammo) {
+    return 'Garage $used/$stalls · store $ammo rounds';
+  }
+
+  @override
+  String get msgDone => 'Done';
 }

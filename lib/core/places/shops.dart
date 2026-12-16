@@ -7,9 +7,35 @@ import '../map/world_data.dart';
 import '../sim.dart';
 import '../vec2.dart';
 import '../vehicle.dart';
+import 'base.dart';
 
 /// What can be bought at a place (plan §8.6, prices from the prototype).
-enum ShopItem { food, vest, ammo, refuel, repair, plate, wash, paint, recruit, train, arm, dismiss, rejoin, upgrade }
+enum ShopItem {
+  food,
+  vest,
+  ammo,
+  refuel,
+  repair,
+  plate,
+  wash,
+  paint,
+  recruit,
+  train,
+  arm,
+  dismiss,
+  rejoin,
+  upgrade,
+
+  /// The base (M9b): buy it, the ammunition stash, the garage, upgrades, guards.
+  buyBase,
+  stash,
+  unstash,
+  park,
+  fetch,
+  build,
+  guard,
+  recall,
+}
 
 /// One purchase, carried in a [PlayerIntent] so it runs inside the fixed step.
 class ShopOrder {
@@ -33,6 +59,14 @@ SiteRole sellerOf(ShopItem item) => switch (item) {
   ShopItem.refuel => SiteRole.fuel,
   ShopItem.repair || ShopItem.plate || ShopItem.wash || ShopItem.paint => SiteRole.workshop,
   ShopItem.recruit || ShopItem.train || ShopItem.arm || ShopItem.dismiss || ShopItem.rejoin => SiteRole.bar,
+  ShopItem.buyBase ||
+  ShopItem.stash ||
+  ShopItem.unstash ||
+  ShopItem.park ||
+  ShopItem.fetch ||
+  ShopItem.build ||
+  ShopItem.guard ||
+  ShopItem.recall => SiteRole.base,
 };
 
 /// State of a place: who owns it (nobody yet; plan §8.6 keeps the slot).
@@ -118,6 +152,24 @@ class Shops {
         _ => null,
       },
       ShopItem.upgrade => _upgradePrice(p, order.arg),
+      ShopItem.buyBase => sim.base.site == null ? Balance.basePrice : null,
+      ShopItem.stash => p.ammo.values.any((n) => n > 0) ? 0 : null,
+      ShopItem.unstash =>
+        sim.base.stash.entries.any((e) => (p.ammo[e.key] ?? 0) < Balance.weapons[e.key]!.ammoCap) ? 0 : null,
+      ShopItem.park =>
+        v == null || v.spec.boat || v.spec.rail || v.wreck || sim.base.garage.length >= sim.base.stalls ? null : 0,
+      ShopItem.fetch => order.arg >= 0 && order.arg < sim.base.garage.length ? 0 : null,
+      ShopItem.build =>
+        order.arg >= 0 &&
+                order.arg < BaseUpgrade.values.length &&
+                !sim.base.built.contains(BaseUpgrade.values[order.arg])
+            ? Balance.baseUpgradePrice[order.arg]
+            : null,
+      ShopItem.guard => switch (_member(order.arg)) {
+        final a? when !a.guard && sim.combat.crew.where((c) => c.guard).length < Balance.guardMax => 0,
+        _ => null,
+      },
+      ShopItem.recall => _member(order.arg)?.guard == true ? 0 : null,
     };
   }
 
@@ -211,6 +263,23 @@ class Shops {
       case ShopItem.upgrade:
         final w = handWeapons[order.arg];
         p.tier[w] = p.tierOf(w) + 1;
+      case ShopItem.buyBase:
+        sim.base.buy(sites.indexOf(siteAt(p)!));
+      case ShopItem.stash:
+        sim.base.storeAmmo(p);
+      case ShopItem.unstash:
+        sim.base.takeAmmo(p);
+      case ShopItem.park:
+        sim.base.park(p, v!);
+      case ShopItem.fetch:
+        sim.base.fetch(order.arg);
+      case ShopItem.build:
+        sim.base.built.add(BaseUpgrade.values[order.arg]);
+      case ShopItem.guard:
+        final a = _member(order.arg)!..guard = true;
+        if (a.vehicleId != null) a.vehicleId = null;
+      case ShopItem.recall:
+        _member(order.arg)!.guard = false;
     }
     sim.events.add(SimEvent(SimEventKind.paid, item: order.item, amount: cost));
   }
@@ -218,8 +287,12 @@ class Shops {
   ShopRefusal? _check(PlayerState p, ShopOrder order) {
     final site = siteAt(p);
     if (site == null || site.role != sellerOf(order.item)) return ShopRefusal.notHere;
+    // Only the player's own base serves them, once bought.
+    if (site.role == SiteRole.base && order.item != ShopItem.buyBase && sites.indexOf(site) != sim.base.site) {
+      return ShopRefusal.notHere;
+    }
     final needsVehicle = switch (order.item) {
-      ShopItem.refuel || ShopItem.repair || ShopItem.plate || ShopItem.wash || ShopItem.paint => true,
+      ShopItem.refuel || ShopItem.repair || ShopItem.plate || ShopItem.wash || ShopItem.paint || ShopItem.park => true,
       _ => false,
     };
     final v = sim.vehicleById(p.vehicleId);
@@ -229,8 +302,11 @@ class Shops {
     return null;
   }
 
-  /// After dying: the nearest bistro's door, and the fine (plan M5).
+  /// After dying: the base door if there is one (M9b), else the nearest bistro's; and the fine (plan M5).
   (Vec2, double) wake(PlayerState p) {
+    final fine = math.min(p.money, math.max(Balance.deathFineMin, p.money * Balance.deathFineShare)).floorToDouble();
+    final home = sim.base.place;
+    if (home != null) return (home.door, fine);
     Vec2? best;
     var bestD = double.infinity;
     for (final s in sites) {
@@ -241,7 +317,6 @@ class Shops {
         bestD = d;
       }
     }
-    final fine = math.min(p.money, math.max(Balance.deathFineMin, p.money * Balance.deathFineShare)).floorToDouble();
     return (best ?? sim.spawnPoint, fine);
   }
 

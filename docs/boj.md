@@ -95,3 +95,17 @@ Mapa je rozdělená na 10 čtvrtí (`tool/map/districts.py`, hranice po hlavníc
   - každý nový herní den zaplatí 120 Kč (výběr ze všech hráčových čtvrtí naráz).
 - Velká mapa barví čtvrti od barvy gangu (fialová) po barvu hráče (oranžová) a ukazuje jméno a procento; přepínač „Čtvrti“ v legendě vrstvu skryje. Pauza ukazuje čtvrť, kde hráč stojí, a vliv v ní.
 - Uložení verze 5 nese vliv podle id čtvrti; starší uložení začne všude na 20.
+
+## Základna (M9b)
+
+Na mapě jsou 4 budovy, které jde koupit jako základnu (`sites:` s rolí `base` v `overrides.yaml`). Základna je jen jedna a stojí 2000 Kč (asi deset zakázek). Logika je v `lib/core/places/base.dart`, čísla v sekci „base“ v `balance.dart`.
+
+- **Sklad**: uloží všechny nesené náboje a vydá je zpět až do limitu zbraní. Při smrti teď hráč přijde o polovinu nesených nábojů; sklad o nic nepřijde.
+- **Probuzení**: kdo má základnu, probudí se po smrti u ní, ne u bistra.
+- **Garáž** má 2 stání. Auto se zaparkuje s barvou, pancířem a stavem; vyjede s plnou nádrží. Lodě a vozidla na kolejích se nevejdou.
+- **Vylepšení** (každé jednou):
+  - kulometné hnízdo (900 Kč) střílí na nepřátele do 24 m od dveří;
+  - lékárna (600 Kč) léčí hráče i partu do 14 m od dveří o 6 HP/s;
+  - třetí stání v garáži (700 Kč).
+- **Stráž**: člen party může zůstat u základny, nejvýš 3. Stojí u dveří a střílí. Za hráčem nechodí, nenastupuje a po hráčově smrti se k němu nepřidá. Dál se počítá do party; „zpět do party“ ho vrátí.
+- Ukládá se v klíči `base` (verze uložení zůstává 5); starší uložení základnu nemá.

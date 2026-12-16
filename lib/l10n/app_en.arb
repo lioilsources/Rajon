@@ -484,5 +484,64 @@
       }
     }
   },
-  "districtOwned": "yours"
+  "districtOwned": "yours",
+  "roleBase": "Base",
+  "siteBase0": "Linden Garages",
+  "siteBase1": "Old Soda Works",
+  "siteBase2": "Sunny Side Workshops",
+  "siteBase3": "Chestnut Yard",
+  "itemBuyBase": "Buy it as your base",
+  "itemStash": "Leave your ammunition in the store",
+  "itemUnstash": "Take ammunition from the store ({count})",
+  "@itemUnstash": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "itemPark": "Park the vehicle in the garage",
+  "itemFetch": "Take out: {vehicle}",
+  "@itemFetch": {
+    "placeholders": {
+      "vehicle": {
+        "type": "String"
+      }
+    }
+  },
+  "itemBuildTurret": "Machine-gun nest on the roof",
+  "itemBuildMedic": "Medic at the door",
+  "itemBuildGarage": "Third garage stall",
+  "itemGuard": "{name}: guard the base",
+  "@itemGuard": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "itemRecall": "{name}: back to the crew",
+  "@itemRecall": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "baseOther": "Your base is elsewhere.",
+  "baseInfo": "Garage {used}/{stalls} · store {ammo} rounds",
+  "@baseInfo": {
+    "placeholders": {
+      "used": {
+        "type": "String"
+      },
+      "stalls": {
+        "type": "String"
+      },
+      "ammo": {
+        "type": "String"
+      }
+    }
+  },
+  "msgDone": "Done"
 }
