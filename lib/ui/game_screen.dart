@@ -10,6 +10,7 @@ import '../core/sim.dart';
 import '../core/map/world_data.dart';
 import '../core/vec2.dart';
 import '../game/debug_stats.dart';
+import '../game/desktop_window.dart';
 import '../game/gamepad/pad.dart';
 import '../game/input_scheme.dart';
 import '../game/map_assets.dart';
@@ -300,7 +301,8 @@ class _GameViewState extends State<_GameView> {
             // Hidden while the controller is in use (Prompts/07-PLAN-gamepad.md §1.4).
             child: ValueListenableBuilder<bool>(
               valueListenable: _game.padActive,
-              builder: (context, pad, _) => pad
+              // Desktop plays by keyboard and mouse, so the touch buttons stay hidden there.
+              builder: (context, pad, _) => pad || DesktopWindow.isDesktop
                   ? const SizedBox.shrink()
                   : ValueListenableBuilder<InputScheme>(
                       valueListenable: Settings.scheme,
@@ -474,12 +476,16 @@ class _LookAreaState extends State<_LookArea> {
       onPointerHover: (e) {
         if (_isMouse(e)) widget.touch.mouse = Vec2(e.localPosition.dx, e.localPosition.dy);
       },
+      // Desktop: the wheel switches weapons (down = next).
+      onPointerSignal: (e) {
+        if (e is PointerScrollEvent && e.scrollDelta.dy != 0) widget.touch.wheel = e.scrollDelta.dy > 0 ? 1 : -1;
+      },
       onPointerDown: (e) {
         if (_isMouse(e)) {
           // Desktop: the mouse aims and the left button fires (plan §7).
           widget.touch
             ..mouse = Vec2(e.localPosition.dx, e.localPosition.dy)
-            ..mouseDown = true;
+            ..mouseDown = e.buttons & kPrimaryMouseButton != 0;
           return;
         }
         if (_pointer != null) return;

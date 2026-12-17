@@ -1,0 +1,90 @@
+import 'package:flutter/gestures.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:rajon/core/map/world_data.dart';
+import 'package:rajon/core/vec2.dart';
+import 'package:rajon/game/gamepad/pad.dart';
+import 'package:rajon/game/gamepad/pad_reader.dart';
+import 'package:rajon/game/gamepad/pad_source.dart';
+import 'package:rajon/game/keyboard_input.dart';
+import 'package:rajon/main.dart';
+import 'package:rajon/ui/game_screen.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// Desktop: the whole game by keyboard and mouse (pause, map, places, weapons).
+void main() {
+  test('C is the previous weapon, Q the next', () {
+    final c = keyboardFrom({LogicalKeyboardKey.keyC}).intent(driving: false);
+    final q = keyboardFrom({LogicalKeyboardKey.keyQ}).intent(driving: false);
+    expect((c.prevWeapon, c.nextWeapon), (true, false));
+    expect((q.prevWeapon, q.nextWeapon), (false, true));
+  });
+
+  testWidgets('Esc pauses and goes back, M opens the map, F a place, the wheel and C switch weapons', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view
+      ..devicePixelRatio = 2
+      ..physicalSize = const Size(1280, 800) * 2;
+    addTearDown(tester.view.reset);
+    Pad.reader = PadReader(FakePadSource())..start();
+
+    Future<void> frames([int n = 6]) async {
+      for (var i = 0; i < n; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+    }
+
+    Future<void> key(LogicalKeyboardKey k) async {
+      await tester.sendKeyDownEvent(k);
+      await frames(3);
+      await tester.sendKeyUpEvent(k);
+      await frames(30);
+    }
+
+    await tester.pumpWidget(const RajonApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('play')));
+    for (var i = 0; i < 100 && find.byKey(const Key('game')).evaluate().isEmpty; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+      await tester.pump();
+    }
+    await frames();
+    final game = debugCurrentGame.value!;
+    final p = game.sim.players.first;
+
+    // Pause: Esc opens it, Esc closes it again.
+    await key(LogicalKeyboardKey.escape);
+    expect(find.byKey(const Key('pausePanel')), findsOneWidget);
+    await key(LogicalKeyboardKey.escape);
+    expect(find.byKey(const Key('pausePanel')), findsNothing);
+    expect(Pad.gameOwns.value, isTrue);
+
+    // The big map: M, then Esc.
+    await key(LogicalKeyboardKey.keyM);
+    expect(find.byKey(const Key('bigMap')), findsOneWidget);
+    await key(LogicalKeyboardKey.escape);
+    expect(find.byKey(const Key('bigMap')), findsNothing);
+
+    // A place: F at its door, Esc closes.
+    final shop = game.sim.world!.sites.firstWhere((s) => s.role == SiteRole.workshop);
+    p.pos = shop.door;
+    await frames();
+    await key(LogicalKeyboardKey.keyF);
+    expect(find.byKey(const Key('placePanel')), findsOneWidget);
+    await key(LogicalKeyboardKey.escape);
+    expect(find.byKey(const Key('placePanel')), findsNothing);
+    p.pos = shop.door + const Vec2(30, 0);
+    await frames();
+
+    // Weapons: a wheel notch down is the next one, C the previous.
+    final slot = p.weaponSlot;
+    final mouse = TestPointer(1, PointerDeviceKind.mouse);
+    await tester.sendEventToBinding(mouse.hover(const Offset(640, 400)));
+    await tester.sendEventToBinding(mouse.scroll(const Offset(0, 40)));
+    await frames();
+    expect(p.weaponSlot, isNot(slot), reason: 'the wheel switched the weapon');
+    await key(LogicalKeyboardKey.keyC);
+    expect(p.weaponSlot, slot, reason: 'C went back');
+  });
+}

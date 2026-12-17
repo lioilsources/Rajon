@@ -916,4 +916,31 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get padNoneConnected => 'žádný ovladač';
+
+  @override
+  String get kbTitle => 'Klávesnice a myš';
+
+  @override
+  String get kbDrive => 'plyn, brzda, řízení';
+
+  @override
+  String get kbMouse => 'Myš';
+
+  @override
+  String get kbLeftButton => 'Levé tlačítko';
+
+  @override
+  String get kbWheel => 'Kolečko, Q / C';
+
+  @override
+  String get kbSpace => 'Mezerník';
+
+  @override
+  String get kbInfo => 'jména míst';
+
+  @override
+  String get fullscreenToggle => 'Celá obrazovka';
+
+  @override
+  String get fullscreenHint => 'F11 nebo Alt+Enter';
 }

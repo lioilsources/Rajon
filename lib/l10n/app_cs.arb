@@ -271,5 +271,14 @@
   "padNone": "–",
   "padRotate": "S ovladačem otočit na šířku",
   "padState": "Stav: {state}",
-  "padNoneConnected": "žádný ovladač"
+  "padNoneConnected": "žádný ovladač",
+  "kbTitle": "Klávesnice a myš",
+  "kbDrive": "plyn, brzda, řízení",
+  "kbMouse": "Myš",
+  "kbLeftButton": "Levé tlačítko",
+  "kbWheel": "Kolečko, Q / C",
+  "kbSpace": "Mezerník",
+  "kbInfo": "jména míst",
+  "fullscreenToggle": "Celá obrazovka",
+  "fullscreenHint": "F11 nebo Alt+Enter"
 }

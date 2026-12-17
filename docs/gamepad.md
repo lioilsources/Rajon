@@ -47,3 +47,7 @@ Míření se samo přichytí k nepříteli. Plyn chybí, auto dojede a stojí.
 - `test/landscape_test.dart`: rozložení na šířku bez přetečení.
 - `test/pad_navigation_test.dart`: titulní obrazovka, místo, pauza a mapa jen ovladačem.
 - `integration_test/pad_tour_test.dart`: průchod na simulátoru, jen falešným ovladačem.
+
+## Klávesnice a myš (desktop)
+
+WASD nebo šipky chůze a jízda, myš míří, levé tlačítko pálí, kolečko nebo Q / C mění zbraň, mezerník je skok a v autě ruční brzda. E vůz, F čin a vstup do místa u dveří, R paluba, G mina, X parta, Shift + směr rozhlédnutí. M nebo Tab mapa, I jména míst, Esc nebo P pauza (Esc v panelu jde zpět), F11 nebo Alt+Enter celá obrazovka. Na desktopu se dotyková tlačítka nezobrazují. Hra startuje na celou obrazovku; vypnout to jde v Nastavení. Tabulka je v Nastavení → Klávesnice a myš, test v `test/keyboard_test.dart`.

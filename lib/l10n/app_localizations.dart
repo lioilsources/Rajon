@@ -1720,6 +1720,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'no controller'**
   String get padNoneConnected;
+
+  /// Settings: keyboard and mouse section title.
+  ///
+  /// In en, this message translates to:
+  /// **'Keyboard and mouse'**
+  String get kbTitle;
+
+  /// Keyboard table: WASD at the wheel.
+  ///
+  /// In en, this message translates to:
+  /// **'throttle, brake, steering'**
+  String get kbDrive;
+
+  /// Keyboard table: the mouse.
+  ///
+  /// In en, this message translates to:
+  /// **'Mouse'**
+  String get kbMouse;
+
+  /// Keyboard table: left mouse button.
+  ///
+  /// In en, this message translates to:
+  /// **'Left button'**
+  String get kbLeftButton;
+
+  /// Keyboard table: mouse wheel and the Q / C keys (next / previous weapon).
+  ///
+  /// In en, this message translates to:
+  /// **'Wheel, Q / C'**
+  String get kbWheel;
+
+  /// Keyboard table: the space bar.
+  ///
+  /// In en, this message translates to:
+  /// **'Space'**
+  String get kbSpace;
+
+  /// Keyboard table: the I key shows place names.
+  ///
+  /// In en, this message translates to:
+  /// **'place names'**
+  String get kbInfo;
+
+  /// Settings: fullscreen window (desktop).
+  ///
+  /// In en, this message translates to:
+  /// **'Fullscreen'**
+  String get fullscreenToggle;
+
+  /// Settings: keys that toggle fullscreen.
+  ///
+  /// In en, this message translates to:
+  /// **'F11 or Alt+Enter'**
+  String get fullscreenHint;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

@@ -31,6 +31,7 @@ Boj
 - Auta se poškozují po zónách: prostřelená světla, zničený motor, hořící vrak.
 - Míření dotykem, střelba dvojím ťuknutím, nebo dvě páčky. Vyber si v nastavení.
 - Podpora herních ovladačů (Backbone, Xbox, PlayStation, MFi): ruční brzda a smyk, ovládání menu i mapy.
+- Na počítači (macOS, Windows, Linux) na celou obrazovku s klávesnicí a myší.
 
 Bez internetu, bez reklam, bez sledování. Hra se ukládá jen v telefonu.
 
@@ -67,6 +68,7 @@ Combat
 - Cars take damage by zone: shot-out lights, a dead engine, a burning wreck.
 - Aim by touch and fire with a double tap, or play with two sticks. Choose in the settings.
 - Game controller support (Backbone, Xbox, PlayStation, MFi): handbrake and slides, menus and the map too.
+- On a computer (macOS, Windows, Linux): fullscreen with keyboard and mouse.
 
 No internet needed, no ads, no tracking. The game is saved only on your phone.
 
