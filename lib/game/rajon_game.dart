@@ -167,7 +167,14 @@ class RajonGame extends FlameGame with KeyboardEvents {
   }
 
   /// Current view width in metres (grows with vehicle speed).
-  double get viewWidth => _rig.width;
+  double get viewWidth => _rig.width * _wide;
+
+  /// Landscape (with a controller): the camera keeps its metres on the shorter side, so the
+  /// view reaches further to the sides (Prompts/07-PLAN-gamepad.md K4).
+  double get _wide => size.y > 0 && size.x > size.y ? size.x / size.y : 1;
+
+  /// Screen height / width as the camera rig sees it (its width is the shorter side's).
+  double get _rigAspect => size.x > 0 ? size.y / size.x * _wide : 2.0;
 
   static Vec2 _spawn(MapAssets map) =>
       nearestFree(map.collision, map.world.places['spawn'] ?? Vec2.zero, Balance.personRadius + 0.1);
@@ -193,7 +200,7 @@ class RajonGame extends FlameGame with KeyboardEvents {
 
   /// Screen pixels to world metres at ground level.
   Vec2 _toWorld(Vec2 px) {
-    final v = WorldRenderer.projection(Size(size.x, size.y), _rig.pos.x, _rig.pos.y, _rig.width);
+    final v = WorldRenderer.projection(Size(size.x, size.y), _rig.pos.x, _rig.pos.y, viewWidth);
     final (x, y) = v.groundAt(px.x, px.y);
     return Vec2(x, y);
   }
@@ -290,14 +297,13 @@ class RajonGame extends FlameGame with KeyboardEvents {
 
   /// Look-around offset in metres, from a touch drag or Shift + keys.
   Vec2 _look(double dt) {
-    final aspect = size.x > 0 ? size.y / size.x : 2.0;
-    final max = _rig.maxLook(aspect);
+    final max = _rig.maxLook(_rigAspect);
     if (_keys.shift && (_keys.dir.x != 0 || _keys.dir.y != 0)) {
       _keyLook = _keyLook + _keys.dir.clampedToUnit() * (max * 1.5 * dt);
     } else {
       _keyLook = _keyLook * math.exp(-6 * dt);
     }
-    final pxToM = size.x > 0 ? _rig.width / size.x : 0.0;
+    final pxToM = size.x > 0 ? viewWidth / size.x : 0.0;
     // Dragging the world moves the camera the other way, like a map.
     var look = _keyLook + (touch.look.length > Balance.lookDragThreshold ? touch.look * -pxToM : Vec2.zero);
     look = look + _padFrame.look * max;
@@ -309,6 +315,9 @@ class RajonGame extends FlameGame with KeyboardEvents {
   @override
   void update(double dt) {
     super.update(dt);
+    // Flame calls update(0) from its layout on a resize (a rotation to landscape): notifying the
+    // HUD there would mark widgets dirty during build, and a zero step changes nothing anyway.
+    if (dt == 0) return;
     _watch
       ..reset()
       ..start();
@@ -348,7 +357,7 @@ class RajonGame extends FlameGame with KeyboardEvents {
         p.pos,
         velocity: car != null && p.atHelm ? car.forward * car.speed : Vec2.zero,
         maxSpeed: car?.spec.maxSpeed ?? 0,
-        aspect: size.x > 0 ? size.y / size.x : 2.0,
+        aspect: _rigAspect,
         look: _look(dt),
       );
     }
@@ -368,7 +377,7 @@ class RajonGame extends FlameGame with KeyboardEvents {
       ..reset()
       ..start();
     renderer.heightFactor = Settings.buildingHeight.value;
-    if (size.x > 0) renderer.render(canvas, Size(size.x, size.y), sim, _rig.pos.x, _rig.pos.y, viewWidth: _rig.width);
+    if (size.x > 0) renderer.render(canvas, Size(size.x, size.y), sim, _rig.pos.x, _rig.pos.y, viewWidth: viewWidth);
     super.render(canvas);
     _watch.stop();
     _drawMicros = _watch.elapsedMicroseconds.toDouble();

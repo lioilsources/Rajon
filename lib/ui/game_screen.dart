@@ -211,7 +211,8 @@ class _GameViewState extends State<_GameView> {
       context: context,
       backgroundColor: Palette.surface,
       builder: (ctx) => SafeArea(
-        child: Padding(
+        // Scrolls on a short landscape screen.
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
           child: Column(
             key: const Key('pausePanel'),
@@ -280,81 +281,98 @@ class _GameViewState extends State<_GameView> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     _game.renderer.siteLabel = (s) => siteName(l, s);
-    return Stack(
-      key: const Key('game'),
-      children: [
-        Positioned.fill(child: GameWidget(game: _game, autofocus: true)),
-        // Look around: drag across the world; the camera springs back on release.
-        Positioned.fill(child: _LookArea(touch: _touch)),
-        Positioned(
-          left: 0,
-          right: 0,
-          bottom: 0,
-          child: ValueListenableBuilder<InputScheme>(
-            valueListenable: Settings.scheme,
-            builder: (context, scheme, _) => _Controls(game: _game, touch: _touch, scheme: scheme),
-          ),
-        ),
-        // At a place's door: the way in.
-        Positioned(
-          left: 0,
-          right: 0,
-          bottom: MediaQuery.sizeOf(context).height / 3 + 130,
-          child: Center(
-            child: PlaceButton(game: _game, onOpen: _openPlace),
-          ),
-        ),
-        // Messages under the top edge, below the minimap row.
-        Positioned(
-          left: 24,
-          right: 24,
-          top: MediaQuery.paddingOf(context).top + 150,
-          child: Center(child: MessageHud(game: _game)),
-        ),
-
-        SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(8),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    IconButton.filledTonal(
-                      key: const Key('pause'),
-                      tooltip: l.pauseTitle,
-                      onPressed: _pause,
-                      icon: const Icon(Icons.pause),
+    // Landscape (with a controller): messages go up between the pause button and the minimap.
+    final wide = MediaQuery.orientationOf(context) == Orientation.landscape;
+    // A touch makes the touch controls the active device again.
+    return Listener(
+      onPointerDown: (_) => _game.padActive.value = false,
+      child: Stack(
+        fit: StackFit.expand,
+        key: const Key('game'),
+        children: [
+          Positioned.fill(child: GameWidget(game: _game, autofocus: true)),
+          // Look around: drag across the world; the camera springs back on release.
+          Positioned.fill(child: _LookArea(touch: _touch)),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            // Hidden while the controller is in use (Prompts/07-PLAN-gamepad.md §1.4).
+            child: ValueListenableBuilder<bool>(
+              valueListenable: _game.padActive,
+              builder: (context, pad, _) => pad
+                  ? const SizedBox.shrink()
+                  : ValueListenableBuilder<InputScheme>(
+                      valueListenable: Settings.scheme,
+                      builder: (context, scheme, _) => _Controls(game: _game, touch: _touch, scheme: scheme),
                     ),
-                    const SizedBox(height: 8),
-                    PlayerHud(game: _game),
-                    // Debug and profile builds only.
-                    if (!kReleaseMode && !_storeShots) _DebugOverlay(stats: _stats, game: _game),
-                  ],
-                ),
-                const Spacer(),
-                Minimap(
-                  key: const Key('minimap'),
-                  map: widget.map,
-                  position: _game.cameraPos,
-                  span: Balance.minimapSpan,
-                  onTap: _openMap,
-                  target: () => _game.sim.jobs.active?.target ?? _game.sim.gang.target,
-                  sim: () => _game.sim,
-                ),
-              ],
             ),
           ),
-        ),
-        // The running job's objective, on top of the HUD panels.
-        Positioned(
-          left: 24,
-          right: 24,
-          top: MediaQuery.paddingOf(context).top + 196,
-          child: Center(child: JobHud(game: _game)),
-        ),
-      ],
+          // At a place's door: the way in.
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: MediaQuery.sizeOf(context).height / 3 + 130,
+            child: Center(
+              child: PlaceButton(game: _game, onOpen: _openPlace),
+            ),
+          ),
+          // Messages under the top edge, below the minimap row.
+          Positioned(
+            left: wide ? 200 : 24,
+            right: wide ? 170 : 24,
+            top: MediaQuery.paddingOf(context).top + (wide ? 12 : 150),
+            child: Center(child: MessageHud(game: _game)),
+          ),
+
+          SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(8),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Clipped rather than overflowing on a short landscape screen (debug panel).
+                  SingleChildScrollView(
+                    physics: const NeverScrollableScrollPhysics(),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        IconButton.filledTonal(
+                          key: const Key('pause'),
+                          tooltip: l.pauseTitle,
+                          onPressed: _pause,
+                          icon: const Icon(Icons.pause),
+                        ),
+                        const SizedBox(height: 8),
+                        PlayerHud(game: _game),
+                        // Debug and profile builds only.
+                        if (!kReleaseMode && !_storeShots) _DebugOverlay(stats: _stats, game: _game),
+                      ],
+                    ),
+                  ),
+                  const Spacer(),
+                  Minimap(
+                    key: const Key('minimap'),
+                    map: widget.map,
+                    position: _game.cameraPos,
+                    span: Balance.minimapSpan,
+                    onTap: _openMap,
+                    target: () => _game.sim.jobs.active?.target ?? _game.sim.gang.target,
+                    sim: () => _game.sim,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          // The running job's objective, on top of the HUD panels.
+          Positioned(
+            left: wide ? 200 : 24,
+            right: wide ? 170 : 24,
+            top: MediaQuery.paddingOf(context).top + (wide ? 58 : 196),
+            child: Center(child: JobHud(game: _game)),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -533,8 +551,11 @@ class _DebugOverlay extends StatelessWidget {
                 Text(l.debugMap(stats.tiles, stats.buildings), style: style),
                 ListenableBuilder(
                   listenable: Pad.reader,
-                  builder: (context, _) =>
-                      Text(l.debugPad(Pad.reader.connected ? Pad.reader.describe() : '–'), style: style),
+                  // Long raw keys wrap instead of widening the HUD column.
+                  builder: (context, _) => SizedBox(
+                    width: 220,
+                    child: Text(l.debugPad(Pad.reader.connected ? Pad.reader.describe() : '–'), style: style),
+                  ),
                 ),
               ],
             ),
