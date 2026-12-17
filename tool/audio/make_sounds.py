@@ -1,4 +1,4 @@
-"""Synthesise the game's sound effects (plan M6) into assets/audio/*.wav.
+"""Synthesise the game's interface tones (plan M6) into assets/audio/*.wav.
 
 Every sound is made here from noise and oscillators, so all of it is original.
 Deterministic: a fixed seed per sound. Run: .venv/bin/python tool/audio/make_sounds.py
@@ -146,11 +146,17 @@ def write(name: str, x: np.ndarray, loop: bool = False) -> None:
         w.writeframes(pcm.tobytes())
 
 
+# Since the sound plan (Prompts/08-PLAN-zvuk.md) only the interface tones come from here; the
+# rest is generated on SPARK by gen_spark.py and must not be overwritten.
+TONES = ("click", "pickup", "cash", "refuse", "done", "fail", "beep")
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
-    for name, x in sounds().items():
-        write(name, x, loop=name in LOOPS)
-    print(f"{len(sounds())} sounds -> {OUT}")
+    made = sounds()
+    for name in TONES:
+        write(name, made[name], loop=name in LOOPS)
+    print(f"{len(TONES)} tones -> {OUT}")
 
 
 if __name__ == "__main__":

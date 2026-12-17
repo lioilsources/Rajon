@@ -37,6 +37,8 @@ class PadFrame {
     this.nextWeapon = false,
     this.prevWeapon = false,
     this.dropCrew = false,
+    this.horn = false,
+    this.radio = 0,
     this.pause = false,
     this.map = false,
     this.info = false,
@@ -56,6 +58,12 @@ class PadFrame {
 
   /// Held states (the core acts on presses where it needs to).
   final bool fire, handbrake, interact, jump, vehicle, deck, mine, nextWeapon, prevWeapon, dropCrew;
+
+  /// Held horn (B at the controls of a car).
+  final bool horn;
+
+  /// Radio station step pressed this frame (d-pad ← −1, → +1 in a car), else 0.
+  final int radio;
 
   /// Throttle −1..1 (brake and reverse negative) and steer −1..1 at the controls; null on foot.
   final double? throttle, steer;
@@ -148,6 +156,8 @@ class PadControls {
       nextWeapon: mode != PadMode.car && (held(PadIdx.r1) || (walking && held(PadIdx.right))),
       prevWeapon: walking && held(PadIdx.left),
       dropCrew: held(PadIdx.l1),
+      horn: mode == PadMode.car && held(PadIdx.b),
+      radio: mode != PadMode.car ? 0 : (pressed(PadIdx.right) ? 1 : (pressed(PadIdx.left) ? -1 : 0)),
       pause: pressed(PadIdx.menu),
       map: pressed(PadIdx.options) || pressed(PadIdx.up),
       info: pressed(PadIdx.down),

@@ -16,13 +16,14 @@ class KeyboardState {
     this.prevWeapon = false,
     this.mine = false,
     this.dropCrew = false,
+    this.horn = false,
   });
 
   static const KeyboardState none = KeyboardState(Vec2.zero);
 
   /// Raw direction, x right and y down, each −1..1.
   final Vec2 dir;
-  final bool shift, jump, vehicle, interact, deck, nextWeapon, prevWeapon, mine, dropCrew;
+  final bool shift, jump, vehicle, interact, deck, nextWeapon, prevWeapon, mine, dropCrew, horn;
 
   /// On foot: walk where the keys point. In a vehicle: W/S throttle, A/D steer (A left).
   /// With Shift the keys look around instead and the player stands.
@@ -41,6 +42,7 @@ class KeyboardState {
       prevWeapon: prevWeapon,
       mine: mine,
       dropCrew: dropCrew,
+      horn: horn && driving,
     );
   }
 }
@@ -64,5 +66,6 @@ KeyboardState keyboardFrom(Set<LogicalKeyboardKey> keys) {
     prevWeapon: keys.contains(LogicalKeyboardKey.keyC),
     mine: keys.contains(LogicalKeyboardKey.keyG),
     dropCrew: keys.contains(LogicalKeyboardKey.keyX),
+    horn: keys.contains(LogicalKeyboardKey.keyH),
   );
 }

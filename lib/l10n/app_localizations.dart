@@ -128,7 +128,7 @@ abstract class AppLocalizations {
   /// No description provided for @aboutBody.
   ///
   /// In en, this message translates to:
-  /// **'Map data © OpenStreetMap contributors, available under the Open Database License.'**
+  /// **'Map data © OpenStreetMap contributors, available under the Open Database License. Kasandra voice © Ondřej Šimek, CC BY 4.0. Sounds and music were made for this game.'**
   String get aboutBody;
 
   /// No description provided for @closeButton.
@@ -1774,6 +1774,330 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'F11 or Alt+Enter'**
   String get fullscreenHint;
+
+  /// No description provided for @quipCarjack1.
+  ///
+  /// In en, this message translates to:
+  /// **'I\'ll borrow this. I\'ll bring it back. Probably.'**
+  String get quipCarjack1;
+
+  /// No description provided for @quipCarjack2.
+  ///
+  /// In en, this message translates to:
+  /// **'Relax, it\'s just a test drive.'**
+  String get quipCarjack2;
+
+  /// No description provided for @quipCarjack3.
+  ///
+  /// In en, this message translates to:
+  /// **'Nice car. Mine now.'**
+  String get quipCarjack3;
+
+  /// No description provided for @quipNoAmmo1.
+  ///
+  /// In en, this message translates to:
+  /// **'Click. That\'s not a good sound.'**
+  String get quipNoAmmo1;
+
+  /// No description provided for @quipNoAmmo2.
+  ///
+  /// In en, this message translates to:
+  /// **'Out of ammo, still full of confidence.'**
+  String get quipNoAmmo2;
+
+  /// No description provided for @quipNoAmmo3.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty. Like my fridge on a Monday.'**
+  String get quipNoAmmo3;
+
+  /// No description provided for @quipDied1.
+  ///
+  /// In en, this message translates to:
+  /// **'That one doesn\'t count.'**
+  String get quipDied1;
+
+  /// No description provided for @quipDied2.
+  ///
+  /// In en, this message translates to:
+  /// **'Ow. But stylish.'**
+  String get quipDied2;
+
+  /// No description provided for @quipDied3.
+  ///
+  /// In en, this message translates to:
+  /// **'Next time, less dying.'**
+  String get quipDied3;
+
+  /// No description provided for @quipJobDone1.
+  ///
+  /// In en, this message translates to:
+  /// **'Done. Didn\'t even break a sweat.'**
+  String get quipJobDone1;
+
+  /// No description provided for @quipJobDone2.
+  ///
+  /// In en, this message translates to:
+  /// **'Another happy customer.'**
+  String get quipJobDone2;
+
+  /// No description provided for @quipJobDone3.
+  ///
+  /// In en, this message translates to:
+  /// **'Professional. Almost.'**
+  String get quipJobDone3;
+
+  /// No description provided for @quipJobFailed1.
+  ///
+  /// In en, this message translates to:
+  /// **'That was just practice.'**
+  String get quipJobFailed1;
+
+  /// No description provided for @quipJobFailed2.
+  ///
+  /// In en, this message translates to:
+  /// **'Well… at least nobody was watching.'**
+  String get quipJobFailed2;
+
+  /// No description provided for @quipJobFailed3.
+  ///
+  /// In en, this message translates to:
+  /// **'Hm. That didn\'t work out.'**
+  String get quipJobFailed3;
+
+  /// No description provided for @quipRain1.
+  ///
+  /// In en, this message translates to:
+  /// **'Great. Rain again.'**
+  String get quipRain1;
+
+  /// No description provided for @quipRain2.
+  ///
+  /// In en, this message translates to:
+  /// **'Hanspaulka in the rain. Romantic.'**
+  String get quipRain2;
+
+  /// No description provided for @quipRain3.
+  ///
+  /// In en, this message translates to:
+  /// **'Who ordered water?'**
+  String get quipRain3;
+
+  /// No description provided for @quipSplash1.
+  ///
+  /// In en, this message translates to:
+  /// **'The river is colder than it looks.'**
+  String get quipSplash1;
+
+  /// No description provided for @quipSplash2.
+  ///
+  /// In en, this message translates to:
+  /// **'Swimsuit\'s at home, of course.'**
+  String get quipSplash2;
+
+  /// No description provided for @quipDistrictWon1.
+  ///
+  /// In en, this message translates to:
+  /// **'This district is ours now.'**
+  String get quipDistrictWon1;
+
+  /// No description provided for @quipDistrictWon2.
+  ///
+  /// In en, this message translates to:
+  /// **'New address, same boss.'**
+  String get quipDistrictWon2;
+
+  /// No description provided for @quipDistrictLost1.
+  ///
+  /// In en, this message translates to:
+  /// **'We\'ll take that back.'**
+  String get quipDistrictLost1;
+
+  /// No description provided for @quipDistrictLost2.
+  ///
+  /// In en, this message translates to:
+  /// **'That hurts more than a bullet.'**
+  String get quipDistrictLost2;
+
+  /// No description provided for @quipRaid1.
+  ///
+  /// In en, this message translates to:
+  /// **'Visitors. Unannounced. How lovely.'**
+  String get quipRaid1;
+
+  /// No description provided for @quipRaid2.
+  ///
+  /// In en, this message translates to:
+  /// **'Someone\'s coming for our base. Brave.'**
+  String get quipRaid2;
+
+  /// No description provided for @quipCrash1.
+  ///
+  /// In en, this message translates to:
+  /// **'That pole wasn\'t there before.'**
+  String get quipCrash1;
+
+  /// No description provided for @quipCrash2.
+  ///
+  /// In en, this message translates to:
+  /// **'The insurance will love this.'**
+  String get quipCrash2;
+
+  /// No description provided for @quipCrash3.
+  ///
+  /// In en, this message translates to:
+  /// **'Parking sensors would help.'**
+  String get quipCrash3;
+
+  /// No description provided for @quipPaid1.
+  ///
+  /// In en, this message translates to:
+  /// **'Money is just paper.'**
+  String get quipPaid1;
+
+  /// No description provided for @quipPaid2.
+  ///
+  /// In en, this message translates to:
+  /// **'Mum wouldn\'t approve.'**
+  String get quipPaid2;
+
+  /// No description provided for @quipPaid3.
+  ///
+  /// In en, this message translates to:
+  /// **'Retail therapy.'**
+  String get quipPaid3;
+
+  /// No description provided for @quipTram1.
+  ///
+  /// In en, this message translates to:
+  /// **'The tram always has right of way. Sadly.'**
+  String get quipTram1;
+
+  /// No description provided for @quipTram2.
+  ///
+  /// In en, this message translates to:
+  /// **'Tram\'s ringing. I\'m moving.'**
+  String get quipTram2;
+
+  /// No description provided for @quipIdle1.
+  ///
+  /// In en, this message translates to:
+  /// **'So, are we just going to stand here?'**
+  String get quipIdle1;
+
+  /// No description provided for @quipIdle2.
+  ///
+  /// In en, this message translates to:
+  /// **'Hanspaulka won\'t rob itself.'**
+  String get quipIdle2;
+
+  /// No description provided for @quipIdle3.
+  ///
+  /// In en, this message translates to:
+  /// **'Boring. Lovely, quiet boring.'**
+  String get quipIdle3;
+
+  /// No description provided for @radioHost11.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re listening to Hanspaulka FM. Funk nobody can steal.'**
+  String get radioHost11;
+
+  /// No description provided for @radioHost12.
+  ///
+  /// In en, this message translates to:
+  /// **'Hanspaulka FM. We play even when nobody\'s listening.'**
+  String get radioHost12;
+
+  /// No description provided for @radioHost21.
+  ///
+  /// In en, this message translates to:
+  /// **'Podbaba Rock. Loud, because the neighbours don\'t sleep anyway.'**
+  String get radioHost21;
+
+  /// No description provided for @radioHost22.
+  ///
+  /// In en, this message translates to:
+  /// **'This is Podbaba Rock. Guitars, concrete and the river.'**
+  String get radioHost22;
+
+  /// No description provided for @radioHost31.
+  ///
+  /// In en, this message translates to:
+  /// **'Baba Lounge. Jazz for slow rides.'**
+  String get radioHost31;
+
+  /// No description provided for @radioHost32.
+  ///
+  /// In en, this message translates to:
+  /// **'Baba Lounge. Slow down. Or at least pretend to.'**
+  String get radioHost32;
+
+  /// No description provided for @radioStation1.
+  ///
+  /// In en, this message translates to:
+  /// **'Hanspaulka FM'**
+  String get radioStation1;
+
+  /// No description provided for @radioStation2.
+  ///
+  /// In en, this message translates to:
+  /// **'Podbaba Rock'**
+  String get radioStation2;
+
+  /// No description provided for @radioStation3.
+  ///
+  /// In en, this message translates to:
+  /// **'Baba Lounge'**
+  String get radioStation3;
+
+  /// No description provided for @radioOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Radio off'**
+  String get radioOff;
+
+  /// No description provided for @btnHorn.
+  ///
+  /// In en, this message translates to:
+  /// **'Horn'**
+  String get btnHorn;
+
+  /// No description provided for @btnRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'Radio'**
+  String get btnRadio;
+
+  /// No description provided for @soundEffectsVolume.
+  ///
+  /// In en, this message translates to:
+  /// **'Effects'**
+  String get soundEffectsVolume;
+
+  /// No description provided for @soundVoiceVolume.
+  ///
+  /// In en, this message translates to:
+  /// **'Voices'**
+  String get soundVoiceVolume;
+
+  /// No description provided for @soundMusicVolume.
+  ///
+  /// In en, this message translates to:
+  /// **'Music and radio'**
+  String get soundMusicVolume;
+
+  /// No description provided for @subtitlesToggle.
+  ///
+  /// In en, this message translates to:
+  /// **'Quip subtitles'**
+  String get subtitlesToggle;
+
+  /// No description provided for @subtitlesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What the character says also shows as text.'**
+  String get subtitlesHint;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

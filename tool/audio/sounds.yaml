@@ -1,0 +1,76 @@
+# Sounds generated on SPARK by tool/audio/gen_spark.py (plan Prompts/08-PLAN-zvuk.md).
+# id: file stem in assets/audio; n: variants (<id>_1.wav … <id>_n.wav, one variant = <id>.wav);
+# s: seconds kept (one-shots are cut to it; the model is asked for at least 3 s); loop: seamless loop;
+# lufs: loudness target after normalising (quiet ambience lower, gunshots higher).
+
+sfx:
+  # Weapons
+  - {id: pistol, n: 3, s: 1.0, lufs: -14, prompt: "single 9mm pistol gunshot outdoors, sharp crack with short street echo, close"}
+  - {id: smg, n: 3, s: 0.5, lufs: -15, prompt: "single submachine gun shot, short snappy bang, outdoors, close"}
+  - {id: mg, n: 3, s: 0.6, lufs: -14, prompt: "single heavy machine gun shot, deep punchy bang, outdoors"}
+  - {id: cannon, n: 2, s: 2.5, lufs: -13, prompt: "tank cannon firing, huge deep boom with rumbling echo"}
+  - {id: rocket, n: 2, s: 2.0, lufs: -14, prompt: "rocket launcher firing, whoosh of a rocket leaving the tube"}
+  - {id: throw, n: 2, s: 1.0, lufs: -18, prompt: "grenade thrown through the air, short whoosh, pin click"}
+  - {id: flame, n: 2, s: 1.5, lufs: -15, prompt: "flamethrower burst, roaring fire whoosh"}
+  - {id: reload, n: 3, s: 1.2, lufs: -18, prompt: "gun magazine reload, metal clicks, slide racked"}
+  - {id: empty, n: 2, s: 0.4, lufs: -20, prompt: "empty gun dry fire click, trigger click with no shot"}
+  - {id: casing, n: 3, s: 0.8, lufs: -24, prompt: "brass bullet casing dropping and bouncing on asphalt, small metallic tinkle"}
+  - {id: explosion, n: 3, s: 3.0, lufs: -12, prompt: "large explosion outdoors, blast with debris and long rumble"}
+  - {id: hit, n: 3, s: 0.5, lufs: -18, prompt: "bullet impact on concrete wall, short thud and ricochet"}
+  - {id: metal, n: 3, s: 0.6, lufs: -17, prompt: "bullet hitting car body, metallic clang"}
+
+  # Cars
+  - {id: door_car, n: 3, s: 1.0, lufs: -16, prompt: "car door slammed shut, solid thud, outdoors"}
+  - {id: car_start, n: 2, s: 2.0, lufs: -18, prompt: "car engine ignition, starter cranking then engine starts"}
+  - {id: horn, n: 2, s: 0.8, lufs: -15, prompt: "car horn honk, one short beep of a european hatchback"}
+  - {id: horn_heavy, n: 1, s: 1.5, lufs: -15, prompt: "truck air horn, one loud blast"}
+  - {id: tyres, n: 1, s: 2.0, lufs: -17, loop: true, prompt: "car tyres screeching on asphalt during a skid, continuous squeal"}
+  - {id: crash, n: 3, s: 1.5, lufs: -13, prompt: "car crashing into another car, metal crunch, bumper impact"}
+  - {id: glass, n: 2, s: 1.2, lufs: -16, prompt: "car window glass shattering"}
+  - {id: engine, n: 1, s: 6.0, lufs: -20, loop: true, prompt: "small petrol car engine idling steadily, constant hum, no revving"}
+  - {id: engine_heavy, n: 1, s: 6.0, lufs: -20, loop: true, prompt: "diesel bus engine running steadily, low rumble, constant"}
+  - {id: engine_tank, n: 1, s: 6.0, lufs: -19, loop: true, prompt: "tank engine and tracks rumbling, constant clanking"}
+  - {id: engine_boat, n: 1, s: 6.0, lufs: -20, loop: true, prompt: "motor boat outboard engine running steadily on a river, water splashing"}
+
+  # Rail
+  - {id: tram, n: 1, s: 8.0, lufs: -21, loop: true, prompt: "city tram rolling on rails, steady rumble and wheel squeak"}
+  - {id: bell, n: 2, s: 1.5, lufs: -16, prompt: "tram warning bell, two dings of a city tram"}
+  - {id: train, n: 1, s: 8.0, lufs: -20, loop: true, prompt: "train passing, wheels clacking over rail joints, steady"}
+  - {id: train_horn, n: 2, s: 2.5, lufs: -15, prompt: "european passenger train horn, two tone blast in the distance"}
+  - {id: crossing, n: 1, s: 4.0, lufs: -22, loop: true, prompt: "railway level crossing warning bell ringing steadily"}
+
+  # People
+  - {id: step_asphalt, n: 4, s: 0.4, lufs: -26, prompt: "single footstep of a sneaker on asphalt"}
+  - {id: step_grass, n: 4, s: 0.4, lufs: -27, prompt: "single footstep on grass"}
+  - {id: scream, n: 4, s: 1.5, lufs: -17, prompt: "frightened adult scream from a passer-by, short, no words"}
+  - {id: shout, n: 4, s: 1.5, lufs: -18, prompt: "angry man shouting hey at a reckless driver, short yell"}
+  - {id: hurt, n: 3, s: 0.7, lufs: -17, prompt: "man grunting in pain when hit, short"}
+
+  # Buildings
+  - {id: shop_bell, n: 2, s: 1.5, lufs: -17, prompt: "small bell above a shop door ringing as the door opens"}
+  - {id: door, n: 2, s: 1.0, lufs: -18, prompt: "wooden house door opening and closing"}
+
+  # Neighbourhood and weather
+  - {id: birds, n: 1, s: 10.0, lufs: -28, loop: true, prompt: "birds singing in suburban gardens in the morning, calm"}
+  - {id: crickets, n: 1, s: 10.0, lufs: -29, loop: true, prompt: "crickets chirping at night in a quiet garden"}
+  - {id: dog, n: 3, s: 2.0, lufs: -22, prompt: "dog barking behind a garden fence, a few barks"}
+  - {id: plane, n: 1, s: 8.0, lufs: -27, prompt: "passenger jet flying high over a city, distant fading rumble"}
+  - {id: church, n: 1, s: 6.0, lufs: -24, prompt: "church bells ringing in the distance across a city"}
+  - {id: fire, n: 1, s: 6.0, lufs: -21, loop: true, prompt: "car burning, crackling fire, constant"}
+  - {id: splash, n: 2, s: 1.5, lufs: -16, prompt: "person jumping into a river, big water splash"}
+  - {id: thunder, n: 2, s: 5.0, lufs: -16, prompt: "thunder clap then long rolling rumble"}
+  - {id: rain, n: 1, s: 8.0, lufs: -24, loop: true, prompt: "steady rain on a city street and roofs"}
+  - {id: wind, n: 1, s: 8.0, lufs: -25, loop: true, prompt: "cold winter wind blowing through streets, snowstorm"}
+
+music:
+  # Original instrumental music; station names are made up (see Prompts/08-PLAN-zvuk.md).
+  - {id: title, s: 90, loop: true, prompt: "cinematic urban action theme, brooding synth bass, breakbeat drums, tense, instrumental", bpm: 96}
+  - {id: st1_1, s: 120, prompt: "upbeat 80s funk pop, slap bass, bright synth brass, instrumental", bpm: 112}
+  - {id: st1_2, s: 120, prompt: "disco funk groove, wah guitar, strings, instrumental", bpm: 118}
+  - {id: st1_3, s: 120, prompt: "modern synth pop, catchy lead synth, four on the floor, instrumental", bpm: 122}
+  - {id: st2_1, s: 120, prompt: "gritty garage rock, distorted guitars, driving drums, instrumental", bpm: 140}
+  - {id: st2_2, s: 120, prompt: "90s alternative rock, fuzzy guitar riff, loud chorus, instrumental", bpm: 128}
+  - {id: st2_3, s: 120, prompt: "surf rock, twangy reverb guitar, fast drums, instrumental", bpm: 150}
+  - {id: st3_1, s: 120, prompt: "smooth lounge jazz, muted trumpet, upright bass, brushed drums, instrumental", bpm: 88}
+  - {id: st3_2, s: 120, prompt: "bossa nova, nylon guitar, soft piano, instrumental", bpm: 92}
+  - {id: st3_3, s: 120, prompt: "lofi jazz hip hop, dusty piano chords, relaxed beat, instrumental", bpm: 80}

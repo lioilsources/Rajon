@@ -22,6 +22,7 @@ class PlayerIntent {
     this.mine = false,
     this.deck = false,
     this.dropCrew = false,
+    this.horn = false,
     this.throttle,
     this.steer,
     this.order,
@@ -54,6 +55,9 @@ class PlayerIntent {
   final bool mine;
   final bool deck;
   final bool dropCrew;
+
+  /// Held horn at the controls of a road vehicle.
+  final bool horn;
 
   /// Direct vehicle control (keyboard): throttle −1..1 and steer −1..1 with
   /// +1 to the right. When null, a vehicle follows [move] as a direction.

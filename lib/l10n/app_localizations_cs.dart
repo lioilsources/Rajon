@@ -28,7 +28,8 @@ class AppLocalizationsCs extends AppLocalizations {
   String get aboutTitle => 'O hře Rajón';
 
   @override
-  String get aboutBody => 'Mapová data © přispěvatelé OpenStreetMap, k dispozici pod licencí Open Database License.';
+  String get aboutBody =>
+      'Mapová data © přispěvatelé OpenStreetMap, k dispozici pod licencí Open Database License. Hlas Kasandra © Ondřej Šimek, CC BY 4.0. Zvuky a hudba vznikly pro tuto hru.';
 
   @override
   String get closeButton => 'Zavřít';
@@ -943,4 +944,166 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get fullscreenHint => 'F11 nebo Alt+Enter';
+
+  @override
+  String get quipCarjack1 => 'Půjčím si to. Vrátím. Možná.';
+
+  @override
+  String get quipCarjack2 => 'Klid, jen zkušební jízda.';
+
+  @override
+  String get quipCarjack3 => 'Hezký auto. Teď moje.';
+
+  @override
+  String get quipNoAmmo1 => 'Cvak. To není dobrý zvuk.';
+
+  @override
+  String get quipNoAmmo2 => 'Náboje došly, sebevědomí zůstává.';
+
+  @override
+  String get quipNoAmmo3 => 'Prázdno. Jako lednice v pondělí.';
+
+  @override
+  String get quipDied1 => 'Tohle se nepočítá.';
+
+  @override
+  String get quipDied2 => 'Au. Ale stylově.';
+
+  @override
+  String get quipDied3 => 'Příště to zkusím bez umírání.';
+
+  @override
+  String get quipJobDone1 => 'Hotovo. Ani zapotit se nebylo potřeba.';
+
+  @override
+  String get quipJobDone2 => 'Další spokojenej zákazník.';
+
+  @override
+  String get quipJobDone3 => 'Profesionál. Skoro.';
+
+  @override
+  String get quipJobFailed1 => 'To byl jen trénink.';
+
+  @override
+  String get quipJobFailed2 => 'No… aspoň že nikdo nekouká.';
+
+  @override
+  String get quipJobFailed3 => 'Hm. Tak tohle nevyšlo.';
+
+  @override
+  String get quipRain1 => 'Super. Zase prší.';
+
+  @override
+  String get quipRain2 => 'Hanspaulka v dešti. Romantika.';
+
+  @override
+  String get quipRain3 => 'Kdo objednal vodu?';
+
+  @override
+  String get quipSplash1 => 'Vltava je studenější, než vypadá.';
+
+  @override
+  String get quipSplash2 => 'Plavky jsou doma, samozřejmě.';
+
+  @override
+  String get quipDistrictWon1 => 'Tahle čtvrť je teď naše.';
+
+  @override
+  String get quipDistrictWon2 => 'Nová adresa, stejnej šéf.';
+
+  @override
+  String get quipDistrictLost1 => 'To si vezmeme zpátky.';
+
+  @override
+  String get quipDistrictLost2 => 'Tohle bolí víc než kulka.';
+
+  @override
+  String get quipRaid1 => 'Návštěva. Bez ohlášení. Jak milé.';
+
+  @override
+  String get quipRaid2 => 'Někdo jde na naši základnu. Odvážný.';
+
+  @override
+  String get quipCrash1 => 'Ten sloup tam předtím nebyl.';
+
+  @override
+  String get quipCrash2 => 'Pojišťovna bude nadšená.';
+
+  @override
+  String get quipCrash3 => 'Parkovací senzory by se hodily.';
+
+  @override
+  String get quipPaid1 => 'Peníze jsou jen papír.';
+
+  @override
+  String get quipPaid2 => 'Za tohle by doma vynadali.';
+
+  @override
+  String get quipPaid3 => 'Nákupní terapie.';
+
+  @override
+  String get quipTram1 => 'Tramvaj má vždycky přednost. Bohužel.';
+
+  @override
+  String get quipTram2 => 'Tramvaj zvoní. Uhýbám.';
+
+  @override
+  String get quipIdle1 => 'Tak co, budeme tu jen stát?';
+
+  @override
+  String get quipIdle2 => 'Hanspaulka se sama nevyloupí.';
+
+  @override
+  String get quipIdle3 => 'Nuda. Krásná, klidná nuda.';
+
+  @override
+  String get radioHost11 => 'Posloucháte Hanspaulka FM. Funk, který vám nikdo neukradne.';
+
+  @override
+  String get radioHost12 => 'Hanspaulka FM. Hrajeme, i když nikdo neposlouchá.';
+
+  @override
+  String get radioHost21 => 'Podbaba Rock. Nahlas, protože sousedi stejně nespí.';
+
+  @override
+  String get radioHost22 => 'Tady Podbaba Rock. Kytary, beton a Vltava.';
+
+  @override
+  String get radioHost31 => 'Baba Lounge. Jazz pro pomalé jízdy.';
+
+  @override
+  String get radioHost32 => 'Baba Lounge. Zpomalte. Nebo aspoň dělejte, že jo.';
+
+  @override
+  String get radioStation1 => 'Hanspaulka FM';
+
+  @override
+  String get radioStation2 => 'Podbaba Rock';
+
+  @override
+  String get radioStation3 => 'Baba Lounge';
+
+  @override
+  String get radioOff => 'Rádio vypnuto';
+
+  @override
+  String get btnHorn => 'Troubit';
+
+  @override
+  String get btnRadio => 'Rádio';
+
+  @override
+  String get soundEffectsVolume => 'Efekty';
+
+  @override
+  String get soundVoiceVolume => 'Hlasy';
+
+  @override
+  String get soundMusicVolume => 'Hudba a rádio';
+
+  @override
+  String get subtitlesToggle => 'Titulky hlášek';
+
+  @override
+  String get subtitlesHint => 'Co postava říká, se ukáže i jako text.';
 }

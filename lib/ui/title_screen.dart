@@ -1,12 +1,37 @@
 import 'package:flutter/material.dart';
 
 import '../game/palette.dart';
+import '../game/radio.dart';
 import '../l10n/app_localizations.dart';
 import 'game_screen.dart';
 import 'settings_screen.dart';
 
-class TitleScreen extends StatelessWidget {
+class TitleScreen extends StatefulWidget {
   const TitleScreen({super.key});
+
+  @override
+  State<TitleScreen> createState() => _TitleScreenState();
+}
+
+class _TitleScreenState extends State<TitleScreen> {
+  @override
+  void initState() {
+    super.initState();
+    TitleMusic.start();
+  }
+
+  @override
+  void dispose() {
+    TitleMusic.stop();
+    super.dispose();
+  }
+
+  /// Into the game: the title music stops and starts again on the way back.
+  Future<void> _play({bool fresh = false}) async {
+    TitleMusic.stop();
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => GameScreen(fresh: fresh)));
+    if (mounted) TitleMusic.start();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -42,8 +67,7 @@ class TitleScreen extends StatelessWidget {
                 height: 56,
                 child: FilledButton(
                   key: const Key('play'),
-                  onPressed: () =>
-                      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const GameScreen())),
+                  onPressed: _play,
                   child: Text(l.playButton, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
                 ),
               ),
@@ -53,9 +77,7 @@ class TitleScreen extends StatelessWidget {
                 children: [
                   TextButton(
                     key: const Key('newGame'),
-                    onPressed: () => Navigator.of(
-                      context,
-                    ).push(MaterialPageRoute<void>(builder: (_) => const GameScreen(fresh: true))),
+                    onPressed: () => _play(fresh: true),
                     child: Text(l.newGameButton, style: const TextStyle(color: Palette.muted)),
                   ),
                   TextButton(

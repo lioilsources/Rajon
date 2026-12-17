@@ -65,7 +65,7 @@ void main() {
     expect(f.handbrake, isFalse);
   });
 
-  test('in a car: R1 fires the forward gun, the right stick looks around, B does nothing; on a boat B is the deck', () {
+  test('in a car: R1 fires the forward gun, the right stick looks around, B is no jump; on a boat B is the deck', () {
     final c = PadControls();
     var f = read(c, pad(rx: 1000, b: {PadIdx.r1: 1000, PadIdx.b: 1000}), PadMode.car);
     expect(f.fire, isTrue);
@@ -77,6 +77,18 @@ void main() {
     expect(f.deck, isTrue);
     f = read(c, pad(b: {PadIdx.b: 1000}), PadMode.deck);
     expect((f.deck, f.jump), (true, false));
+  });
+
+  test('in a car: B is the horn, d-pad left and right step the radio on the press', () {
+    final c = PadControls();
+    var f = read(c, pad(b: {PadIdx.b: 1000, PadIdx.right: 1000}), PadMode.car);
+    expect((f.horn, f.radio), (true, 1));
+    f = read(c, pad(b: {PadIdx.b: 1000, PadIdx.right: 1000}), PadMode.car);
+    expect((f.horn, f.radio), (true, 0));
+    f = read(c, pad(b: {PadIdx.left: 1000}), PadMode.car);
+    expect(f.radio, -1);
+    f = read(c, pad(b: {PadIdx.b: 1000, PadIdx.right: 1000}));
+    expect((f.horn, f.radio, f.jump), (false, 0, true));
   });
 
   test('screen buttons count on the press only: ≡ pause, ⋯ and d-pad up the map, d-pad down Info', () {

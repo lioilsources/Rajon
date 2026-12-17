@@ -4,9 +4,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rajon/core/map/world_data.dart';
 import 'package:rajon/core/vec2.dart';
+import 'package:rajon/core/vehicle_kind.dart';
 import 'package:rajon/game/gamepad/pad.dart';
 import 'package:rajon/game/gamepad/pad_reader.dart';
 import 'package:rajon/game/gamepad/pad_source.dart';
+import 'package:rajon/game/input_scheme.dart';
 import 'package:rajon/game/keyboard_input.dart';
 import 'package:rajon/main.dart';
 import 'package:rajon/ui/game_screen.dart';
@@ -19,6 +21,11 @@ void main() {
     final q = keyboardFrom({LogicalKeyboardKey.keyQ}).intent(driving: false);
     expect((c.prevWeapon, c.nextWeapon), (true, false));
     expect((q.prevWeapon, q.nextWeapon), (false, true));
+  });
+
+  test('H is the horn, only at the wheel', () {
+    expect(keyboardFrom({LogicalKeyboardKey.keyH}).intent(driving: true).horn, isTrue);
+    expect(keyboardFrom({LogicalKeyboardKey.keyH}).intent(driving: false).horn, isFalse);
   });
 
   testWidgets('Esc pauses and goes back, M opens the map, F a place, the wheel and C switch weapons', (tester) async {
@@ -86,5 +93,16 @@ void main() {
     expect(p.weaponSlot, isNot(slot), reason: 'the wheel switched the weapon');
     await key(LogicalKeyboardKey.keyC);
     expect(p.weaponSlot, slot, reason: 'C went back');
+
+    // At the wheel: N steps the radio to the next station and names it.
+    final car = game.sim.addVehicle(VehicleKind.sedan, p.pos, 0);
+    p
+      ..vehicleId = car.id
+      ..atHelm = true;
+    await frames();
+    final before = Settings.radio.value;
+    await key(LogicalKeyboardKey.keyN);
+    expect(Settings.radio.value, (before + 1) % (Settings.radioStations + 1));
+    expect(find.text('Podbaba Rock'), findsOneWidget);
   });
 }

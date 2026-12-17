@@ -21,7 +21,7 @@ flutter run --profile -d macos              # lokálně vždy --profile
 - `lib/core/combat/` zbraně, poškození, nepřátelé, parta, nálezy (`docs/boj.md`).
 - `tool/map/` stavba mapy z OSM (Python), `data/osm/` snímek a ruční doplňky, `assets/map/` výstup.
 - `lib/game/gamepad/` herní ovladač, `lib/ui/pad_navigator.dart` panely ovladačem (`docs/gamepad.md`).
-- `tool/audio/` syntéza zvuků do `assets/audio/`; `lib/game/feedback.dart` zvuk a vibrace ze stavu hry.
+- `tool/audio/` výroba zvuků, hudby a hlášek do `assets/audio/` (`docs/zvuk.md`); `lib/game/feedback.dart` zvuk, hlášky a vibrace ze stavu hry, `radio.dart` rádio.
 
 ## Invarianty
 - Jádro je deterministické: náhoda jen z `Rng`, žádné hodiny, pevný krok 60 Hz. Hlídá `test/core/purity_test.dart` a `determinism_test.dart`.
