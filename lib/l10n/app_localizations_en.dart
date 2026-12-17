@@ -825,4 +825,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get objClear => 'Clear the gang out of the marked corner';
+
+  @override
+  String debugPad(String state) {
+    return 'Pad: $state';
+  }
 }

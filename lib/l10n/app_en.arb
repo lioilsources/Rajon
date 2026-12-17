@@ -606,5 +606,7 @@
     }
   },
   "jobClear": "Drive the gang out",
-  "objClear": "Clear the gang out of the marked corner"
+  "objClear": "Clear the gang out of the marked corner",
+  "debugPad": "Pad: {state}",
+  "@debugPad": {"description": "Debug panel: raw controller state.", "placeholders": {"state": {"type": "String"}}}
 }

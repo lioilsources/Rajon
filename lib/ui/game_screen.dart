@@ -10,6 +10,7 @@ import '../core/sim.dart';
 import '../core/map/world_data.dart';
 import '../core/vec2.dart';
 import '../game/debug_stats.dart';
+import '../game/gamepad/pad.dart';
 import '../game/input_scheme.dart';
 import '../game/map_assets.dart';
 import '../game/palette.dart';
@@ -489,6 +490,11 @@ class _DebugOverlay extends StatelessWidget {
                   style: style,
                 ),
                 Text(l.debugMap(stats.tiles, stats.buildings), style: style),
+                ListenableBuilder(
+                  listenable: Pad.reader,
+                  builder: (context, _) =>
+                      Text(l.debugPad(Pad.reader.connected ? Pad.reader.describe() : '–'), style: style),
+                ),
               ],
             ),
           ),

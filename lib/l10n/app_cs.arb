@@ -242,5 +242,6 @@
   "itemBuildWall": "Hradba a brána",
   "mapGangSeat": "Sídlo: {gang}",
   "jobClear": "Vyhnat gang",
-  "objClear": "Vyžeň gang z označeného rohu"
+  "objClear": "Vyžeň gang z označeného rohu",
+  "debugPad": "Ovladač: {state}"
 }

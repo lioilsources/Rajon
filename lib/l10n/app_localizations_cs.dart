@@ -825,4 +825,9 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get objClear => 'Vyžeň gang z označeného rohu';
+
+  @override
+  String debugPad(String state) {
+    return 'Ovladač: $state';
+  }
 }
