@@ -1546,6 +1546,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Clear the gang out of the marked corner'**
   String get objClear;
+
+  /// Debug panel: raw controller state.
+  ///
+  /// In en, this message translates to:
+  /// **'Pad: {state}'**
+  String debugPad(String state);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
