@@ -64,8 +64,9 @@ abstract final class Balance {
   static const double padStickYOn = 0.6, padStickYOff = 0.4;
   static const double padDropGrace = 1;
 
-  /// Minimap: metres shown across.
+  /// Minimap: metres shown across at the start, and the pinch zoom range.
   static const double minimapSpan = 360;
+  static const double minimapSpanMin = 120, minimapSpanMax = 1200;
 
   // ---------------------------------------------------------------- player
 
@@ -575,6 +576,9 @@ abstract final class Balance {
 
   /// A place's panel opens within this distance of its door.
   static const double siteDoorRadius = 5;
+
+  /// An arrow at the screen edge points to a place's door off screen while the place is this near.
+  static const double doorArrowReach = 40;
 
   /// Prices in CZK (prototype data.ts) and what they buy.
   static const double priceFood = 20, foodHp = 40;

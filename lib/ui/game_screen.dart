@@ -19,6 +19,7 @@ import '../game/save_store.dart';
 import '../game/touch_input.dart';
 import '../l10n/app_localizations.dart';
 import 'hud.dart';
+import 'map_marks.dart';
 import 'map_view.dart';
 import 'place_panel.dart';
 import 'site_names.dart';
@@ -177,7 +178,9 @@ class _GameViewState extends State<_GameView> {
       MaterialPageRoute<void>(
         builder: (_) => MapScreen(
           map: widget.map,
-          player: _game.sim.players.first.pos,
+          player: MapMarks.self(_game.sim).pos,
+          heading: MapMarks.self(_game.sim).heading,
+          marks: MapMarks.of(_game.sim, MapMarks.self(_game.sim).pos, Balance.minimapSpanMax),
           influence: List.of(_game.sim.influence.values),
           gangSeat: _game.sim.gang.hq,
         ),
@@ -338,6 +341,7 @@ class _GameViewState extends State<_GameView> {
                   span: Balance.minimapSpan,
                   onTap: _openMap,
                   target: () => _game.sim.jobs.active?.target ?? _game.sim.gang.target,
+                  sim: () => _game.sim,
                 ),
               ],
             ),
