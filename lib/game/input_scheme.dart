@@ -67,6 +67,15 @@ class Settings {
   static final ValueNotifier<bool> padRotate = ValueNotifier(true);
   static const _padRotateKey = 'pad_rotate';
 
+  /// Desktop: fullscreen window (on by default); F11 toggles it.
+  static final ValueNotifier<bool> fullscreen = ValueNotifier(true);
+  static const _fullscreenKey = 'fullscreen';
+
+  static Future<void> setFullscreen(bool v) async {
+    fullscreen.value = v;
+    await (await SharedPreferences.getInstance()).setBool(_fullscreenKey, v);
+  }
+
   static Future<void> setPadRotate(bool v) async {
     padRotate.value = v;
     await (await SharedPreferences.getInstance()).setBool(_padRotateKey, v);
@@ -81,6 +90,7 @@ class Settings {
     final prefs = await SharedPreferences.getInstance();
     padInvertAim.value = prefs.getBool(_padInvertKey) ?? false;
     padRotate.value = prefs.getBool(_padRotateKey) ?? true;
+    fullscreen.value = prefs.getBool(_fullscreenKey) ?? true;
     info.value = prefs.getBool(_infoKey) ?? false;
     sound.value = prefs.getBool(_soundKey) ?? true;
     vibration.value = prefs.getBool(_vibrationKey) ?? true;

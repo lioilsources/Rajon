@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/balance.dart';
 import '../game/gamepad/pad.dart';
+import '../game/desktop_window.dart';
 import '../game/input_scheme.dart';
 import '../game/palette.dart';
 import '../l10n/app_localizations.dart';
@@ -101,6 +102,22 @@ class SettingsScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 24),
+            Text(l.kbTitle, style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 8),
+            const KeyTable(key: Key('keyTable')),
+            if (DesktopWindow.isDesktop)
+              ValueListenableBuilder<bool>(
+                valueListenable: Settings.fullscreen,
+                builder: (context, v, _) => SwitchListTile(
+                  key: const Key('fullscreenSwitch'),
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(l.fullscreenToggle),
+                  subtitle: Text(l.fullscreenHint, style: const TextStyle(color: Palette.muted)),
+                  value: v,
+                  onChanged: Settings.setFullscreen,
+                ),
+              ),
+            const SizedBox(height: 24),
             Text(l.padTitle, style: Theme.of(context).textTheme.titleMedium),
             Text(l.padHint, style: const TextStyle(color: Palette.muted)),
             const SizedBox(height: 8),
@@ -145,6 +162,33 @@ class SettingsScreen extends StatelessWidget {
 }
 
 /// The controller mapping (Prompts/07-PLAN-gamepad.md §2).
+/// Keyboard and mouse (desktop, or a tablet with a keyboard): on foot and at the wheel.
+class KeyTable extends StatelessWidget {
+  const KeyTable({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return ControlTable(
+      rows: [
+        ('WASD / ←↑→↓', l.padWalk, l.kbDrive),
+        (l.kbMouse, l.padAim, l.padAim),
+        (l.kbLeftButton, l.btnFire, l.padCarGun),
+        (l.kbWheel, l.padNextWeapon, l.padNone),
+        (l.kbSpace, l.btnJump, l.btnHandbrake),
+        ('E', l.btnVehicle, l.btnVehicle),
+        ('F', l.btnAct, l.btnAct),
+        ('R', l.padNone, l.btnDeck),
+        ('G', l.btnMine, l.btnMine),
+        ('X', l.padCrew, l.btnDrop),
+        ('Shift + WASD', l.padLook, l.padLook),
+        ('M / Tab · I', '${l.mapTitle} · ${l.kbInfo}', '${l.mapTitle} · ${l.kbInfo}'),
+        ('Esc / P · F11', '${l.padPause} · ${l.fullscreenToggle}', '${l.padPause} · ${l.fullscreenToggle}'),
+      ],
+    );
+  }
+}
+
 class PadTable extends StatelessWidget {
   const PadTable({super.key});
 
@@ -165,6 +209,19 @@ class PadTable extends StatelessWidget {
       (l.padDpad, l.padPrevNext, l.padMapInfo),
       ('≡ / ⋯', '${l.padPause} / ${l.mapTitle}', '${l.padPause} / ${l.mapTitle}'),
     ];
+    return ControlTable(rows: rows);
+  }
+}
+
+/// Controls by situation: the control, on foot, at the wheel.
+class ControlTable extends StatelessWidget {
+  const ControlTable({super.key, required this.rows});
+
+  final List<(String, String, String)> rows;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
     const head = TextStyle(color: Palette.muted, fontWeight: FontWeight.w700);
     Widget cell(String t, [TextStyle? s]) => Padding(
       padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 4),

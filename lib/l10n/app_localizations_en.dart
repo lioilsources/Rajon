@@ -916,4 +916,31 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get padNoneConnected => 'no controller';
+
+  @override
+  String get kbTitle => 'Keyboard and mouse';
+
+  @override
+  String get kbDrive => 'throttle, brake, steering';
+
+  @override
+  String get kbMouse => 'Mouse';
+
+  @override
+  String get kbLeftButton => 'Left button';
+
+  @override
+  String get kbWheel => 'Wheel, Q / C';
+
+  @override
+  String get kbSpace => 'Space';
+
+  @override
+  String get kbInfo => 'place names';
+
+  @override
+  String get fullscreenToggle => 'Fullscreen';
+
+  @override
+  String get fullscreenHint => 'F11 or Alt+Enter';
 }

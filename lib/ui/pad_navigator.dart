@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../core/balance.dart';
 import '../game/gamepad/pad.dart';
@@ -36,11 +37,22 @@ class _PadNavigatorState extends State<PadNavigator> {
     super.initState();
     widget.pad.addListener(_onPad);
     Pad.gameOwns.addListener(_onOwner);
+    HardwareKeyboard.instance.addHandler(_onKey);
+  }
+
+  /// Esc goes back from a screen or panel, as B does (the game itself pauses on Esc).
+  bool _onKey(KeyEvent e) {
+    if (e is! KeyDownEvent || e.logicalKey != LogicalKeyboardKey.escape || Pad.gameOwns.value) return false;
+    final nav = widget.navigatorKey.currentState;
+    if (nav == null || !nav.canPop()) return false;
+    unawaited(nav.maybePop());
+    return true;
   }
 
   @override
   void dispose() {
     _repeat?.cancel();
+    HardwareKeyboard.instance.removeHandler(_onKey);
     widget.pad.removeListener(_onPad);
     Pad.gameOwns.removeListener(_onOwner);
     super.dispose();

@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 import '../core/intent.dart';
 import '../core/vec2.dart';
 
-/// Keyboard state (macOS): WASD or arrows, north is up on screen.
+/// Keyboard state (desktop): WASD or arrows, north is up on screen.
 class KeyboardState {
   const KeyboardState(
     this.dir, {
@@ -13,6 +13,7 @@ class KeyboardState {
     this.interact = false,
     this.deck = false,
     this.nextWeapon = false,
+    this.prevWeapon = false,
     this.mine = false,
     this.dropCrew = false,
   });
@@ -21,7 +22,7 @@ class KeyboardState {
 
   /// Raw direction, x right and y down, each −1..1.
   final Vec2 dir;
-  final bool shift, jump, vehicle, interact, deck, nextWeapon, mine, dropCrew;
+  final bool shift, jump, vehicle, interact, deck, nextWeapon, prevWeapon, mine, dropCrew;
 
   /// On foot: walk where the keys point. In a vehicle: W/S throttle, A/D steer (A left).
   /// With Shift the keys look around instead and the player stands.
@@ -37,6 +38,7 @@ class KeyboardState {
       interact: interact,
       deck: deck,
       nextWeapon: nextWeapon,
+      prevWeapon: prevWeapon,
       mine: mine,
       dropCrew: dropCrew,
     );
@@ -59,6 +61,7 @@ KeyboardState keyboardFrom(Set<LogicalKeyboardKey> keys) {
     interact: keys.contains(LogicalKeyboardKey.keyF),
     deck: keys.contains(LogicalKeyboardKey.keyR),
     nextWeapon: keys.contains(LogicalKeyboardKey.keyQ),
+    prevWeapon: keys.contains(LogicalKeyboardKey.keyC),
     mine: keys.contains(LogicalKeyboardKey.keyG),
     dropCrew: keys.contains(LogicalKeyboardKey.keyX),
   );

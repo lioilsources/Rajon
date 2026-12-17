@@ -1,0 +1,89 @@
+name: Release Linux
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build-linux:
+    name: Build & Release Linux
+    # Pinned: the build host's glibc is the floor for everyone running the AppImage.
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Install Linux dependencies
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y \
+            clang cmake ninja-build pkg-config \
+            libgtk-3-dev liblzma-dev libstdc++-12-dev \
+            desktop-file-utils patchelf
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.x'
+          channel: stable
+          cache: true
+
+      - name: Enable Linux desktop
+        run: flutter config --enable-linux-desktop
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build Linux (release)
+        run: flutter build linux --release
+
+      - name: Package as AppImage (icon + .desktop)
+        run: |
+          set -e
+          APP_NAME="Rajon"
+          BUNDLE="build/linux/x64/release/bundle"
+          BIN=$(grep -m1 'set(BINARY_NAME' linux/CMakeLists.txt | sed -E 's/.*"([^"]+)".*/\1/')
+          echo "Binary: $BIN"
+
+          rm -rf AppDir
+          mkdir -p AppDir/usr/bin \
+                   AppDir/usr/share/applications \
+                   AppDir/usr/share/icons/hicolor/256x256/apps
+          cp -r "$BUNDLE"/. AppDir/usr/bin/
+          cp linux/app_icon.png "AppDir/usr/share/icons/hicolor/256x256/apps/$APP_NAME.png"
+          cp linux/app_icon.png "AppDir/$APP_NAME.png"
+
+          cat > "AppDir/$APP_NAME.desktop" <<DESKTOP
+          [Desktop Entry]
+          Type=Application
+          Name=Rajón
+          Exec=$BIN
+          Icon=$APP_NAME
+          Categories=Game;ActionGame;
+          Terminal=false
+          DESKTOP
+          sed -i 's/^ *//' "AppDir/$APP_NAME.desktop"
+          cp "AppDir/$APP_NAME.desktop" "AppDir/usr/share/applications/$APP_NAME.desktop"
+
+          printf '#!/bin/sh\nHERE=$(dirname "$(readlink -f "$0")")\nexec "$HERE/usr/bin/%s" "$@"\n' "$BIN" > AppDir/AppRun
+          chmod +x AppDir/AppRun
+
+          wget -q "https://github.com/AppImage/AppImageKit/releases/download/continuous/appimagetool-x86_64.AppImage" -O appimagetool
+          chmod +x appimagetool
+          ./appimagetool --appimage-extract >/dev/null   # avoid needing FUSE on CI
+          ARCH=x86_64 ./squashfs-root/AppRun AppDir "$APP_NAME-${{ github.ref_name }}-x86_64.AppImage"
+
+      - name: Upload to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: Rajon-${{ github.ref_name }}-x86_64.AppImage
+          fail_on_unmatched_files: true
+          name: Rajon ${{ github.ref_name }}
+          tag_name: ${{ github.ref_name }}
+          draft: false
+          prerelease: ${{ contains(github.ref_name, 'alpha') || contains(github.ref_name, 'beta') || contains(github.ref_name, 'rc') }}

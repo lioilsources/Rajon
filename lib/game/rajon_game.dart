@@ -194,11 +194,23 @@ class RajonGame extends FlameGame with KeyboardEvents {
   KeyEventResult onKeyEvent(KeyEvent event, Set<LogicalKeyboardKey> keysPressed) {
     _keys = keyboardFrom(keysPressed);
     padActive.value = false;
+    if (event is KeyDownEvent) _keyPress(event.logicalKey);
     if (!kReleaseMode && event is KeyDownEvent && event.logicalKey == LogicalKeyboardKey.keyV) {
       if (!flyMode.value) _flyCam = _rig.pos;
       flyMode.value = !flyMode.value;
     }
     return KeyEventResult.handled;
+  }
+
+  /// One-shot keys: Esc or P pause, M or Tab the big map, I place names, F at a door the place.
+  void _keyPress(LogicalKeyboardKey key) {
+    if (key == LogicalKeyboardKey.escape || key == LogicalKeyboardKey.keyP) onPadPause?.call();
+    if (key == LogicalKeyboardKey.keyM || key == LogicalKeyboardKey.tab) onPadMap?.call();
+    if (key == LogicalKeyboardKey.keyI) onPadInfo?.call();
+    if (key == LogicalKeyboardKey.keyF) {
+      final site = sim.shops.siteAt(sim.players.first);
+      if (site != null) onPadPlace?.call(site);
+    }
   }
 
   bool get _driving {
@@ -282,7 +294,11 @@ class RajonGame extends FlameGame with KeyboardEvents {
     // Keyboard keys win at the controls; else the controller's triggers, else the touch stick.
     final padDrives = k.throttle == null && g.throttle != null && touch.move.length == 0;
     // A at a place's door opens the panel instead of acting in the world.
-    final padInteract = g.interact && sim.shops.siteAt(sim.players.first) == null;
+    final atDoor = sim.shops.siteAt(sim.players.first) != null;
+    final padInteract = g.interact && !atDoor;
+    // The wheel: one notch is one press, held for this frame only.
+    final wheel = touch.wheel;
+    touch.wheel = 0;
     return PlayerIntent(
       move: move,
       throttle: padDrives ? g.throttle : k.throttle,
@@ -295,9 +311,9 @@ class RajonGame extends FlameGame with KeyboardEvents {
       jump: (k.jump && !_driving) || touch.jump || g.jump,
       vehicle: k.vehicle || touch.vehicle || g.vehicle,
       deck: k.deck || touch.deck || g.deck,
-      interact: k.interact || touch.interact || padInteract,
-      nextWeapon: k.nextWeapon || touch.nextWeapon || g.nextWeapon,
-      prevWeapon: g.prevWeapon,
+      interact: (k.interact && !atDoor) || touch.interact || padInteract,
+      nextWeapon: k.nextWeapon || touch.nextWeapon || g.nextWeapon || wheel > 0,
+      prevWeapon: k.prevWeapon || g.prevWeapon || wheel < 0,
       mine: k.mine || touch.mine || g.mine,
       dropCrew: k.dropCrew || touch.dropCrew || g.dropCrew,
     );

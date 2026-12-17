@@ -27,4 +27,7 @@ class TouchInput {
   /// Mouse pointer over the world (screen pixels) and its button, on desktop.
   Vec2? mouse;
   bool mouseDown = false;
+
+  /// Mouse wheel notches since the last frame: positive = next weapon, negative = previous.
+  int wheel = 0;
 }
