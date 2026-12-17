@@ -1708,6 +1708,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Landscape with a controller'**
   String get padRotate;
+
+  /// Settings: live raw controller state.
+  ///
+  /// In en, this message translates to:
+  /// **'State: {state}'**
+  String padState(String state);
+
+  /// Settings: no controller connected.
+  ///
+  /// In en, this message translates to:
+  /// **'no controller'**
+  String get padNoneConnected;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

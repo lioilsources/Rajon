@@ -78,7 +78,9 @@ void main() {
     await run(0.5);
     expect(find.byKey(const Key('placePanel')), findsOneWidget, reason: 'A at the door opens the place');
     await shot('ovladac-misto');
-    await tester.tap(find.byKey(const Key('placeClose')));
+    // B closes the place (G3).
+    await press('b.circle');
+    expect(find.byKey(const Key('placePanel')), findsNothing);
     await run(0.5);
 
     // Board a car with Y and drive 200 m on R2, steering along a long street on the left stick.

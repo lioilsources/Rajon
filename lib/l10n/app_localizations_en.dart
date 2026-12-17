@@ -908,4 +908,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get padRotate => 'Landscape with a controller';
+
+  @override
+  String padState(String state) {
+    return 'State: $state';
+  }
+
+  @override
+  String get padNoneConnected => 'no controller';
 }

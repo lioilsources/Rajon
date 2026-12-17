@@ -64,6 +64,14 @@ abstract final class Balance {
   static const double padStickYOn = 0.6, padStickYOff = 0.4;
   static const double padDropGrace = 1;
 
+  /// Panels with a controller: a held direction moves the focus again after the first delay, then
+  /// every repeat (ms).
+  static const int padRepeatFirstMs = 400, padRepeatMs = 120;
+
+  /// Big map with a controller: pan speed (screen px/s at full stick) and zoom factor per second
+  /// at a full trigger.
+  static const double padMapPan = 700, padMapZoom = 3;
+
   /// Minimap: metres shown across at the start, and the pinch zoom range.
   static const double minimapSpan = 360;
   static const double minimapSpanMin = 120, minimapSpanMax = 1200;

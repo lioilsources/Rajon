@@ -269,5 +269,7 @@
   "padCrew": "vysadit / povolat partu",
   "padPause": "pauza",
   "padNone": "–",
-  "padRotate": "S ovladačem otočit na šířku"
+  "padRotate": "S ovladačem otočit na šířku",
+  "padState": "Stav: {state}",
+  "padNoneConnected": "žádný ovladač"
 }

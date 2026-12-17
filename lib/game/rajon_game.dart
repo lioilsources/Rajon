@@ -46,10 +46,18 @@ class RajonGame extends FlameGame with KeyboardEvents {
   void resumeEngine() {
     padResumed();
     super.resumeEngine();
+    Pad.gameOwns.value = true;
+  }
+
+  @override
+  void onMount() {
+    super.onMount();
+    Pad.gameOwns.value = true;
   }
 
   @override
   void pauseEngine() {
+    Pad.gameOwns.value = false;
     _out.stop();
     super.pauseEngine();
   }
@@ -385,6 +393,7 @@ class RajonGame extends FlameGame with KeyboardEvents {
 
   @override
   void onRemove() {
+    Pad.gameOwns.value = false;
     tiles.dispose();
     _out.dispose();
     super.onRemove();

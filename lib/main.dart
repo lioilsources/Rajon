@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'game/gamepad/orientation.dart';
@@ -7,6 +6,7 @@ import 'game/gamepad/pad.dart';
 import 'game/input_scheme.dart';
 import 'game/palette.dart';
 import 'l10n/app_localizations.dart';
+import 'ui/pad_navigator.dart';
 import 'ui/title_screen.dart';
 
 Future<void> main() async {
@@ -21,11 +21,17 @@ Future<void> main() async {
 class RajonApp extends StatelessWidget {
   const RajonApp({super.key});
 
+  /// The app's navigator, for going back with the controller's B.
+  static final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
+
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
       debugShowCheckedModeBanner: false,
+      navigatorKey: navigatorKey,
+      // Screens and panels with a controller (G3).
+      builder: (context, child) => PadNavigator(pad: Pad.reader, navigatorKey: navigatorKey, child: child!),
       localizationsDelegates: const [
         AppLocalizations.delegate,
         GlobalMaterialLocalizations.delegate,
