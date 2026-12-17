@@ -14,7 +14,7 @@ Podklady pro App Store Connect a Google Play (plán M6). Limity znaků jsou v z�
 
 **Popis** (4000):
 
-Rajón je akční hra shora na výšku. Hraje se v ulicích Hanspaulky, Baby, Dejvic a Podbaby, postavených podle mapy OpenStreetMap.
+Rajón je akční hra shora na výšku, s herním ovladačem na šířku. Hraje se v ulicích Hanspaulky, Baby, Dejvic a Podbaby, postavených podle mapy OpenStreetMap.
 
 Pěšky, autem i lodí
 - Nastup do kteréhokoli auta, dodávky nebo náklaďáku, nebo ho vezmi řidiči. Někde stojí i tank.
@@ -30,6 +30,7 @@ Boj
 - Pistole, samopal, granáty, raketomet, plamenomet a miny, z auta kulomet, z tanku kanón. Nálezy jsou schované v křoví a u laviček.
 - Auta se poškozují po zónách: prostřelená světla, zničený motor, hořící vrak.
 - Míření dotykem, střelba dvojím ťuknutím, nebo dvě páčky. Vyber si v nastavení.
+- Podpora herních ovladačů (Backbone, Xbox, PlayStation, MFi): ruční brzda a smyk, ovládání menu i mapy.
 
 Bez internetu, bez reklam, bez sledování. Hra se ukládá jen v telefonu.
 
@@ -49,7 +50,7 @@ Mapová data © přispěvatelé OpenStreetMap (ODbL). Postavy, firmy a příběh
 
 **Description** (4000):
 
-Rajón is a top-down action game played in portrait. It takes place in the streets of Prague's Hanspaulka, Baba, Dejvice and Podbaba, built from OpenStreetMap.
+Rajón is a top-down action game played in portrait, or in landscape with a game controller. It takes place in the streets of Prague's Hanspaulka, Baba, Dejvice and Podbaba, built from OpenStreetMap.
 
 On foot, by car and by boat
 - Get into any car, van or lorry, or take it from its driver. Somewhere a tank is parked.
@@ -65,6 +66,7 @@ Combat
 - Pistol, SMG, grenades, rocket launcher, flamethrower and mines; a machine gun from the car, a cannon from the tank. Finds hide in bushes and by benches.
 - Cars take damage by zone: shot-out lights, a dead engine, a burning wreck.
 - Aim by touch and fire with a double tap, or play with two sticks. Choose in the settings.
+- Game controller support (Backbone, Xbox, PlayStation, MFi): handbrake and slides, menus and the map too.
 
 No internet needed, no ads, no tracking. The game is saved only on your phone.
 

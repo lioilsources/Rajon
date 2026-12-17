@@ -44,7 +44,7 @@ Tlačítka podle polohy: A dole, B vpravo, X vlevo, Y nahoře (Backbone, Xbox; n
 | Menu (≡) | pauza | pauza | pauza |
 | Options (⋯) | velká mapa | velká mapa | velká mapa |
 
-V panelech (místo, pauza, mapa, nastavení): kříž a levá páčka = fokus, A = potvrdit, B = zpět, L1/R1 = záložky (zakázky / obchod), pravá páčka = posun seznamu, ≡ = zavřít. Na velké mapě: levá páčka posun, L2/R2 zoom, A přepne vrstvu čtvrtí, B zavře.
+V panelech (místo, pauza, mapa, nastavení): kříž a levá páčka = fokus, A = potvrdit, B = zpět, ≡ = zavřít; seznam se posouvá s fokusem. Na velké mapě: levá páčka posun, L2/R2 zoom, B zavře, přepínač čtvrtí přes fokus. (Panely záložky nemají, L1/R1 v nich nic nedělají.)
 
 **Proč takhle:**
 - Míření a střelba pravou rukou (pravá páčka + R2) jako ve střílečkách shora i v Babylon Wars; přichycení míření samo, bez tlačítka (K3 b).
