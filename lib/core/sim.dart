@@ -77,7 +77,7 @@ class PlayerState {
   int? roof;
 
   // Previous button states, to act on presses only.
-  bool _prevVehicle = false, _prevJump = false, _prevDeck = false, _prevInteract = false;
+  bool _prevVehicle = false, _prevJump = false, _prevDeck = false, _prevInteract = false, _prevHorn = false;
   bool prevNext = false, prevPrev = false, prevMine = false, prevDrop = false;
 }
 
@@ -124,6 +124,7 @@ enum SimEventKind {
   raidRepelled,
   raidLost,
   gangBeaten,
+  horn,
 }
 
 class SimEvent {
@@ -138,6 +139,7 @@ class SimEvent {
     this.crewName,
     this.district,
     this.atBase = false,
+    this.at,
   });
 
   final SimEventKind kind;
@@ -160,6 +162,9 @@ class SimEvent {
 
   /// A raid on the player's base (M9c).
   final bool atBase;
+
+  /// Where it happened, when a sound should fade with distance.
+  final Vec2? at;
 }
 
 /// A ferry shuttling between two berths on its own.
@@ -374,7 +379,7 @@ class Sim implements TrafficHost, RailHost {
   @override
   void tramBell(Vec2 at) {
     if (players.any((p) => (p.pos - at).length < Balance.tramBellRange)) {
-      events.add(const SimEvent(SimEventKind.tramBell));
+      events.add(SimEvent(SimEventKind.tramBell, at: at));
     }
   }
 
@@ -499,6 +504,8 @@ class Sim implements TrafficHost, RailHost {
     p._prevDeck = intent.deck;
     final interactPress = intent.interact && !p._prevInteract;
     p._prevInteract = intent.interact;
+    final hornPress = intent.horn && !p._prevHorn;
+    p._prevHorn = intent.horn;
     if (p.jumpCooldown > 0) p.jumpCooldown = math.max(0, p.jumpCooldown - _dt);
 
     final v = vehicleById(p.vehicleId);
@@ -552,6 +559,11 @@ class Sim implements TrafficHost, RailHost {
       events.add(const SimEvent(SimEventKind.emptyTank));
     }
     physics.drive(v, throttle, steer, _near(v), _dt, handbrake: intent.handbrake);
+    if (hornPress && !boat && !v.spec.rail) {
+      events.add(SimEvent(SimEventKind.horn, vehicle: v.kind, at: v.pos));
+      // Walkers in front step out of the way.
+      pedestrians.alarm(v.pos + v.forward * Balance.hornAhead, Balance.hornScare);
+    }
     p.pos = v.pos;
     p.heading = v.heading;
     if (boat && deckPress) {

@@ -69,6 +69,39 @@ class SettingsScreen extends StatelessWidget {
                 onChanged: Settings.setSound,
               ),
             ),
+            for (final (key, label, which) in [
+              ('sfxVolume', l.soundEffectsVolume, Settings.sfxVolume),
+              ('voiceVolume', l.soundVoiceVolume, Settings.voiceVolume),
+              ('musicVolume', l.soundMusicVolume, Settings.musicVolume),
+            ])
+              ValueListenableBuilder<double>(
+                valueListenable: which,
+                builder: (context, v, _) => Row(
+                  children: [
+                    SizedBox(width: 120, child: Text(label)),
+                    Expanded(
+                      child: Slider(
+                        key: Key(key),
+                        value: v,
+                        divisions: 10,
+                        onChanged: (x) => which.value = x,
+                        onChangeEnd: (x) => Settings.setVolume(which, x),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ValueListenableBuilder<bool>(
+              valueListenable: Settings.subtitles,
+              builder: (context, v, _) => SwitchListTile(
+                key: const Key('subtitlesSwitch'),
+                contentPadding: EdgeInsets.zero,
+                title: Text(l.subtitlesToggle),
+                subtitle: Text(l.subtitlesHint),
+                value: v,
+                onChanged: Settings.setSubtitles,
+              ),
+            ),
             ValueListenableBuilder<bool>(
               valueListenable: Settings.vibration,
               builder: (context, v, _) => SwitchListTile(
@@ -180,6 +213,7 @@ class KeyTable extends StatelessWidget {
         ('F', l.btnAct, l.btnAct),
         ('R', l.padNone, l.btnDeck),
         ('G', l.btnMine, l.btnMine),
+        ('H · N', l.padNone, '${l.btnHorn} · ${l.btnRadio}'),
         ('X', l.padCrew, l.btnDrop),
         ('Shift + WASD', l.padLook, l.padLook),
         ('M / Tab · I', '${l.mapTitle} · ${l.kbInfo}', '${l.mapTitle} · ${l.kbInfo}'),
@@ -201,12 +235,12 @@ class PadTable extends StatelessWidget {
       ('R2', l.btnFire, l.padThrottle),
       ('L2', l.padNone, l.padBrake),
       ('A', l.btnAct, l.btnAct),
-      ('B', l.btnJump, '${l.padNone} (${l.btnDeck})'),
+      ('B', l.btnJump, '${l.btnHorn} (${l.btnDeck})'),
       ('Y', l.btnVehicle, l.btnVehicle),
       ('X', l.btnMine, l.btnMine),
       ('R1', l.padNextWeapon, l.padCarGun),
       ('L1', l.padCrew, l.btnDrop),
-      (l.padDpad, l.padPrevNext, l.padMapInfo),
+      (l.padDpad, l.padPrevNext, '${l.padMapInfo} · ← → ${l.btnRadio}'),
       ('≡ / ⋯', '${l.padPause} / ${l.mapTitle}', '${l.padPause} / ${l.mapTitle}'),
     ];
     return ControlTable(rows: rows);

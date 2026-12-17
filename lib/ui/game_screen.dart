@@ -11,6 +11,7 @@ import '../core/map/world_data.dart';
 import '../core/vec2.dart';
 import '../game/debug_stats.dart';
 import '../game/desktop_window.dart';
+import '../game/feedback.dart';
 import '../game/gamepad/pad.dart';
 import '../game/input_scheme.dart';
 import '../game/map_assets.dart';
@@ -126,6 +127,15 @@ class _GameViewState extends State<_GameView> {
       ..onPadMap = _openMap
       ..onPadInfo = (() => unawaited(Settings.setInfo(!Settings.info.value)))
       ..onPadPlace = _openPlace;
+    _game.radio.onTuned = (s) {
+      final l = AppLocalizations.of(context);
+      _game.note.value = switch (s) {
+        1 => l.radioStation1,
+        2 => l.radioStation2,
+        3 => l.radioStation3,
+        _ => l.radioOff,
+      };
+    };
     _padWasConnected = _game.pad.connected;
     _game.pad.addListener(_onPad);
   }
@@ -192,6 +202,8 @@ class _GameViewState extends State<_GameView> {
 
   Future<void> _openPlace(Site site) async {
     _game.pauseEngine();
+    // The bell above the door.
+    _game.sound.cue(Cue.shopBell, 0.8);
     _save();
     await showModalBottomSheet<void>(
       context: context,
@@ -282,6 +294,7 @@ class _GameViewState extends State<_GameView> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     _game.renderer.siteLabel = (s) => siteName(l, s);
+    _game.sound.lang = _game.radio.lang = l.localeName.startsWith('cs') ? 'cs' : 'en';
     // Landscape (with a controller): messages go up between the pause button and the minimap.
     final wide = MediaQuery.orientationOf(context) == Orientation.landscape;
     // A touch makes the touch controls the active device again.
@@ -318,6 +331,13 @@ class _GameViewState extends State<_GameView> {
             child: Center(
               child: PlaceButton(game: _game, onOpen: _openPlace),
             ),
+          ),
+          // The player's quips as subtitles, above the touch controls.
+          Positioned(
+            left: 24,
+            right: 24,
+            bottom: DesktopWindow.isDesktop ? 40 : MediaQuery.sizeOf(context).height / 3 + 190,
+            child: Center(child: QuipSubtitle(game: _game)),
           ),
           // Messages under the top edge, below the minimap row.
           Positioned(

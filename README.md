@@ -19,6 +19,10 @@ M2, vozidla a lodě: zaparkovaná auta všech typů, nástup a jízda, lodě u m
 
 Klávesnice a myš: tabulka v Nastavení appky. Herní ovladač: `docs/gamepad.md`.
 
+## Zvuk
+
+Efekty, hudbu rádia a hlášky postavy popisuje `docs/zvuk.md`. Český hlas Kasandra © Ondřej Šimek, CC BY 4.0 ([rhasspy/piper-voices](https://huggingface.co/rhasspy/piper-voices)).
+
 ## Mapa
 
 Stavbu mapy z dat OSM popisuje `docs/map-format.md`.
