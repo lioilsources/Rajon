@@ -56,6 +56,14 @@ abstract final class Balance {
   static const double stickRadius = 56;
   static const double stickDeadZone = 0.12;
 
+  /// Game controller (Prompts/07-PLAN-gamepad.md §3): round stick dead zone, trigger dead zone,
+  /// trigger on / off thresholds for firing, left stick down on / off for the handbrake (fractions
+  /// of full travel), and seconds a disconnect may last before the game pauses (Bluetooth drops).
+  static const double padDeadZone = 0.15, padTriggerDeadZone = 0.05;
+  static const double padTriggerOn = 0.35, padTriggerOff = 0.25;
+  static const double padStickYOn = 0.6, padStickYOff = 0.4;
+  static const double padDropGrace = 1;
+
   /// Minimap: metres shown across.
   static const double minimapSpan = 360;
 
@@ -89,6 +97,12 @@ abstract final class Balance {
   /// Steering authority grows with speed up to this speed (m/s).
   static const double steerFullSpeed = 7;
   static const double steerMinFactor = 0.42;
+
+  /// Handbrake (as GTT specs/drive.md step 3): slowing (m/s²), tyre grip while held (fraction of
+  /// the road's), extra turn with steering (× the vehicle's turn rate, full from [handbrakeYawRef]
+  /// m/s, none below [handbrakeMin] m/s), and how fast a slide straightens on a dry road (1/s).
+  static const double handbrakeDecel = 6, handbrakeGrip = 0.3, handbrakeYaw = 0.9;
+  static const double handbrakeYawRef = 10, handbrakeMin = 3, slideRecoverDry = 4;
 
   /// Off paved ground: acceleration and top speed factors (tanks lose less).
   static const double offRoadAccel = 0.62;

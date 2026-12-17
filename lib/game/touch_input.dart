@@ -16,6 +16,9 @@ class TouchInput {
   bool mine = false;
   bool dropCrew = false;
   bool interact = false;
+
+  /// Held handbrake button at the controls of a car.
+  bool handbrake = false;
   Vec2 look = Vec2.zero;
 
   /// Taps on the world in screen pixels since the last frame; `true` marks a double tap.

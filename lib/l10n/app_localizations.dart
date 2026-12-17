@@ -1552,6 +1552,156 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Pad: {state}'**
   String debugPad(String state);
+
+  /// Touch button in a car: hold for the handbrake (slide).
+  ///
+  /// In en, this message translates to:
+  /// **'Handbrake'**
+  String get btnHandbrake;
+
+  /// Message when a game controller connects; ≡ and ⋯ are the Menu and Options buttons.
+  ///
+  /// In en, this message translates to:
+  /// **'Controller connected · ≡ pause · ⋯ map'**
+  String get padConnected;
+
+  /// Message when the game controller disconnects.
+  ///
+  /// In en, this message translates to:
+  /// **'Controller disconnected, game paused'**
+  String get padDisconnected;
+
+  /// Settings, controller mapping table.
+  ///
+  /// In en, this message translates to:
+  /// **'Controller'**
+  String get padTitle;
+
+  /// Settings, controller mapping table.
+  ///
+  /// In en, this message translates to:
+  /// **'With a controller connected (Backbone, Xbox, DualSense).'**
+  String get padHint;
+
+  /// Settings, controller mapping table.
+  ///
+  /// In en, this message translates to:
+  /// **'Invert aim Y axis'**
+  String get padInvertAim;
+
+  /// Settings, controller mapping table.
+  ///
+  /// In en, this message translates to:
+  /// **'Control'**
+  String get padColControl;
+
+  /// Settings, controller mapping table.
+  ///
+  /// In en, this message translates to:
+  /// **'On foot'**
+  String get padColFoot;
+
+  /// Settings, controller mapping table.
+  ///
+  /// In en, this message translates to:
+  /// **'In a car'**
+  String get padColCar;
+
+  /// Settings, controller mapping table.
+  ///
+  /// In en, this message translates to:
+  /// **'Left stick'**
+  String get padLeftStick;
+
+  /// Settings, controller mapping table.
+  ///
+  /// In en, this message translates to:
+  /// **'Right stick'**
+  String get padRightStick;
+
+  /// Settings, controller mapping table.
+  ///
+  /// In en, this message translates to:
+  /// **'D-pad'**
+  String get padDpad;
+
+  /// Settings, controller mapping table.
+  ///
+  /// In en, this message translates to:
+  /// **'walk'**
+  String get padWalk;
+
+  /// Settings, controller mapping table.
+  ///
+  /// In en, this message translates to:
+  /// **'steer, ↓ handbrake'**
+  String get padSteer;
+
+  /// Settings, controller mapping table.
+  ///
+  /// In en, this message translates to:
+  /// **'aim (snaps to a hostile)'**
+  String get padAim;
+
+  /// Settings, controller mapping table.
+  ///
+  /// In en, this message translates to:
+  /// **'look around'**
+  String get padLook;
+
+  /// Settings, controller mapping table.
+  ///
+  /// In en, this message translates to:
+  /// **'throttle'**
+  String get padThrottle;
+
+  /// Settings, controller mapping table.
+  ///
+  /// In en, this message translates to:
+  /// **'brake, reverse'**
+  String get padBrake;
+
+  /// Settings, controller mapping table.
+  ///
+  /// In en, this message translates to:
+  /// **'← → weapon, ↑ map, ↓ Info'**
+  String get padPrevNext;
+
+  /// Settings, controller mapping table.
+  ///
+  /// In en, this message translates to:
+  /// **'↑ map, ↓ Info'**
+  String get padMapInfo;
+
+  /// Settings, controller mapping table.
+  ///
+  /// In en, this message translates to:
+  /// **'next weapon'**
+  String get padNextWeapon;
+
+  /// Settings, controller mapping table.
+  ///
+  /// In en, this message translates to:
+  /// **'Fire (machine gun)'**
+  String get padCarGun;
+
+  /// Settings, controller mapping table.
+  ///
+  /// In en, this message translates to:
+  /// **'drop / call the crew'**
+  String get padCrew;
+
+  /// Settings, controller mapping table.
+  ///
+  /// In en, this message translates to:
+  /// **'pause'**
+  String get padPause;
+
+  /// Settings, controller mapping table.
+  ///
+  /// In en, this message translates to:
+  /// **'–'**
+  String get padNone;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

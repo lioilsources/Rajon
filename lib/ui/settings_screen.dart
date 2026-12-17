@@ -99,9 +99,68 @@ class SettingsScreen extends StatelessWidget {
                 onChanged: Settings.setWeather,
               ),
             ),
+            const SizedBox(height: 24),
+            Text(l.padTitle, style: Theme.of(context).textTheme.titleMedium),
+            Text(l.padHint, style: const TextStyle(color: Palette.muted)),
+            const SizedBox(height: 8),
+            const PadTable(key: Key('padTable')),
+            ValueListenableBuilder<bool>(
+              valueListenable: Settings.padInvertAim,
+              builder: (context, v, _) => SwitchListTile(
+                key: const Key('padInvertSwitch'),
+                contentPadding: EdgeInsets.zero,
+                title: Text(l.padInvertAim),
+                value: v,
+                onChanged: Settings.setPadInvertAim,
+              ),
+            ),
           ],
         ),
       ),
+    );
+  }
+}
+
+/// The controller mapping (Prompts/07-PLAN-gamepad.md §2).
+class PadTable extends StatelessWidget {
+  const PadTable({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final rows = <(String, String, String)>[
+      (l.padLeftStick, l.padWalk, l.padSteer),
+      (l.padRightStick, l.padAim, l.padLook),
+      ('R2', l.btnFire, l.padThrottle),
+      ('L2', l.padNone, l.padBrake),
+      ('A', l.btnAct, l.btnAct),
+      ('B', l.btnJump, '${l.padNone} (${l.btnDeck})'),
+      ('Y', l.btnVehicle, l.btnVehicle),
+      ('X', l.btnMine, l.btnMine),
+      ('R1', l.padNextWeapon, l.padCarGun),
+      ('L1', l.padCrew, l.btnDrop),
+      (l.padDpad, l.padPrevNext, l.padMapInfo),
+      ('≡ / ⋯', '${l.padPause} / ${l.mapTitle}', '${l.padPause} / ${l.mapTitle}'),
+    ];
+    const head = TextStyle(color: Palette.muted, fontWeight: FontWeight.w700);
+    Widget cell(String t, [TextStyle? s]) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 4),
+      child: Text(t, style: s),
+    );
+    return Table(
+      columnWidths: const {0: IntrinsicColumnWidth()},
+      defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+      children: [
+        TableRow(children: [cell(l.padColControl, head), cell(l.padColFoot, head), cell(l.padColCar, head)]),
+        for (final r in rows)
+          TableRow(
+            children: [
+              cell(r.$1, const TextStyle(fontWeight: FontWeight.w700)),
+              cell(r.$2),
+              cell(r.$3),
+            ],
+          ),
+      ],
     );
   }
 }

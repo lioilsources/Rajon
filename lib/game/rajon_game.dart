@@ -12,6 +12,7 @@ import '../core/combat/combat.dart';
 import '../core/fixed_step.dart';
 import '../core/intent.dart';
 import '../core/map/collision_map.dart';
+import '../core/map/world_data.dart';
 import '../core/places/jobs.dart';
 import '../core/places/shops.dart';
 import '../core/sim.dart';
@@ -19,6 +20,9 @@ import '../core/vec2.dart';
 import 'camera_rig.dart';
 import 'feedback.dart';
 import 'feedback_out.dart';
+import 'gamepad/pad.dart';
+import 'gamepad/pad_controls.dart';
+import 'gamepad/pad_reader.dart';
 import 'debug_stats.dart';
 import 'input_scheme.dart';
 import 'keyboard_input.dart';
@@ -37,16 +41,24 @@ class RajonGame extends FlameGame with KeyboardEvents {
     unawaited(_out.load());
   }
 
+  /// A panel closed: buttons still held from it do nothing until released.
+  @override
+  void resumeEngine() {
+    padResumed();
+    super.resumeEngine();
+  }
+
   @override
   void pauseEngine() {
     _out.stop();
     super.pauseEngine();
   }
 
-  RajonGame({required this.map, Sim? sim, DebugStats? stats, TouchInput? touch})
+  RajonGame({required this.map, Sim? sim, DebugStats? stats, TouchInput? touch, PadReader? pad})
     : sim = sim ?? Sim(collision: map.collision, spawn: _spawn(map), world: map.world),
       stats = stats ?? DebugStats(),
-      touch = touch ?? TouchInput() {
+      touch = touch ?? TouchInput(),
+      pad = pad ?? Pad.reader {
     tiles = TileCache(map);
     renderer = WorldRenderer(tiles);
     _rig = CameraRig(this.sim.players.first.pos);
@@ -57,6 +69,22 @@ class RajonGame extends FlameGame with KeyboardEvents {
   final Sim sim;
   final DebugStats stats;
   final TouchInput touch;
+
+  /// The game controller (Prompts/07-PLAN-gamepad.md, G1) and its mapping.
+  final PadReader pad;
+  final PadControls padControls = PadControls();
+  PadFrame _padFrame = PadFrame.none;
+
+  /// Controller presses for the screen: pause, the big map, place names, and A at a place's door.
+  VoidCallback? onPadPause, onPadMap, onPadInfo;
+  ValueChanged<Site>? onPadPlace;
+
+  /// The controller was used last (true) or touch / keyboard (false): touch controls and button
+  /// letters follow it.
+  final ValueNotifier<bool> padActive = ValueNotifier(false);
+
+  /// A line for the message bar from the screen (controller connected, …); null hides it.
+  final ValueNotifier<String?> note = ValueNotifier(null);
   late final TileCache tiles;
   late final WorldRenderer renderer;
 
@@ -150,6 +178,7 @@ class RajonGame extends FlameGame with KeyboardEvents {
   @override
   KeyEventResult onKeyEvent(KeyEvent event, Set<LogicalKeyboardKey> keysPressed) {
     _keys = keyboardFrom(keysPressed);
+    padActive.value = false;
     if (!kReleaseMode && event is KeyDownEvent && event.logicalKey == LogicalKeyboardKey.keyV) {
       if (!flyMode.value) _flyCam = _rig.pos;
       flyMode.value = !flyMode.value;
@@ -196,29 +225,66 @@ class RajonGame extends FlameGame with KeyboardEvents {
     touch.taps.clear();
   }
 
+  /// Ignores controller buttons held now until released (call when a panel closes).
+  void padResumed() => padControls.block(pad.buttons);
+
+  PadMode get _padMode {
+    final p = sim.players.first;
+    final v = sim.vehicleById(p.vehicleId);
+    if (v == null) return PadMode.foot;
+    if (!p.atHelm) return v.spec.boat ? PadMode.deck : PadMode.foot;
+    return v.spec.boat ? PadMode.boat : PadMode.car;
+  }
+
+  /// Reads the controller once a frame; its screen presses go to the callbacks.
+  void _readPad() {
+    if (!pad.connected) {
+      _padFrame = PadFrame.none;
+      return;
+    }
+    padControls.invertAim = Settings.padInvertAim.value;
+    final f = padControls.read(pad.axes, pad.buttons, _padMode);
+    if (f.active && !padActive.value) padActive.value = true;
+    final atDoor = f.interact && !_padFrame.interact ? sim.shops.siteAt(sim.players.first) : null;
+    _padFrame = f;
+    if (f.pause) onPadPause?.call();
+    if (f.map) onPadMap?.call();
+    if (f.info) onPadInfo?.call();
+    if (atDoor != null) onPadPlace?.call(atDoor);
+  }
+
   PlayerIntent _intent() {
     final k = _keys.intent(driving: _driving);
+    final g = _padFrame;
     final keyMove = k.move.length > 0 || k.throttle != null;
     final lookingByTouch = touch.look.length > Balance.lookDragThreshold;
-    final move = keyMove ? k.move : (lookingByTouch ? Vec2.zero : touch.move);
+    var move = keyMove ? k.move : (lookingByTouch ? Vec2.zero : touch.move);
+    if (g.move.length > move.length) move = g.move;
     final mouse = touch.mouse;
     final aimPoint = mouse != null && size.x > 0 ? _toWorld(mouse) : aimLock;
     final stickFire = touch.aim.length > Balance.aimStickFire;
+    final aimDir = touch.aim.length > 0 ? touch.aim : g.aim;
+    // Keyboard keys win at the controls; else the controller's triggers, else the touch stick.
+    final padDrives = k.throttle == null && g.throttle != null && touch.move.length == 0;
+    // A at a place's door opens the panel instead of acting in the world.
+    final padInteract = g.interact && sim.shops.siteAt(sim.players.first) == null;
     return PlayerIntent(
       move: move,
-      throttle: k.throttle,
-      steer: k.steer,
-      aimDir: touch.aim.length > 0 ? touch.aim : null,
-      aimPoint: touch.aim.length > 0 ? null : aimPoint,
-      fire: touch.fire || touch.mouseDown || stickFire,
+      throttle: padDrives ? g.throttle : k.throttle,
+      steer: padDrives ? g.steer : k.steer,
+      handbrake: (_driving && k.jump) || touch.handbrake || g.handbrake,
+      aimDir: aimDir,
+      aimPoint: aimDir != null ? null : aimPoint,
+      fire: touch.fire || touch.mouseDown || stickFire || g.fire,
       fireAt: _fireAt,
-      jump: k.jump || touch.jump,
-      vehicle: k.vehicle || touch.vehicle,
-      deck: k.deck || touch.deck,
-      interact: k.interact || touch.interact,
-      nextWeapon: k.nextWeapon || touch.nextWeapon,
-      mine: k.mine || touch.mine,
-      dropCrew: k.dropCrew || touch.dropCrew,
+      jump: (k.jump && !_driving) || touch.jump || g.jump,
+      vehicle: k.vehicle || touch.vehicle || g.vehicle,
+      deck: k.deck || touch.deck || g.deck,
+      interact: k.interact || touch.interact || padInteract,
+      nextWeapon: k.nextWeapon || touch.nextWeapon || g.nextWeapon,
+      prevWeapon: g.prevWeapon,
+      mine: k.mine || touch.mine || g.mine,
+      dropCrew: k.dropCrew || touch.dropCrew || g.dropCrew,
     );
   }
 
@@ -234,6 +300,7 @@ class RajonGame extends FlameGame with KeyboardEvents {
     final pxToM = size.x > 0 ? _rig.width / size.x : 0.0;
     // Dragging the world moves the camera the other way, like a map.
     var look = _keyLook + (touch.look.length > Balance.lookDragThreshold ? touch.look * -pxToM : Vec2.zero);
+    look = look + _padFrame.look * max;
     if (look.length > max) look = look * (max / look.length);
     if (_keyLook.length > max) _keyLook = _keyLook * (max / _keyLook.length);
     return look;
@@ -246,6 +313,7 @@ class RajonGame extends FlameGame with KeyboardEvents {
       ..reset()
       ..start();
     _readTaps();
+    _readPad();
     var intent = _intent();
     final fly = flyMode.value;
     _stepsRun = _stepper.advance(dt);

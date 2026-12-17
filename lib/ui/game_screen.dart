@@ -119,6 +119,41 @@ class _GameViewState extends State<_GameView> {
     // Saved every 30 s, when the app goes to the background and on leaving (plan §8.8).
     _autosave = Timer.periodic(const Duration(seconds: Balance.autosaveSeconds), (_) => _save());
     _life = AppLifecycleListener(onInactive: _save, onHide: _save, onPause: _save);
+    _game
+      ..onPadPause = _pause
+      ..onPadMap = _openMap
+      ..onPadInfo = (() => unawaited(Settings.setInfo(!Settings.info.value)))
+      ..onPadPlace = _openPlace;
+    _padWasConnected = _game.pad.connected;
+    _game.pad.addListener(_onPad);
+  }
+
+  bool _padWasConnected = false;
+  Timer? _padGrace;
+
+  /// Controller connected: a hint. Disconnected for longer than a Bluetooth drop: pause.
+  void _onPad() {
+    final now = _game.pad.connected;
+    if (now == _padWasConnected) return;
+    _padWasConnected = now;
+    final l = AppLocalizations.of(context);
+    if (now) {
+      _padGrace?.cancel();
+      _game.note
+        ..value = null
+        ..value = l.padConnected;
+      return;
+    }
+    _game.padControls.reset();
+    _game.padActive.value = false;
+    _padGrace?.cancel();
+    _padGrace = Timer(Duration(milliseconds: (Balance.padDropGrace * 1000).round()), () {
+      if (!mounted || _game.pad.connected) return;
+      _game.note
+        ..value = null
+        ..value = l.padDisconnected;
+      if (!_game.paused) unawaited(_pause());
+    });
   }
 
   void _save() => unawaited(SaveStore.save(_game.sim));
@@ -128,6 +163,8 @@ class _GameViewState extends State<_GameView> {
     _save();
     _autosave?.cancel();
     _life?.dispose();
+    _padGrace?.cancel();
+    _game.pad.removeListener(_onPad);
     if (debugCurrentGame.value == _game) debugCurrentGame.value = null;
     _stats.dispose();
     super.dispose();

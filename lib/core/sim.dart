@@ -78,7 +78,7 @@ class PlayerState {
 
   // Previous button states, to act on presses only.
   bool _prevVehicle = false, _prevJump = false, _prevDeck = false, _prevInteract = false;
-  bool prevNext = false, prevMine = false, prevDrop = false;
+  bool prevNext = false, prevPrev = false, prevMine = false, prevDrop = false;
 }
 
 /// Things the player should hear about; the game turns them into messages.
@@ -551,7 +551,7 @@ class Sim implements TrafficHost, RailHost {
     if (v.fuel <= 0 && throttle > 0 && tick % (Balance.ticksPerSecond * 3) == 0) {
       events.add(const SimEvent(SimEventKind.emptyTank));
     }
-    physics.drive(v, throttle, steer, _near(v), _dt);
+    physics.drive(v, throttle, steer, _near(v), _dt, handbrake: intent.handbrake);
     p.pos = v.pos;
     p.heading = v.heading;
     if (boat && deckPress) {

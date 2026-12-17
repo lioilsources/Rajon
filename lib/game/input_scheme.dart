@@ -59,8 +59,18 @@ class Settings {
     await (await SharedPreferences.getInstance()).setBool(_vibrationKey, v);
   }
 
+  /// Controller: the aim stick's y axis flipped (off by default).
+  static final ValueNotifier<bool> padInvertAim = ValueNotifier(false);
+  static const _padInvertKey = 'pad_invert_aim';
+
+  static Future<void> setPadInvertAim(bool v) async {
+    padInvertAim.value = v;
+    await (await SharedPreferences.getInstance()).setBool(_padInvertKey, v);
+  }
+
   static Future<void> load() async {
     final prefs = await SharedPreferences.getInstance();
+    padInvertAim.value = prefs.getBool(_padInvertKey) ?? false;
     info.value = prefs.getBool(_infoKey) ?? false;
     sound.value = prefs.getBool(_soundKey) ?? true;
     vibration.value = prefs.getBool(_vibrationKey) ?? true;
