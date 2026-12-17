@@ -224,6 +224,7 @@ class WorldRenderer {
     } else {
       weatherPainter.drops = weatherPainter.flakes = 0;
     }
+    _drawDoorArrows(canvas, size, v, Vec2(camX, camY));
     _drawJobTarget(canvas, size, v, sim.time);
     final lock = aimMark;
     if (lock != null) {
@@ -307,7 +308,11 @@ class WorldRenderer {
         ..drawCircle(c, r * 0.45, _fill..color = Palette.warm.withValues(alpha: 0.5));
       return;
     }
-    // An arrow at the screen edge, pointing at the marker.
+    _edgeArrow(canvas, size, v, c, margin, 14, Palette.warm);
+  }
+
+  /// An arrow at the screen edge from the view anchor towards [c]; returns its tip.
+  Offset _edgeArrow(Canvas canvas, Size size, ViewProjection v, Offset c, double margin, double len, Color colour) {
     final centre = Offset(v.anchorX, v.anchorY);
     final d = c - centre;
     final k = math.min(
@@ -317,11 +322,28 @@ class WorldRenderer {
     final tip = Offset(size.width / 2, size.height / 2) + d * k;
     final a = math.atan2(d.dy, d.dx);
     final path = Path()
-      ..moveTo(tip.dx + math.cos(a) * 14, tip.dy + math.sin(a) * 14)
-      ..lineTo(tip.dx + math.cos(a + 2.5) * 14, tip.dy + math.sin(a + 2.5) * 14)
-      ..lineTo(tip.dx + math.cos(a - 2.5) * 14, tip.dy + math.sin(a - 2.5) * 14)
+      ..moveTo(tip.dx + math.cos(a) * len, tip.dy + math.sin(a) * len)
+      ..lineTo(tip.dx + math.cos(a + 2.5) * len, tip.dy + math.sin(a + 2.5) * len)
+      ..lineTo(tip.dx + math.cos(a - 2.5) * len, tip.dy + math.sin(a - 2.5) * len)
       ..close();
-    canvas.drawPath(path, _fill..color = Palette.warm);
+    canvas
+      ..drawPath(path, _fill..color = const Color(0xCC000000))
+      ..drawPath(path.shift(Offset(-math.cos(a), -math.sin(a)) * 1.5), _fill..color = colour);
+    return tip;
+  }
+
+  /// Arrows to place doors that are off screen while the place's sign is in view or near
+  /// (the door may sit around a corner or in a courtyard).
+  void _drawDoorArrows(Canvas canvas, Size size, ViewProjection v, Vec2 at) {
+    const margin = 22.0;
+    for (final s in tiles.assets.world.sites) {
+      final c = Offset(v.sx(s.door.x, 0), v.sy(s.door.y, 0));
+      final inside = c.dx > 0 && c.dy > 0 && c.dx < size.width && c.dy < size.height;
+      if (inside || (s.pos - at).length > Balance.doorArrowReach) continue;
+      final tip = _edgeArrow(canvas, size, v, c, margin, 11, SiteStyle.colour(s.role));
+      final back = tip - (c - tip) / (c - tip).distance * 14;
+      SiteStyle.paintBadge(canvas, back, 7, s.role);
+    }
   }
 
   /// A coloured pad on the road where a place's panel opens.
@@ -470,10 +492,7 @@ class WorldRenderer {
         ..save()
         ..translate(foot.dx, foot.dy)
         ..rotate(math.atan2(d.dy, d.dx))
-        ..drawRRect(
-          RRect.fromRectAndRadius(Rect.fromLTWH(-w, -w, len * 1.4 + w, w * 2), Radius.circular(w)),
-          paint,
-        )
+        ..drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(-w, -w, len * 1.4 + w, w * 2), Radius.circular(w)), paint)
         ..restore();
       drawnReflections++;
     }

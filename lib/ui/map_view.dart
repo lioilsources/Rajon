@@ -4,11 +4,13 @@ import 'package:flutter/material.dart';
 
 import '../core/balance.dart';
 import '../core/map/world_data.dart';
+import '../core/sim.dart';
 import '../core/vec2.dart';
 import '../game/map_assets.dart';
 import '../game/palette.dart';
 import '../game/site_style.dart';
 import '../l10n/app_localizations.dart';
+import 'map_marks.dart';
 import 'site_names.dart';
 
 /// Overview image coordinates of a world point.
@@ -133,18 +135,59 @@ void paintRail(Canvas canvas, MapAssets map, double k) {
   }
 }
 
-class Minimap extends StatelessWidget {
-  const Minimap({super.key, required this.map, required this.position, required this.span, this.onTap, this.target});
+/// A place's door on a map: a small dot in the role's colour, tied to the place's badge by a line.
+void paintDoor(Canvas canvas, Offset badge, Offset door, SiteRole role, double r) {
+  final colour = SiteStyle.colour(role);
+  if ((door - badge).distance > r * 2) {
+    canvas.drawLine(
+      badge,
+      door,
+      Paint()
+        ..color = colour.withValues(alpha: 0.8)
+        ..strokeWidth = 1.2,
+    );
+  }
+  canvas
+    ..drawCircle(door, r + 1, Paint()..color = const Color(0xCC000000))
+    ..drawCircle(door, r, Paint()..color = Palette.text)
+    ..drawCircle(door, r * 0.55, Paint()..color = colour);
+}
+
+/// The corner map: tap opens the big map, pinch zooms (plan K8).
+class Minimap extends StatefulWidget {
+  const Minimap({
+    super.key,
+    required this.map,
+    required this.position,
+    required this.span,
+    this.onTap,
+    this.target,
+    this.sim,
+  });
 
   final MapAssets map;
   final ValueNotifier<Vec2> position;
 
-  /// Metres shown across.
+  /// Metres shown across at the start.
   final double span;
   final VoidCallback? onTap;
 
   /// The running job's marker, if any (clamped to the edge when outside).
   final Vec2? Function()? target;
+
+  /// The simulation, for the player's arrow and the people around; null draws just the centre dot.
+  final Sim Function()? sim;
+
+  @override
+  State<Minimap> createState() => _MinimapState();
+}
+
+class _MinimapState extends State<Minimap> {
+  /// Kept across rebuilds and screens for the session.
+  static double? _span;
+  double _startSpan = 0;
+
+  double get span => _span ?? widget.span;
 
   @override
   Widget build(BuildContext context) {
@@ -152,7 +195,14 @@ class Minimap extends StatelessWidget {
       button: true,
       label: AppLocalizations.of(context).mapButton,
       child: GestureDetector(
-        onTap: onTap,
+        onTap: widget.onTap,
+        onScaleStart: (_) => _startSpan = span,
+        onScaleUpdate: (d) {
+          if (d.pointerCount < 2) return;
+          setState(
+            () => _span = (_startSpan / d.scale).clamp(Balance.minimapSpanMin, Balance.minimapSpanMax).toDouble(),
+          );
+        },
         child: Container(
           width: 120,
           height: 120,
@@ -162,7 +212,7 @@ class Minimap extends StatelessWidget {
           ),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(8),
-            child: CustomPaint(painter: _MinimapPainter(map, position, span, target)),
+            child: CustomPaint(painter: _MinimapPainter(widget.map, widget.position, span, widget.target, widget.sim)),
           ),
         ),
       ),
@@ -171,12 +221,13 @@ class Minimap extends StatelessWidget {
 }
 
 class _MinimapPainter extends CustomPainter {
-  _MinimapPainter(this.map, this.position, this.span, this.target) : super(repaint: position);
+  _MinimapPainter(this.map, this.position, this.span, this.target, this.sim) : super(repaint: position);
 
   final MapAssets map;
   final ValueNotifier<Vec2> position;
   final double span;
   final Vec2? Function()? target;
+  final Sim Function()? sim;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -185,6 +236,8 @@ class _MinimapPainter extends CustomPainter {
     final src = Rect.fromCenter(center: c, width: px, height: px * size.height / size.width);
     canvas.drawImageRect(map.overview, src, Offset.zero & size, Paint()..filterQuality = FilterQuality.medium);
     final k = size.width / src.width;
+    Offset at(Vec2 p) => (overviewPoint(map, p) - src.topLeft) * k;
+    bool shown(Offset o) => o.dx > -6 && o.dy > -6 && o.dx < size.width + 6 && o.dy < size.height + 6;
     canvas
       ..save()
       ..scale(k)
@@ -192,19 +245,29 @@ class _MinimapPainter extends CustomPainter {
     paintRail(canvas, map, k);
     canvas.restore();
     for (final s in map.world.sites) {
-      final o = (overviewPoint(map, s.pos) - src.topLeft) * k;
-      if (o.dx < -6 || o.dy < -6 || o.dx > size.width + 6 || o.dy > size.height + 6) continue;
-      SiteStyle.paintBadge(canvas, o, 6, s.role);
+      final o = at(s.pos), d = at(s.door);
+      if (shown(d)) paintDoor(canvas, o, d, s.role, 2.6);
     }
+    for (final s in map.world.sites) {
+      final o = at(s.pos);
+      if (shown(o)) SiteStyle.paintBadge(canvas, o, 6, s.role);
+    }
+    final world = sim?.call();
+    if (world != null) MapMarks.paint(canvas, MapMarks.of(world, position.value, span * 0.75), at);
     final t = target?.call();
     if (t != null) {
-      var o = (overviewPoint(map, t) - src.topLeft) * k;
+      var o = at(t);
       o = Offset(o.dx.clamp(5, size.width - 5), o.dy.clamp(5, size.height - 5));
       canvas
         ..drawCircle(o, 5, Paint()..color = Palette.night)
         ..drawCircle(o, 4, Paint()..color = Palette.warm);
     }
-    canvas.drawCircle(size.center(Offset.zero), 4, Paint()..color = Palette.accent);
+    if (world == null) {
+      canvas.drawCircle(size.center(Offset.zero), 4, Paint()..color = Palette.accent);
+    } else {
+      final me = MapMarks.self(world);
+      MapMarks.paintSelf(canvas, at(me.pos), me.heading);
+    }
   }
 
   @override
@@ -213,10 +276,24 @@ class _MinimapPainter extends CustomPainter {
 
 /// Full-screen map: pan with a finger, zoom with two. The game is paused meanwhile.
 class MapScreen extends StatefulWidget {
-  const MapScreen({super.key, required this.map, required this.player, this.influence = const [], this.gangSeat});
+  const MapScreen({
+    super.key,
+    required this.map,
+    required this.player,
+    this.heading = 0,
+    this.marks = const [],
+    this.influence = const [],
+    this.gangSeat,
+  });
 
   final MapAssets map;
   final Vec2 player;
+
+  /// Where the player faces (0 = north, clockwise).
+  final double heading;
+
+  /// People around when the map was opened (the game is paused).
+  final List<MapMark> marks;
 
   /// The player's influence per district; empty hides the districts layer.
   final List<double> influence;
@@ -231,6 +308,25 @@ class MapScreen extends StatefulWidget {
 class _MapScreenState extends State<MapScreen> {
   final TransformationController _ctrl = TransformationController();
   bool _placed = false;
+
+  /// The place tapped last; its name shows next to its badge.
+  Site? _picked;
+
+  void _tap(Offset at) {
+    final reach = 22 / _ctrl.value.getMaxScaleOnAxis();
+    Site? best;
+    var bestD = reach;
+    for (final s in widget.map.world.sites) {
+      for (final p in [s.pos, s.door]) {
+        final d = (overviewPoint(widget.map, p) - at).distance;
+        if (d < bestD) {
+          best = s;
+          bestD = d;
+        }
+      }
+    }
+    setState(() => _picked = best);
+  }
 
   /// The districts layer is on by default (a switch in the legend).
   static bool showDistricts = true;
@@ -266,15 +362,22 @@ class _MapScreenState extends State<MapScreen> {
                 minScale: 0.15,
                 maxScale: 8,
                 boundaryMargin: const EdgeInsets.all(400),
-                child: CustomPaint(
-                  size: Size(img.width.toDouble(), img.height.toDouble()),
-                  painter: _BigMapPainter(
-                    img,
-                    p,
-                    widget.map,
-                    showDistricts ? widget.influence : const [],
-                    l,
-                    widget.gangSeat == null ? null : overviewPoint(widget.map, widget.gangSeat!),
+                child: GestureDetector(
+                  key: const Key('bigMap'),
+                  onTapUp: (d) => _tap(d.localPosition),
+                  child: CustomPaint(
+                    size: Size(img.width.toDouble(), img.height.toDouble()),
+                    painter: _BigMapPainter(
+                      img,
+                      p,
+                      widget.map,
+                      showDistricts ? widget.influence : const [],
+                      l,
+                      widget.gangSeat == null ? null : overviewPoint(widget.map, widget.gangSeat!),
+                      widget.heading,
+                      widget.marks,
+                      _picked,
+                    ),
                   ),
                 ),
               ),
@@ -363,7 +466,17 @@ class MapLegend extends StatelessWidget {
 }
 
 class _BigMapPainter extends CustomPainter {
-  _BigMapPainter(this.image, this.player, this.map, this.influence, this.l, this.seat);
+  _BigMapPainter(
+    this.image,
+    this.player,
+    this.map,
+    this.influence,
+    this.l,
+    this.seat,
+    this.heading,
+    this.marks,
+    this.picked,
+  );
 
   final ui.Image image;
   final Offset player;
@@ -371,12 +484,34 @@ class _BigMapPainter extends CustomPainter {
   final List<double> influence;
   final AppLocalizations l;
   final Offset? seat;
+  final double heading;
+  final List<MapMark> marks;
+  final Site? picked;
+
+  void _label(Canvas canvas, Offset at, String text) {
+    final tp = TextPainter(
+      textDirection: TextDirection.ltr,
+      text: TextSpan(
+        text: text,
+        style: const TextStyle(
+          color: Palette.text,
+          fontSize: 12,
+          fontWeight: FontWeight.w800,
+          shadows: [Shadow(blurRadius: 3, color: Color(0xFF000000))],
+        ),
+      ),
+    )..layout();
+    tp.paint(canvas, at + Offset(-tp.width / 2, 12));
+  }
 
   @override
   void paint(Canvas canvas, Size size) {
     canvas.drawImage(image, Offset.zero, Paint()..filterQuality = FilterQuality.medium);
     if (influence.isNotEmpty) paintDistricts(canvas, map, influence, l, 1);
     paintRail(canvas, map, 1.5);
+    for (final s in map.world.sites) {
+      paintDoor(canvas, overviewPoint(map, s.pos), overviewPoint(map, s.door), s.role, 3);
+    }
     for (final s in map.world.sites) {
       SiteStyle.paintBadge(canvas, overviewPoint(map, s.pos), 7, s.role);
     }
@@ -385,24 +520,15 @@ class _BigMapPainter extends CustomPainter {
       canvas
         ..drawCircle(s, 10, Paint()..color = const Color(0xCC000000))
         ..drawCircle(s, 8, Paint()..color = Palette.gang);
-      final tp = TextPainter(
-        textDirection: TextDirection.ltr,
-        text: TextSpan(
-          text: l.mapGangSeat(l.gangName),
-          style: const TextStyle(
-            color: Palette.text,
-            fontSize: 12,
-            fontWeight: FontWeight.w800,
-            shadows: [Shadow(blurRadius: 3, color: Color(0xFF000000))],
-          ),
-        ),
-      )..layout();
-      tp.paint(canvas, s + Offset(-tp.width / 2, 12));
+      _label(canvas, s, l.mapGangSeat(l.gangName));
     }
-    canvas.drawCircle(player, 7, Paint()..color = Palette.text);
-    canvas.drawCircle(player, 5, Paint()..color = Palette.accent);
+    MapMarks.paint(canvas, marks, (p) => overviewPoint(map, p), scale: 0.8);
+    final pick = picked;
+    if (pick != null) _label(canvas, overviewPoint(map, pick.pos), siteName(l, pick));
+    MapMarks.paintSelf(canvas, player, heading, size: 9);
   }
 
   @override
-  bool shouldRepaint(_BigMapPainter old) => old.player != player || old.influence != influence;
+  bool shouldRepaint(_BigMapPainter old) =>
+      old.player != player || old.influence != influence || old.picked != picked || old.marks != marks;
 }
