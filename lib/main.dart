@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
+import 'game/gamepad/orientation.dart';
 import 'game/gamepad/pad.dart';
 import 'game/input_scheme.dart';
 import 'game/palette.dart';
@@ -10,9 +11,10 @@ import 'ui/title_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   await Settings.load();
   await Pad.start();
+  // Portrait, or landscape with a controller (set before the first frame).
+  await OrientationKeeper(Pad.reader).start();
   runApp(const RajonApp());
 }
 

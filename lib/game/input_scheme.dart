@@ -63,6 +63,15 @@ class Settings {
   static final ValueNotifier<bool> padInvertAim = ValueNotifier(false);
   static const _padInvertKey = 'pad_invert_aim';
 
+  /// Controller: turn the phone to landscape while one is connected (on by default).
+  static final ValueNotifier<bool> padRotate = ValueNotifier(true);
+  static const _padRotateKey = 'pad_rotate';
+
+  static Future<void> setPadRotate(bool v) async {
+    padRotate.value = v;
+    await (await SharedPreferences.getInstance()).setBool(_padRotateKey, v);
+  }
+
   static Future<void> setPadInvertAim(bool v) async {
     padInvertAim.value = v;
     await (await SharedPreferences.getInstance()).setBool(_padInvertKey, v);
@@ -71,6 +80,7 @@ class Settings {
   static Future<void> load() async {
     final prefs = await SharedPreferences.getInstance();
     padInvertAim.value = prefs.getBool(_padInvertKey) ?? false;
+    padRotate.value = prefs.getBool(_padRotateKey) ?? true;
     info.value = prefs.getBool(_infoKey) ?? false;
     sound.value = prefs.getBool(_soundKey) ?? true;
     vibration.value = prefs.getBool(_vibrationKey) ?? true;

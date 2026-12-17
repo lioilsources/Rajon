@@ -155,7 +155,8 @@ class PlaceButton extends StatelessWidget {
           style: FilledButton.styleFrom(backgroundColor: SiteStyle.colour(site.role), foregroundColor: Palette.night),
           onPressed: () => onOpen(site),
           icon: Icon(SiteStyle.icon(site.role)),
-          label: Text(l.placeOpen(siteName(l, site))),
+          // With the controller in use, the button it is on (Prompts/07-PLAN-gamepad.md §1.6).
+          label: Text('${game.padActive.value ? 'Ⓐ ' : ''}${l.placeOpen(siteName(l, site))}'),
         );
       },
     );

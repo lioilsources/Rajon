@@ -905,4 +905,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get padNone => '–';
+
+  @override
+  String get padRotate => 'Landscape with a controller';
 }

@@ -658,5 +658,7 @@
   "padPause": "pause",
   "@padPause": {"description": "Settings, controller mapping table."},
   "padNone": "–",
-  "@padNone": {"description": "Settings, controller mapping table."}
+  "@padNone": {"description": "Settings, controller mapping table."},
+  "padRotate": "Landscape with a controller",
+  "@padRotate": {"description": "Settings switch: rotate the game to landscape while a controller is connected."}
 }

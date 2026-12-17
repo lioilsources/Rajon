@@ -905,4 +905,7 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get padNone => '–';
+
+  @override
+  String get padRotate => 'S ovladačem otočit na šířku';
 }

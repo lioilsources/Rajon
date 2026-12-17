@@ -105,6 +105,16 @@ class SettingsScreen extends StatelessWidget {
             const SizedBox(height: 8),
             const PadTable(key: Key('padTable')),
             ValueListenableBuilder<bool>(
+              valueListenable: Settings.padRotate,
+              builder: (context, v, _) => SwitchListTile(
+                key: const Key('padRotateSwitch'),
+                contentPadding: EdgeInsets.zero,
+                title: Text(l.padRotate),
+                value: v,
+                onChanged: Settings.setPadRotate,
+              ),
+            ),
+            ValueListenableBuilder<bool>(
               valueListenable: Settings.padInvertAim,
               builder: (context, v, _) => SwitchListTile(
                 key: const Key('padInvertSwitch'),

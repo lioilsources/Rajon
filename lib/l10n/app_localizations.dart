@@ -1702,6 +1702,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'–'**
   String get padNone;
+
+  /// Settings switch: rotate the game to landscape while a controller is connected.
+  ///
+  /// In en, this message translates to:
+  /// **'Landscape with a controller'**
+  String get padRotate;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

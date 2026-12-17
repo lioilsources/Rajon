@@ -268,5 +268,6 @@
   "padCarGun": "Pal (kulomet)",
   "padCrew": "vysadit / povolat partu",
   "padPause": "pauza",
-  "padNone": "–"
+  "padNone": "–",
+  "padRotate": "S ovladačem otočit na šířku"
 }
