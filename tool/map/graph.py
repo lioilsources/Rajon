@@ -135,7 +135,7 @@ def build_graph(mb) -> None:
                 "a": nid(seg[0]), "b": nid(seg[-1]), "nodes": seg, "pts": pts, "line": LineString(pts),
                 "rank": RANK[info["class"]], "flags": flags, "width": info["width"],
                 "sw": (sl, sr), "roundabout": tags.get("junction") in ("roundabout", "circular"),
-                "crossings": [],
+                "crossings": [], "name": tags.get("name", ""),
             })
 
     by_osm_node = defaultdict(list)  # osm node -> [(edge, index in edge nodes)]
@@ -246,4 +246,13 @@ def write_graph(mb, out) -> None:
         out.write(struct.pack("<B", len(cr)))
         for t, sig in cr:
             out.write(struct.pack("<HBx", min(65535, int(round(t * 10))), C_SIGNAL if sig else 0))
+    # Street names (world v9): the table, then one index per edge (0xFFFF = unnamed).
+    names = sorted({e["name"] for e in mb.road_edges if e["name"]})
+    index = {n: i for i, n in enumerate(names)}
+    out.write(struct.pack("<H", len(names)))
+    for n in names:
+        raw = n.encode()[:255]
+        out.write(struct.pack("<B", len(raw)) + raw)
+    for e in mb.road_edges:
+        out.write(struct.pack("<H", index.get(e["name"], 0xFFFF)))
 

@@ -18,6 +18,7 @@ import 'scene_light.dart';
 import 'weather_painter.dart';
 import 'input_scheme.dart';
 import 'site_style.dart';
+import 'street_labels.dart';
 import 'tile_cache.dart';
 import 'vehicle_painter.dart';
 import 'view_projection.dart';
@@ -66,6 +67,10 @@ class WorldRenderer {
 
   /// With Info on: the name to write under a place's sign (set by the UI, which has l10n).
   String Function(Site site)? siteLabel;
+
+  /// Street names to draw on the roads (while driving), set by the game.
+  List<StreetLabel> streetLabels = const [];
+  final Map<(String, bool), TextPainter> _streetText = {};
   final Map<Site, TextPainter> _labels = {};
   final List<(double, int)> _nearVehicles = [];
   final List<PropData> _lamps = [];
@@ -219,6 +224,7 @@ class WorldRenderer {
     }
     _combat.air(canvas, v, sim, x0, y0, x1, y1);
     _drawSiteSigns(canvas, v, x0, y0, x1, y1);
+    _drawStreetLabels(canvas, v);
     if (weather != null) {
       weatherPainter.paint(canvas, size, weather, sim.time);
     } else {
@@ -359,6 +365,38 @@ class WorldRenderer {
       canvas
         ..drawCircle(c, Balance.siteDoorRadius * v.scale, _fill..color = colour.withValues(alpha: 0.14))
         ..drawCircle(c, Balance.siteDoorRadius * v.scale, paint..color = colour.withValues(alpha: 0.8));
+    }
+  }
+
+  /// Street names lying on the roads: the current street bright, side streets dimmer.
+  void _drawStreetLabels(Canvas canvas, ViewProjection v) {
+    for (final s in streetLabels) {
+      final tp = _streetText.putIfAbsent(
+        (s.name, s.current),
+        () => TextPainter(
+          text: TextSpan(
+            text: s.name,
+            style: TextStyle(
+              color: s.current ? Palette.text : Palette.text.withValues(alpha: 0.85),
+              fontSize: s.current ? 15 : 12,
+              fontWeight: s.current ? FontWeight.w800 : FontWeight.w600,
+            ),
+          ),
+          textDirection: TextDirection.ltr,
+        )..layout(),
+      );
+      final c = Offset(v.sx(s.pos.x, 0.3), v.sy(s.pos.y, 0.3));
+      final r = Rect.fromCenter(center: Offset.zero, width: tp.width + 12, height: tp.height + 4);
+      canvas
+        ..save()
+        ..translate(c.dx, c.dy)
+        ..rotate(s.angle)
+        ..drawRRect(
+          RRect.fromRectAndRadius(r, Radius.circular(r.height / 2)),
+          _fill..color = Palette.night.withValues(alpha: s.current ? 0.72 : 0.55),
+        );
+      tp.paint(canvas, Offset(-tp.width / 2, -tp.height / 2));
+      canvas.restore();
     }
   }
 

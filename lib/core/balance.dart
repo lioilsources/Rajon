@@ -28,7 +28,7 @@ abstract final class Balance {
   static const int defaultWorldSeed = 20261214;
 
   /// Camera: width of the world visible on foot, in metres (portrait screen).
-  static const double viewWidthOnFoot = 20;
+  static const double viewWidthOnFoot = 26;
 
   /// Camera height above the player's level on foot (plan §6), metres.
   static const double cameraHeightOnFoot = 28;
@@ -138,7 +138,13 @@ abstract final class Balance {
   static const double parkedFill = 0.12;
 
   /// Camera in a vehicle: widest view (m) and look-ahead along the way of travel.
-  static const double viewWidthMaxInVehicle = 34;
+  static const double viewWidthMaxInVehicle = 48;
+
+  /// Street names while driving (dogfood 17. 12.): the street under the car counts within this
+  /// many metres beyond its kerb; its name sits this far ahead; side streets at junctions within
+  /// [streetLabelReach] are named this far into them.
+  static const double streetLabelSnap = 2, streetLabelAhead = 12;
+  static const double streetLabelReach = 70, streetLabelFromJunction = 8;
   static const double cameraLeadMax = 0.3;
 
   /// The vehicle stays between these screen heights (fractions from the top)

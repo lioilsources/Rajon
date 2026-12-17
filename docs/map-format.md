@@ -38,6 +38,7 @@ Místní metry kolem středu výřezu: x na východ, y na jih (na obrazovce dol�
 | parkovací místa: počet; x, y, kurz (1/256 otáčky) | u32; i16, i16, u8 |
 | uzly silniční sítě: počet; x, y, příznaky (1 semafor), rezerva | u32; i16, i16, u8, u8 |
 | úseky: počet; uzel A, uzel B, třída, příznaky, šířka (dm), chodník vlevo a vpravo (dm), počet bodů, body, počet přechodů; přechod: vzdálenost od A (dm), příznaky (1 semafor), rezerva | u32; u32, u32, u8, u8, u16, u8, u8, u16, i16 × 2n, u8; u16, u8, u8 |
+| názvy ulic: počet; název (u8 délka + UTF-8); pak pro každý úsek index názvu (0xFFFF bez názvu) | u16; …; u16 × počet úseků |
 | místa nálezů: počet; x, y, druh (1 lavička, 2 koš, 3 křoví), rezerva | u32; i16, i16, u8, u8 |
 | místa s rolí: počet; x, y, vchod x, y, role (1 dispečink, 2 benzín, 3 dílna, 4 bistro, 5 bar, 6 zbrojnice, 7 přístav), pořadí v roli | u16; i16 ×4, u8, u8 |
 | střechy se schody: počet; výška dm, pata schodů x, y, horní konec x, y; počet bodů obrysu, body | u16; u16, i16 ×4; u8, (i16, i16)… |

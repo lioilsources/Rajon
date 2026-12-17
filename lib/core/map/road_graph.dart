@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import '../vec2.dart';
 import 'world_data.dart' show ByteReader;
 
@@ -36,6 +38,7 @@ class RoadEdge {
     required this.sidewalkRight,
     required this.points,
     required this.crossings,
+    this.name = '',
   });
 
   final int a, b;
@@ -48,6 +51,9 @@ class RoadEdge {
   final double width, sidewalkLeft, sidewalkRight;
   final List<Vec2> points;
   final List<Crossing> crossings;
+
+  /// Street name from OSM, empty when it has none.
+  final String name;
 
   bool get oneway => flags & EdgeFlag.oneway != 0;
   bool has(int flag) => flags & flag != 0;
@@ -71,7 +77,7 @@ class RoadGraph {
       r.u8();
       nodes.add(RoadNode(Vec2(x, y), flags & 1 != 0));
     }
-    final edges = <RoadEdge>[];
+    final raw = <(int, int, int, int, double, double, double, List<Vec2>, List<Crossing>)>[];
     final edgeCount = r.u32();
     for (var i = 0; i < edgeCount; i++) {
       final a = r.u32(), b = r.u32(), rank = r.u8(), flags = r.u8();
@@ -86,24 +92,30 @@ class RoadGraph {
         r.u8();
         crossings.add(Crossing(t, f & 1 != 0));
       }
-      edges.add(
-        RoadEdge(
-          a: a,
-          b: b,
-          rank: rank,
-          flags: flags,
-          width: width,
-          sidewalkLeft: sl,
-          sidewalkRight: sr,
-          points: List.unmodifiable(pts),
-          crossings: crossings,
-        ),
-      );
+      raw.add((a, b, rank, flags, width, sl, sr, pts, crossings));
     }
+    final names = [for (var i = r.u16(); i > 0; i--) utf8.decode(r.bytes(r.u8()))];
+    final edges = <RoadEdge>[
+      for (final (a, b, rank, flags, width, sl, sr, pts, crossings) in raw)
+        () {
+          final ni = r.u16();
+          return RoadEdge(
+            a: a,
+            b: b,
+            rank: rank,
+            flags: flags,
+            width: width,
+            sidewalkLeft: sl,
+            sidewalkRight: sr,
+            points: List.unmodifiable(pts),
+            crossings: crossings,
+            name: ni < names.length ? names[ni] : '',
+          );
+        }(),
+    ];
     return RoadGraph(nodes, edges);
   }
 
   /// Builds a graph by hand (tests).
   factory RoadGraph.of(List<RoadNode> nodes, List<RoadEdge> edges) => RoadGraph(nodes, edges);
 }
-
