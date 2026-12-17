@@ -117,4 +117,58 @@ void main() {
     expect(t, lessThan(0));
     expect(math.pi, greaterThan(0));
   });
+
+  group('handbrake', () {
+    VehicleState car([VehicleKind kind = VehicleKind.sedan]) =>
+        VehicleState(id: 1, kind: kind, pos: Vec2.zero, heading: 0, hp: 100, fuel: 100)..speed = 14;
+
+    /// Runs [steps] at 60 Hz; returns the largest slide angle seen.
+    double run(VehiclePhysics physics, VehicleState v, int steps, {required bool handbrake, double steer = 1}) {
+      var slide = 0.0;
+      for (var i = 0; i < steps; i++) {
+        physics.drive(v, 0, steer, const [], 1 / 60, handbrake: handbrake);
+        slide = math.max(slide, v.slide.abs());
+      }
+      return slide;
+    }
+
+    test('on a dry road a held handbrake with steering slides the car and turns it harder', () {
+      final physics = VehiclePhysics(CollisionMap.empty(), SurfaceGrid.empty);
+      final plain = car(), pulled = car();
+      expect(run(physics, plain, 30, handbrake: false), 0, reason: 'dry, no handbrake: no slide');
+      final slide = run(physics, pulled, 30, handbrake: true);
+      expect(slide, greaterThan(0.3));
+      expect(pulled.heading.abs(), greaterThan(plain.heading.abs()));
+      expect(pulled.speed, lessThan(plain.speed));
+    });
+
+    test('released, the slide straightens; held, the car stops', () {
+      final physics = VehiclePhysics(CollisionMap.empty(), SurfaceGrid.empty);
+      final v = car();
+      run(physics, v, 30, handbrake: true);
+      run(physics, v, 90, handbrake: false, steer: 0);
+      expect(v.slide.abs(), lessThan(0.02));
+      run(physics, v, 240, handbrake: true, steer: 0);
+      expect(v.speed, 0);
+    });
+
+    test('a tank or a boat ignores it', () {
+      final physics = VehiclePhysics(CollisionMap.empty(), SurfaceGrid.empty);
+      final tank = car(VehicleKind.tankSmall);
+      expect(run(physics, tank, 30, handbrake: true), 0);
+    });
+
+    test('the intent reaches the car at the controls', () {
+      final sim = Sim(spawn: const Vec2(3, 0));
+      final v = sim.addVehicle(VehicleKind.sedan, Vec2.zero, 0);
+      sim.step([const PlayerIntent(vehicle: true)]);
+      v.speed = 14;
+      var slide = 0.0;
+      for (var i = 0; i < 30; i++) {
+        sim.step([const PlayerIntent(throttle: 0, steer: 1, handbrake: true)]);
+        slide = math.max(slide, v.slide.abs());
+      }
+      expect(slide, greaterThan(0.3));
+    });
+  });
 }

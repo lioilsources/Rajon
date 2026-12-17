@@ -194,12 +194,15 @@ class Combat {
   void _player(PlayerState p, PlayerIntent it) {
     if (p.fireCool > 0) p.fireCool = math.max(0, p.fireCool - _dt);
     final nextPress = it.nextWeapon && !p.prevNext;
+    final prevPress = it.prevWeapon && !p.prevPrev;
     final minePress = it.mine && !p.prevMine;
     final dropPress = it.dropCrew && !p.prevDrop;
     p.prevNext = it.nextWeapon;
+    p.prevPrev = it.prevWeapon;
     p.prevMine = it.mine;
     p.prevDrop = it.dropCrew;
     if (nextPress) p.weaponSlot = (p.weaponSlot + 1) % handWeapons.length;
+    if (prevPress) p.weaponSlot = (p.weaponSlot - 1 + handWeapons.length) % handWeapons.length;
 
     final v = sim.vehicleById(p.vehicleId);
     // Boarding and leaving take the crew along.

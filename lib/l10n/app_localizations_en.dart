@@ -830,4 +830,79 @@ class AppLocalizationsEn extends AppLocalizations {
   String debugPad(String state) {
     return 'Pad: $state';
   }
+
+  @override
+  String get btnHandbrake => 'Handbrake';
+
+  @override
+  String get padConnected => 'Controller connected · ≡ pause · ⋯ map';
+
+  @override
+  String get padDisconnected => 'Controller disconnected, game paused';
+
+  @override
+  String get padTitle => 'Controller';
+
+  @override
+  String get padHint => 'With a controller connected (Backbone, Xbox, DualSense).';
+
+  @override
+  String get padInvertAim => 'Invert aim Y axis';
+
+  @override
+  String get padColControl => 'Control';
+
+  @override
+  String get padColFoot => 'On foot';
+
+  @override
+  String get padColCar => 'In a car';
+
+  @override
+  String get padLeftStick => 'Left stick';
+
+  @override
+  String get padRightStick => 'Right stick';
+
+  @override
+  String get padDpad => 'D-pad';
+
+  @override
+  String get padWalk => 'walk';
+
+  @override
+  String get padSteer => 'steer, ↓ handbrake';
+
+  @override
+  String get padAim => 'aim (snaps to a hostile)';
+
+  @override
+  String get padLook => 'look around';
+
+  @override
+  String get padThrottle => 'throttle';
+
+  @override
+  String get padBrake => 'brake, reverse';
+
+  @override
+  String get padPrevNext => '← → weapon, ↑ map, ↓ Info';
+
+  @override
+  String get padMapInfo => '↑ map, ↓ Info';
+
+  @override
+  String get padNextWeapon => 'next weapon';
+
+  @override
+  String get padCarGun => 'Fire (machine gun)';
+
+  @override
+  String get padCrew => 'drop / call the crew';
+
+  @override
+  String get padPause => 'pause';
+
+  @override
+  String get padNone => '–';
 }

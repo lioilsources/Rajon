@@ -192,26 +192,47 @@ class VehiclePhysics {
       (1 << BarrierKind.rail);
 
   /// Drives [v] one step with [throttle] and [steer]; [others] are vehicles to bump into.
-  void drive(VehicleState v, double throttle, double steer, Iterable<VehicleState> others, double dt) {
+  /// [handbrake] slows the car, loosens the rear and swings it into a slide (not boats or tanks).
+  void drive(
+    VehicleState v,
+    double throttle,
+    double steer,
+    Iterable<VehicleState> others,
+    double dt, {
+    bool handbrake = false,
+  }) {
     final s = v.spec;
     if (v.fuel <= 0 && throttle > 0) throttle = 0;
     final paved = s.boat || surface.cells.isEmpty || surface.at(v.pos.x, v.pos.y) & (Surface.road | Surface.foot) != 0;
     final g = s.boat ? 1.0 : grip;
+    final hb = handbrake && !s.boat && !s.tank && !s.rail;
     final accel = s.accel * (paved || s.tank ? 1 : Balance.offRoadAccel) * v.accelFactor * g;
     final max = s.maxSpeed * (paved ? 1 : (s.tank ? Balance.offRoadMaxTank : Balance.offRoadMax)) * v.speedFactor;
     v.speed += throttle * accel * dt;
     v.speed -= v.speed * Balance.vehicleDrag * dt;
     v.speed = v.speed.clamp(-max * Balance.reverseFraction, max);
+    if (hb) {
+      final cut = Balance.handbrakeDecel * dt;
+      v.speed = v.speed.abs() <= cut ? 0 : v.speed - cut * v.speed.sign;
+    }
     final sf = (v.speed.abs() / Balance.steerFullSpeed).clamp(Balance.steerMinFactor, 1.0);
     final reverse = v.speed >= -0.8 ? 1 : -1;
     final before = v.heading;
     if (v.speed.abs() > 0.05 || s.tank) v.heading = wrapAngle(v.heading + steer * s.turn * sf * reverse * dt);
-    if (g >= 1) {
-      v.slide = 0;
+    if (hb && v.speed.abs() > Balance.handbrakeMin) {
+      // The rear swings out: an extra turn with the steering.
+      final k = math.min(v.speed.abs() / Balance.handbrakeYawRef, 1.0);
+      v.heading = wrapAngle(v.heading + steer * s.turn * Balance.handbrakeYaw * k * reverse * dt);
+    }
+    final gs = hb ? g * Balance.handbrakeGrip : g;
+    if (gs >= 1) {
+      // Dry road: a slide left by the handbrake straightens quickly.
+      v.slide *= math.exp(-Balance.slideRecoverDry * dt);
+      if (v.slide.abs() < 1e-3) v.slide = 0;
     } else {
       // The car turns, its travel lags behind and catches up with the grip there is.
       v.slide = wrapAngle(v.slide - wrapAngle(v.heading - before));
-      v.slide *= math.exp(-Balance.slideRecover * g / (1 - g) * dt);
+      v.slide *= math.exp(-Balance.slideRecover * gs / (1 - gs) * dt);
     }
     if (throttle.abs() > 0.2 && v.speed.abs() > 3) {
       v.fuel = math.max(0, v.fuel - s.fuelUse * dt * throttle.abs());

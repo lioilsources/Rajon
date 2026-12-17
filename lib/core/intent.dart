@@ -17,6 +17,8 @@ class PlayerIntent {
     this.vehicle = false,
     this.jump = false,
     this.nextWeapon = false,
+    this.prevWeapon = false,
+    this.handbrake = false,
     this.mine = false,
     this.deck = false,
     this.dropCrew = false,
@@ -45,6 +47,10 @@ class PlayerIntent {
   final bool vehicle;
   final bool jump;
   final bool nextWeapon;
+  final bool prevWeapon;
+
+  /// Held handbrake at the controls of a car (slows it and swings it into a slide).
+  final bool handbrake;
   final bool mine;
   final bool deck;
   final bool dropCrew;

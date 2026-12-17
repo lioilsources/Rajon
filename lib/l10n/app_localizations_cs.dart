@@ -830,4 +830,79 @@ class AppLocalizationsCs extends AppLocalizations {
   String debugPad(String state) {
     return 'Ovladač: $state';
   }
+
+  @override
+  String get btnHandbrake => 'Ruční';
+
+  @override
+  String get padConnected => 'Ovladač připojen · ≡ pauza · ⋯ mapa';
+
+  @override
+  String get padDisconnected => 'Ovladač odpojen, hra stojí';
+
+  @override
+  String get padTitle => 'Ovladač';
+
+  @override
+  String get padHint => 'S připojeným ovladačem (Backbone, Xbox, DualSense).';
+
+  @override
+  String get padInvertAim => 'Obrátit osu Y míření';
+
+  @override
+  String get padColControl => 'Prvek';
+
+  @override
+  String get padColFoot => 'Pěšky';
+
+  @override
+  String get padColCar => 'V autě';
+
+  @override
+  String get padLeftStick => 'Levá páčka';
+
+  @override
+  String get padRightStick => 'Pravá páčka';
+
+  @override
+  String get padDpad => 'Kříž';
+
+  @override
+  String get padWalk => 'chůze';
+
+  @override
+  String get padSteer => 'řízení, ↓ ruční brzda';
+
+  @override
+  String get padAim => 'míření (přichytí se k nepříteli)';
+
+  @override
+  String get padLook => 'rozhlédnutí';
+
+  @override
+  String get padThrottle => 'plyn';
+
+  @override
+  String get padBrake => 'brzda, couvání';
+
+  @override
+  String get padPrevNext => '← → zbraň, ↑ mapa, ↓ Info';
+
+  @override
+  String get padMapInfo => '↑ mapa, ↓ Info';
+
+  @override
+  String get padNextWeapon => 'další zbraň';
+
+  @override
+  String get padCarGun => 'Pal (kulomet)';
+
+  @override
+  String get padCrew => 'vysadit / povolat partu';
+
+  @override
+  String get padPause => 'pauza';
+
+  @override
+  String get padNone => '–';
 }

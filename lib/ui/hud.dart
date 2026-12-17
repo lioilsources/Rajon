@@ -244,38 +244,50 @@ class MessageHud extends StatefulWidget {
 
 class _MessageHudState extends State<MessageHud> {
   SimEvent? _shown;
+  String? _note;
   Timer? _timer;
 
   @override
   void initState() {
     super.initState();
     widget.game.lastEvent.addListener(_onEvent);
+    widget.game.note.addListener(_onNote);
   }
 
-  void _onEvent() {
+  void _show(SimEvent? e, String? note, int ms) {
     _timer?.cancel();
-    setState(() => _shown = widget.game.lastEvent.value);
-    _timer = Timer(const Duration(milliseconds: 2200), () {
-      if (mounted) setState(() => _shown = null);
+    setState(() {
+      _shown = e;
+      _note = note;
     });
+    _timer = Timer(Duration(milliseconds: ms), () {
+      if (mounted) setState(() => _shown = _note = null);
+    });
+  }
+
+  void _onEvent() => _show(widget.game.lastEvent.value, null, 2200);
+
+  void _onNote() {
+    final n = widget.game.note.value;
+    if (n != null) _show(null, n, 3500);
   }
 
   @override
   void dispose() {
     _timer?.cancel();
     widget.game.lastEvent.removeListener(_onEvent);
+    widget.game.note.removeListener(_onNote);
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final e = _shown;
+    final text = _note ?? (e == null ? null : eventText(AppLocalizations.of(context), e));
     return AnimatedOpacity(
-      opacity: e == null ? 0 : 1,
+      opacity: text == null ? 0 : 1,
       duration: const Duration(milliseconds: 200),
-      child: e == null
-          ? const SizedBox.shrink()
-          : _Panel(child: Text(eventText(AppLocalizations.of(context), e), style: _style)),
+      child: text == null ? const SizedBox.shrink() : _Panel(child: Text(text, style: _style)),
     );
   }
 }
@@ -371,7 +383,10 @@ class ActionButtons extends StatelessWidget {
                 onHeld: (v) => touch.nextWeapon = v,
               ),
             HoldButton(key: const Key('btnAct'), label: l.btnAct, size: 56, onHeld: (v) => touch.interact = v),
-            HoldButton(key: const Key('btnJump'), label: l.btnJump, onHeld: (v) => touch.jump = v),
+            if (driving)
+              HoldButton(key: const Key('btnHandbrake'), label: l.btnHandbrake, onHeld: (v) => touch.handbrake = v)
+            else
+              HoldButton(key: const Key('btnJump'), label: l.btnJump, onHeld: (v) => touch.jump = v),
             HoldButton(
               key: const Key('btnVehicle'),
               label: l.btnVehicle,
