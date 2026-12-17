@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/balance.dart';
+import '../game/gamepad/pad.dart';
 import '../game/input_scheme.dart';
 import '../game/palette.dart';
 import '../l10n/app_localizations.dart';
@@ -104,6 +105,18 @@ class SettingsScreen extends StatelessWidget {
             Text(l.padHint, style: const TextStyle(color: Palette.muted)),
             const SizedBox(height: 8),
             const PadTable(key: Key('padTable')),
+            // Live raw state: a Backbone button the game does not know shows up here (release too).
+            ListenableBuilder(
+              listenable: Pad.reader,
+              builder: (context, _) => Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  l.padState(Pad.reader.connected ? Pad.reader.describe() : l.padNoneConnected),
+                  key: const Key('padState'),
+                  style: const TextStyle(color: Palette.muted, fontSize: 12),
+                ),
+              ),
+            ),
             ValueListenableBuilder<bool>(
               valueListenable: Settings.padRotate,
               builder: (context, v, _) => SwitchListTile(

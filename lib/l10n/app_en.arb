@@ -660,5 +660,9 @@
   "padNone": "–",
   "@padNone": {"description": "Settings, controller mapping table."},
   "padRotate": "Landscape with a controller",
-  "@padRotate": {"description": "Settings switch: rotate the game to landscape while a controller is connected."}
+  "@padRotate": {"description": "Settings switch: rotate the game to landscape while a controller is connected."},
+  "padState": "State: {state}",
+  "@padState": {"description": "Settings: live raw controller state.", "placeholders": {"state": {"type": "String"}}},
+  "padNoneConnected": "no controller",
+  "@padNoneConnected": {"description": "Settings: no controller connected."}
 }

@@ -908,4 +908,12 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get padRotate => 'S ovladačem otočit na šířku';
+
+  @override
+  String padState(String state) {
+    return 'Stav: $state';
+  }
+
+  @override
+  String get padNoneConnected => 'žádný ovladač';
 }

@@ -9,6 +9,10 @@ class Pad {
   Pad._();
 
   static PadReader reader = PadReader(GamepadsPadSource());
+
+  /// True while the game runs and reads the controller itself; screens and panels read it
+  /// otherwise (the UI's pad navigator).
+  static final ValueNotifier<bool> gameOwns = ValueNotifier(false);
   static AppLifecycleListener? _life;
 
   /// Starts reading and finds a controller connected before launch.

@@ -1,16 +1,23 @@
+import 'dart:async';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 
 import '../core/balance.dart';
 import '../core/map/world_data.dart';
 import '../core/sim.dart';
 import '../core/vec2.dart';
+import '../game/gamepad/pad.dart';
+import '../game/gamepad/pad_controls.dart';
+import '../game/gamepad/pad_keys.dart';
 import '../game/map_assets.dart';
 import '../game/palette.dart';
 import '../game/site_style.dart';
 import '../l10n/app_localizations.dart';
 import 'map_marks.dart';
+import 'pad_navigator.dart';
 import 'site_names.dart';
 
 /// Overview image coordinates of a world point.
@@ -305,9 +312,43 @@ class MapScreen extends StatefulWidget {
   State<MapScreen> createState() => _MapScreenState();
 }
 
-class _MapScreenState extends State<MapScreen> {
+class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMixin {
   final TransformationController _ctrl = TransformationController();
   bool _placed = false;
+  late final Ticker _ticker = createTicker(_padFrame);
+  Duration _last = Duration.zero;
+  Size _box = Size.zero;
+
+  @override
+  void initState() {
+    super.initState();
+    // The controller pans with the left stick and zooms with L2 / R2 (G3).
+    PadNavigator.sticksTaken.value = true;
+    unawaited(_ticker.start());
+  }
+
+  void _padFrame(Duration now) {
+    final dt = ((now - _last).inMicroseconds / 1e6).clamp(0.0, 0.1);
+    _last = now;
+    final pad = Pad.reader;
+    if (!pad.connected || dt == 0) return;
+    final move = PadControls.stick(pad.axes[0], pad.axes[1]);
+    final zoom = PadControls.trigger(pad.buttons[PadIdx.r2]) - PadControls.trigger(pad.buttons[PadIdx.l2]);
+    if (move.length == 0 && zoom == 0) return;
+    final m = _ctrl.value.clone();
+    final scale = m.getMaxScaleOnAxis();
+    final centre = Offset(_box.width / 2, _box.height / 2);
+    // Pan: the stick pushes the view, so the map moves the other way.
+    m.leftTranslateByDouble(-move.x * Balance.padMapPan * dt, -move.y * Balance.padMapPan * dt, 0, 1);
+    if (zoom != 0) {
+      final k = (scale * math.pow(Balance.padMapZoom, zoom * dt)).clamp(0.15, 8.0) / scale;
+      m
+        ..leftTranslateByDouble(-centre.dx, -centre.dy, 0, 1)
+        ..leftMultiply(Matrix4.diagonal3Values(k, k, 1))
+        ..leftTranslateByDouble(centre.dx, centre.dy, 0, 1);
+    }
+    _ctrl.value = m;
+  }
 
   /// The place tapped last; its name shows next to its badge.
   Site? _picked;
@@ -333,6 +374,8 @@ class _MapScreenState extends State<MapScreen> {
 
   @override
   void dispose() {
+    _ticker.dispose();
+    PadNavigator.sticksTaken.value = false;
     _ctrl.dispose();
     super.dispose();
   }
@@ -347,6 +390,7 @@ class _MapScreenState extends State<MapScreen> {
       appBar: AppBar(title: Text(l.mapTitle), backgroundColor: Palette.surface),
       body: LayoutBuilder(
         builder: (context, box) {
+          _box = box.biggest;
           if (!_placed) {
             _placed = true;
             const s = 1.5;
