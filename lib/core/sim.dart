@@ -52,6 +52,9 @@ class PlayerState {
 
   bool get jumping => jumpLeft > 0;
 
+  /// Carries a full jerrycan, poured in on getting into a car with little fuel (plan Z1).
+  bool jerrycan = false;
+
   /// Selected hand weapon (index in [handWeapons]) and ammunition per weapon.
   int weaponSlot = 0;
   final Map<WeaponKind, int> ammo = {for (final w in handWeapons) w: Balance.weapons[w]!.ammoStart};
@@ -123,6 +126,8 @@ enum SimEventKind {
   raidStart,
   raidRepelled,
   raidLost,
+  lowFuel,
+  jerrycan,
   gangBeaten,
   horn,
 }
@@ -558,7 +563,11 @@ class Sim implements TrafficHost, RailHost {
     if (v.fuel <= 0 && throttle > 0 && tick % (Balance.ticksPerSecond * 3) == 0) {
       events.add(const SimEvent(SimEventKind.emptyTank));
     }
+    final fuelBefore = v.fuel;
     physics.drive(v, throttle, steer, _near(v), _dt, handbrake: intent.handbrake);
+    if (fuelBefore >= Balance.lowFuel && v.fuel < Balance.lowFuel && !v.spec.rail) {
+      events.add(const SimEvent(SimEventKind.lowFuel));
+    }
     if (hornPress && !boat && !v.spec.rail) {
       events.add(SimEvent(SimEventKind.horn, vehicle: v.kind, at: v.pos));
       // Walkers in front step out of the way.
@@ -733,6 +742,7 @@ class Sim implements TrafficHost, RailHost {
         p.atHelm = true;
         p.pos = best.pos;
         events.add(SimEvent(SimEventKind.carjacked, vehicle: best.kind));
+        _pour(p, best);
         return;
       }
       p.vehicleId = best.id;
@@ -740,6 +750,15 @@ class Sim implements TrafficHost, RailHost {
       p.pos = best.pos;
     }
     events.add(SimEvent(SimEventKind.boarded, vehicle: best.kind));
+    _pour(p, best);
+  }
+
+  /// Empties the player's jerrycan into a road vehicle that is low on fuel.
+  void _pour(PlayerState p, VehicleState v) {
+    if (!p.jerrycan || v.spec.rail || v.spec.boat || v.fuel >= Balance.jerrycanBelow) return;
+    p.jerrycan = false;
+    v.fuel = math.min(Balance.fuelTank, v.fuel + Balance.jerrycanFuel);
+    events.add(const SimEvent(SimEventKind.jerrycan));
   }
 
   void _putOnDeck(PlayerState p, VehicleState v, Vec2 at) {
@@ -974,8 +993,8 @@ class Sim implements TrafficHost, RailHost {
 
   /// Version of [toJson]; a save of another version starts a new game.
   /// Versions 3 (before M7) and 4 (before M9) still load: what they lack starts from scratch.
-  static const int saveVersion = 5;
-  static const Set<int> _readable = {3, 4, 5};
+  static const int saveVersion = 6;
+  static const Set<int> _readable = {3, 4, 5, 6};
 
   /// Versioned, JSON-ready snapshot of the state.
   Map<String, Object> toJson() => {
@@ -996,6 +1015,7 @@ class Sim implements TrafficHost, RailHost {
           'armor': p.armor,
           'money': p.money,
           'slot': p.weaponSlot,
+          'can': p.jerrycan,
           'ammo': {for (final e in p.ammo.entries) e.key.name: e.value},
           'veh': ?(rail.trainOf(p.vehicleId) == null ? p.vehicleId : null),
           'helm': p.atHelm,
@@ -1107,6 +1127,7 @@ class Sim implements TrafficHost, RailHost {
                 ?WeaponKind.values.asNameMap()[e.key]: (e.value as num).toInt(),
             })
             ..money = d(p['money'])
+            ..jerrycan = p['can'] as bool? ?? false
             ..vehicleId = p['veh'] as int?
             ..atHelm = p['helm']! as bool
             ..deckAlong = d(p['da'])

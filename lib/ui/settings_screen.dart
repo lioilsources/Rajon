@@ -187,6 +187,14 @@ class SettingsScreen extends StatelessWidget {
                 onChanged: Settings.setPadInvertAim,
               ),
             ),
+            const SizedBox(height: 24),
+            Text(l.tipsTitle, style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 4),
+            for (final t in [l.tipOffroad, l.tipJerrycan, l.tipSpeed, l.weaponBarHint])
+              Padding(
+                padding: const EdgeInsets.only(bottom: 4),
+                child: Text('• $t', style: const TextStyle(color: Palette.muted)),
+              ),
           ],
         ),
       ),

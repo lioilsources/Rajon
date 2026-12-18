@@ -203,6 +203,8 @@ class Combat {
     p.prevDrop = it.dropCrew;
     if (nextPress) p.weaponSlot = (p.weaponSlot + 1) % handWeapons.length;
     if (prevPress) p.weaponSlot = (p.weaponSlot - 1 + handWeapons.length) % handWeapons.length;
+    final pick = it.weaponSlot;
+    if (pick != null && pick >= 0 && pick < handWeapons.length) p.weaponSlot = pick;
 
     final v = sim.vehicleById(p.vehicleId);
     // Boarding and leaving take the crew along.

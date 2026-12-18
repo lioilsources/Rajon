@@ -7,6 +7,7 @@ abstract final class GroundKind {
   static const int grass = 1, forest = 2, pitch = 3, railArea = 4, parking = 5, water = 6, plaza = 7, path = 8;
   static const int steps = 9, sidewalk = 10, ballast = 11, road = 12, marking = 13, zebra = 14, rail = 15;
   static const int cliff = 16, fence = 17, wall = 18, hedge = 19, pier = 20, garden = 21, cemetery = 22, sand = 23;
+  static const int kerb = 24;
 }
 
 /// Building kinds and flags, as written by tool/map/build.py.

@@ -276,7 +276,7 @@
   "kbDrive": "plyn, brzda, řízení",
   "kbMouse": "Myš",
   "kbLeftButton": "Levé tlačítko",
-  "kbWheel": "Kolečko, Q / C",
+  "kbWheel": "Kolečko, Q / C, 1–5",
   "kbSpace": "Mezerník",
   "kbInfo": "jména míst",
   "fullscreenToggle": "Celá obrazovka",
@@ -334,5 +334,14 @@
   "soundVoiceVolume": "Hlasy",
   "soundMusicVolume": "Hudba a rádio",
   "subtitlesToggle": "Titulky hlášek",
-  "subtitlesHint": "Co postava říká, se ukáže i jako text."
+  "subtitlesHint": "Co postava říká, se ukáže i jako text.",
+  "msgLowFuel": "Dochází benzín, šipka ukazuje k pumpě",
+  "msgJerrycan": "Dolito z kanystru",
+  "itemJerrycan": "Kanystr s benzínem",
+  "speedUnit": "km/h",
+  "weaponBarHint": "Ťukni na zbraň, nebo zmáčkni 1–5",
+  "tipsTitle": "Tipy",
+  "tipOffroad": "Mimo silnici a chodník auto jede pomaleji a špiní se.",
+  "tipJerrycan": "Kanystr z pumpy se dolije sám, když nasedneš do auta s méně než polovinou nádrže.",
+  "tipSpeed": "Tachometr zčervená nad povolenou rychlostí ulice."
 }

@@ -30,7 +30,18 @@ abstract final class MapStyle {
     GroundKind.hedge: Color(0xFF1E341E),
     GroundKind.fence: Color(0xFF6B6255),
     GroundKind.wall: Color(0xFF5A5148),
+    GroundKind.kerb: Color(0xFF7A746A),
   };
+
+  /// Shadow under walls, fences and hedges, cast to the south-east (plan Z1).
+  static const Color barrierShadow = Color(0x80000000);
+  static const double barrierShadowX = 0.25, barrierShadowY = 0.3;
+
+  /// Dark line round a building's foot, so that a house reads apart from its yard.
+  static const Color buildingFoot = Color(0xCC0E0D0B);
+
+  /// The pump arrow while the tank runs low.
+  static const Color fuel = Color(0xFFE8C53A);
 
   static Color groundColour(int kind) => groundColours[kind] ?? const Color(0xFFFF00FF);
 

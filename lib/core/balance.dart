@@ -647,6 +647,22 @@ abstract final class Balance {
   /// A full tank (every vehicle).
   static const double fuelTank = 100;
 
+  /// Fuel use of every vehicle relative to its spec (plan Z1: a quarter less than before).
+  static const double fuelUseFactor = 0.75;
+
+  /// Below this much fuel the HUD warns and points to the nearest pump.
+  static const double lowFuel = 15;
+
+  /// A jerrycan from the pump: price, fuel it adds, and the level under which it is poured
+  /// in on getting into a car.
+  static const double priceJerrycan = 30, jerrycanFuel = 35, jerrycanBelow = 50;
+
+  /// Speed limits on the speedometer, km/h by road class rank (pay attention later, plan Z3).
+  static const Map<int, int> speedLimit = {1: 20, 2: 30, 3: 50, 4: 50, 5: 50, 6: 80};
+
+  /// The speedometer's top, km/h.
+  static const double speedoMax = 160;
+
   /// Fuel per unit, repair per HP lost (zones come with it).
   static const double priceFuel = 0.85, priceRepair = 0.9;
 

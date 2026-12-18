@@ -131,7 +131,7 @@ void main() {
     final sim = Sim(world: world, collision: map, populate: false, spawn: world.places['spawn']!);
     sim.influence.add(world.places['cvut_a']!, 33);
     final json = sim.toJson();
-    expect(json['v'], 5);
+    expect(json['v'], Sim.saveVersion);
     final back = Sim.fromJson(json, collision: map, world: world);
     expect(back.influence.values, sim.influence.values);
     expect(back.fingerprint(), sim.fingerprint());

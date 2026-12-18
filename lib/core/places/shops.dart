@@ -35,6 +35,9 @@ enum ShopItem {
   build,
   guard,
   recall,
+
+  /// A jerrycan of fuel to carry (plan Z1).
+  jerrycan,
 }
 
 /// One purchase, carried in a [PlayerIntent] so it runs inside the fixed step.
@@ -56,7 +59,7 @@ enum ShopRefusal { notHere, noMoney, notNeeded, needVehicle, cannot }
 SiteRole sellerOf(ShopItem item) => switch (item) {
   ShopItem.food => SiteRole.bistro,
   ShopItem.vest || ShopItem.ammo || ShopItem.upgrade => SiteRole.armory,
-  ShopItem.refuel => SiteRole.fuel,
+  ShopItem.refuel || ShopItem.jerrycan => SiteRole.fuel,
   ShopItem.repair || ShopItem.plate || ShopItem.wash || ShopItem.paint => SiteRole.workshop,
   ShopItem.recruit || ShopItem.train || ShopItem.arm || ShopItem.dismiss || ShopItem.rejoin => SiteRole.bar,
   ShopItem.buyBase ||
@@ -170,6 +173,7 @@ class Shops {
         _ => null,
       },
       ShopItem.recall => _member(order.arg)?.guard == true ? 0 : null,
+      ShopItem.jerrycan => p.jerrycan ? null : Balance.priceJerrycan,
     };
   }
 
@@ -239,6 +243,8 @@ class Shops {
         p.ammo[w] = math.min(spec.ammoCap, (p.ammo[w] ?? 0) + spec.pack);
       case ShopItem.refuel:
         v!.fuel = Balance.fuelTank;
+      case ShopItem.jerrycan:
+        p.jerrycan = true;
       case ShopItem.repair:
         sim.combat.repair(v!);
       case ShopItem.plate:

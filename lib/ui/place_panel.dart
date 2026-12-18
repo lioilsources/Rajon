@@ -25,7 +25,7 @@ List<ShopOrder> ordersFor(SiteRole role, {int crew = 0, Iterable<int> back = con
     for (var i = 0; i < handWeapons.length; i++) ShopOrder(ShopItem.ammo, i),
     for (var i = 0; i < handWeapons.length; i++) ShopOrder(ShopItem.upgrade, i),
   ],
-  SiteRole.fuel => const [ShopOrder(ShopItem.refuel)],
+  SiteRole.fuel => const [ShopOrder(ShopItem.refuel), ShopOrder(ShopItem.jerrycan)],
   SiteRole.workshop => [
     const ShopOrder(ShopItem.repair),
     const ShopOrder(ShopItem.plate),
@@ -115,6 +115,7 @@ String _plainItemName(AppLocalizations l, ShopOrder o) => switch (o.item) {
   ShopItem.buyBase => l.itemBuyBase,
   ShopItem.stash => l.itemStash,
   ShopItem.park => l.itemPark,
+  ShopItem.jerrycan => l.itemJerrycan,
   ShopItem.train ||
   ShopItem.arm ||
   ShopItem.dismiss ||

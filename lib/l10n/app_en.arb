@@ -673,7 +673,7 @@
   "@kbMouse": {"description": "Keyboard table: the mouse."},
   "kbLeftButton": "Left button",
   "@kbLeftButton": {"description": "Keyboard table: left mouse button."},
-  "kbWheel": "Wheel, Q / C",
+  "kbWheel": "Wheel, Q / C, 1–5",
   "@kbWheel": {"description": "Keyboard table: mouse wheel and the Q / C keys (next / previous weapon)."},
   "kbSpace": "Space",
   "@kbSpace": {"description": "Keyboard table: the space bar."},
@@ -736,5 +736,14 @@
   "soundVoiceVolume": "Voices",
   "soundMusicVolume": "Music and radio",
   "subtitlesToggle": "Quip subtitles",
-  "subtitlesHint": "What the character says also shows as text."
+  "subtitlesHint": "What the character says also shows as text.",
+  "msgLowFuel": "Running out of fuel, the arrow points to a pump",
+  "msgJerrycan": "Topped up from the jerrycan",
+  "itemJerrycan": "Jerrycan of fuel",
+  "speedUnit": "km/h",
+  "weaponBarHint": "Tap a weapon, or press 1–5",
+  "tipsTitle": "Tips",
+  "tipOffroad": "Off the road and pavement a car is slower and gets dirty.",
+  "tipJerrycan": "A jerrycan from the pump is poured in by itself when you get into a car with less than half a tank.",
+  "tipSpeed": "The speedometer turns red above the street's speed limit."
 }

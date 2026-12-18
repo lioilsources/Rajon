@@ -75,8 +75,8 @@ class StreetLabels {
     return a;
   }
 
-  List<StreetLabel> near(Vec2 pos, Vec2 forward) {
-    // The street under the car.
+  /// The edge under [pos] (index or -1), the closest point on it and its direction there.
+  (int, Vec2, Vec2) under(Vec2 pos, Vec2 forward) {
     var cur = -1;
     var curDist = double.infinity;
     Vec2 curAt = pos, curDir = forward;
@@ -92,6 +92,18 @@ class StreetLabels {
         curDir = dir;
       }
     }
+    return (cur, curAt, curDir);
+  }
+
+  /// The speed limit of the street under [pos], km/h, or null off the road network.
+  int? limitAt(Vec2 pos) {
+    final (cur, _, _) = under(pos, const Vec2(1, 0));
+    return cur < 0 ? null : Balance.speedLimit[graph.edges[cur].rank.clamp(1, 6)];
+  }
+
+  List<StreetLabel> near(Vec2 pos, Vec2 forward) {
+    // The street under the car.
+    final (cur, curAt, curDir) = under(pos, forward);
     final out = <StreetLabel>[];
     final current = cur >= 0 ? graph.edges[cur].name : '';
     if (current.isNotEmpty) {

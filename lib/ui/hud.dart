@@ -16,6 +16,7 @@ import '../game/input_scheme.dart';
 import 'place_panel.dart';
 import 'quip_text.dart';
 import 'site_names.dart';
+import 'weapon_bar.dart';
 
 /// Player-facing name of a vehicle kind (plan §8.2).
 String vehicleName(AppLocalizations l, VehicleKind k) => switch (k) {
@@ -80,6 +81,8 @@ String eventText(AppLocalizations l, SimEvent e) => switch (e.kind) {
   SimEventKind.raidRepelled => l.msgRaidRepelled(e.amount.round().toString()),
   SimEventKind.raidLost => e.atBase ? l.msgRaidLostBase : l.msgRaidLostDistrict(districtName(l, e.district ?? '')),
   SimEventKind.gangBeaten => l.msgGangBeaten(l.gangName, e.amount.round().toString()),
+  SimEventKind.lowFuel => l.msgLowFuel,
+  SimEventKind.jerrycan => l.msgJerrycan,
 };
 
 String jobName(AppLocalizations l, JobKind k) => switch (k) {
@@ -200,10 +203,20 @@ class StatusHud extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (car != null) ...[
-                Text(
-                  vehicleName(l, car.kind),
-                  key: const Key('vehicleName'),
-                  style: _style.copyWith(fontWeight: FontWeight.w800),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      vehicleName(l, car.kind),
+                      key: const Key('vehicleName'),
+                      style: _style.copyWith(fontWeight: FontWeight.w800),
+                    ),
+                    if (p.atHelm && !car.spec.rail) ...[
+                      const SizedBox(width: 8),
+                      Speedometer(kmh: car.speed.abs() * 3.6, limit: game.speedLimit, unit: l.speedUnit),
+                    ],
+                  ],
                 ),
                 const SizedBox(height: 2),
                 SizedBox(
@@ -217,6 +230,8 @@ class StatusHud extends StatelessWidget {
                 const SizedBox(height: 4),
               ],
               Text(_weaponLine(l, p, car), key: const Key('weapon'), style: _style),
+              const SizedBox(height: 4),
+              WeaponBar(game: game, player: p, vehicleGun: _vehicleGun(p, car)),
             ],
           ),
         );
@@ -225,11 +240,13 @@ class StatusHud extends StatelessWidget {
   }
 }
 
+/// The gun the player fires at the controls of a road vehicle, if any.
+WeaponKind? _vehicleGun(PlayerState p, VehicleState? car) =>
+    car != null && p.atHelm && !car.spec.boat ? (car.spec.tank ? WeaponKind.cannon : WeaponKind.mg) : null;
+
 String _weaponLine(AppLocalizations l, PlayerState p, VehicleState? car) {
-  if (car != null && p.atHelm && !car.spec.boat) {
-    final w = car.spec.tank ? WeaponKind.cannon : WeaponKind.mg;
-    return '${weaponName(l, w)}  ∞';
-  }
+  final gun = _vehicleGun(p, car);
+  if (gun != null) return '${weaponName(l, gun)}  ∞';
   final tier = p.tierOf(p.weapon);
   final name = tier > 0 ? '${weaponName(l, p.weapon)} ${tierMark(tier)}' : weaponName(l, p.weapon);
   return '$name  ${p.ammo[p.weapon] ?? 0}';

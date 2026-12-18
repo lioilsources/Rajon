@@ -204,7 +204,9 @@ class FeedbackWatcher {
     SimEventKind.mineLimit ||
     SimEventKind.noSeat ||
     SimEventKind.noVehicle ||
+    SimEventKind.lowFuel ||
     SimEventKind.emptyTank => Cue.refuse,
+    SimEventKind.jerrycan => Cue.pickup,
     SimEventKind.noAmmo => Cue.empty,
     SimEventKind.boarded || SimEventKind.leftVehicle || SimEventKind.carjacked || SimEventKind.fareIn => Cue.doorCar,
     SimEventKind.splash => Cue.splash,

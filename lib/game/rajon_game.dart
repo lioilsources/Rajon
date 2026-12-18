@@ -237,13 +237,31 @@ class RajonGame extends FlameGame with KeyboardEvents {
     final p = sim.players.first;
     final car = sim.vehicleById(p.vehicleId);
     if (car == null || !p.atHelm || car.spec.boat || car.spec.rail) {
-      renderer.streetLabels = const [];
+      renderer
+        ..streetLabels = const []
+        ..fuelTarget = null;
+      speedLimit = null;
       _streetTick = 0;
       return;
     }
     if (_streetTick++ % 10 == 0) {
-      renderer.streetLabels = _streets.near(car.pos, car.forward);
+      renderer
+        ..streetLabels = _streets.near(car.pos, car.forward)
+        ..fuelTarget = car.fuel < Balance.lowFuel ? _nearestPump(car.pos) : null;
+      speedLimit = _streets.limitAt(car.pos);
     }
+  }
+
+  /// The speed limit of the street the player drives on, km/h (plan Z1).
+  int? speedLimit;
+
+  Vec2? _nearestPump(Vec2 at) {
+    Vec2? best;
+    for (final s in map.world.sites) {
+      if (s.role != SiteRole.fuel) continue;
+      if (best == null || (s.door - at).length < (best - at).length) best = s.door;
+    }
+    return best;
   }
 
   /// Screen pixels to world metres at ground level.
@@ -328,6 +346,8 @@ class RajonGame extends FlameGame with KeyboardEvents {
     // The wheel: one notch is one press, held for this frame only.
     final wheel = touch.wheel;
     touch.wheel = 0;
+    final slot = touch.weaponSlot ?? k.weaponSlot;
+    touch.weaponSlot = null;
     return PlayerIntent(
       move: move,
       throttle: padDrives ? g.throttle : k.throttle,
@@ -343,6 +363,7 @@ class RajonGame extends FlameGame with KeyboardEvents {
       interact: (k.interact && !atDoor) || touch.interact || padInteract,
       nextWeapon: k.nextWeapon || touch.nextWeapon || g.nextWeapon || wheel > 0,
       prevWeapon: k.prevWeapon || g.prevWeapon || wheel < 0,
+      weaponSlot: slot,
       mine: k.mine || touch.mine || g.mine,
       dropCrew: k.dropCrew || touch.dropCrew || g.dropCrew,
       horn: k.horn || touch.horn || g.horn,

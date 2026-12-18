@@ -49,11 +49,11 @@ MAX_DRAW_TUNNEL = 150  # longer tunnels are underground and not drawn
 # keep the numbers in sync.
 GRASS, FOREST, PITCH, RAIL_AREA, PARKING, WATER, PLAZA, PATH, STEPS, SIDEWALK = 1, 2, 3, 4, 5, 6, 7, 8, 9, 10
 BALLAST, ROAD, MARKING, ZEBRA, RAIL, CLIFF, FENCE, WALL, HEDGE, PIER = 11, 12, 13, 14, 15, 16, 17, 18, 19, 20
-GARDEN, CEMETERY, SAND = 21, 22, 23
+GARDEN, CEMETERY, SAND, KERB = 21, 22, 23, 24
 
 # Order of drawing inside one layer group.
 DRAW_ORDER = [GARDEN, CEMETERY, GRASS, SAND, FOREST, PITCH, RAIL_AREA, PARKING, WATER, PIER, PLAZA, PATH, STEPS,
-              SIDEWALK, BALLAST, RAIL, ROAD, MARKING, ZEBRA, CLIFF, HEDGE, FENCE, WALL]
+              SIDEWALK, BALLAST, RAIL, ROAD, KERB, MARKING, ZEBRA, CLIFF, HEDGE, FENCE, WALL]
 
 # Overview colours (RGB); the same palette as lib/game/map_style.dart.
 OVERVIEW_COLOURS = {
@@ -61,7 +61,7 @@ OVERVIEW_COLOURS = {
     PITCH: (38, 52, 36), RAIL_AREA: (36, 32, 29), PARKING: (40, 37, 34), WATER: (22, 42, 58), PIER: (70, 58, 45),
     PLAZA: (56, 51, 45), PATH: (66, 58, 48), STEPS: (74, 66, 55), SIDEWALK: (62, 57, 51), BALLAST: (48, 43, 39),
     RAIL: (90, 86, 80), ROAD: (44, 42, 41), MARKING: (44, 42, 41), ZEBRA: (44, 42, 41), CLIFF: (80, 72, 60),
-    HEDGE: (30, 52, 30), FENCE: (35, 46, 30), WALL: (60, 55, 50),
+    HEDGE: (30, 52, 30), FENCE: (35, 46, 30), WALL: (60, 55, 50), KERB: (62, 57, 51),
 }
 OVERVIEW_GROUND = (24, 22, 19)
 OVERVIEW_BUILDING = (92, 80, 66)
@@ -87,6 +87,7 @@ PATH_WIDTH = {"footway": 2, "path": 1.5, "cycleway": 2, "bridleway": 2, "steps":
 # by [ROAD_WIDEN] where the houses leave room, keeping [KERB_ROOM] metres beside the sidewalk.
 # Main roads tagged with 2+ lanes per direction get two lanes each of [LANE_WIDTH].
 ROAD_WIDEN, KERB_ROOM, LANE_WIDTH = 1.33, 0.6, 3.5
+KERB_WIDTH = 0.25
 SIDEWALK_CLASSES = {"primary", "secondary", "tertiary", "unclassified", "residential"}
 MARKED_CLASSES = {"primary", "secondary", "tertiary"}
 RAIL_BARRIER = {"rail", "light_rail", "narrow_gauge"}
@@ -370,6 +371,7 @@ class MapBuild:
 
         houses = self.house_index()
         bands_by_layer: dict[int, list] = defaultdict(list)
+        kerbs_by_layer: dict[int, list] = defaultdict(list)
         corner_radius: dict[int, float] = {}
         sidewalk_widths = Counter()
         for wid, (nds, tags) in self.osm.ways.items():
@@ -436,6 +438,7 @@ class MapBuild:
                             continue
                         band = off.buffer(sign * sw, single_sided=True, cap_style="flat")
                         bands_by_layer[layer].append(band)
+                        kerbs_by_layer[layer].append(off)
                         sidewalk_widths[sw] += 1
                     if left or right:
                         reach = width / 2 + sw
@@ -469,6 +472,11 @@ class MapBuild:
         self.report.counts["sidewalk sides"] = sum(sidewalk_widths.values())
         self.sidewalk_widths = sidewalk_widths
         self.carriageways = unary_union(carriageways) if carriageways else Polygon()
+        # Kerbs: a light edge where a sidewalk meets the road, cut where another road crosses.
+        inner = self.carriageways.buffer(-KERB_WIDTH)
+        for layer, lines in sorted(kerbs_by_layer.items()):
+            kerb = unary_union([ln.buffer(KERB_WIDTH / 2, cap_style="flat") for ln in lines])
+            self.add_ground(KERB, kerb.difference(inner), layer)
         # Separately mapped sidewalks are drawn only where no band covers them.
         bands_all = unary_union([b for bs in bands_by_layer.values() for b in bs]) if bands_by_layer else Polygon()
         cover = bands_all.buffer(3)
@@ -605,7 +613,8 @@ class MapBuild:
             if kind is not None:
                 ln = self.geo.line(wid)
                 ground = {B_FENCE: FENCE, B_WALL: WALL, B_HEDGE: HEDGE}[kind]
-                width = {B_FENCE: 0.08, B_WALL: 0.3, B_HEDGE: 0.9}[kind]
+                # Drawn wider than built so that they read at play zoom (plan Z1).
+                width = {B_FENCE: 0.22, B_WALL: 0.45, B_HEDGE: 0.9}[kind]
             elif tags.get("natural") == "cliff" or tags.get("man_made") == "embankment" and tags.get("barrier"):
                 ln = self.geo.line(wid)
                 kind, ground, width = B_CLIFF, CLIFF, 0.6
@@ -1079,7 +1088,7 @@ def write_overview(mb: MapBuild, path: Path) -> None:
     items = sorted(((layer, DRAW_ORDER.index(kind)), kind, i, p)
                    for (layer, kind), polys in mb.ground.items() for i, p in enumerate(polys))
     for _, kind, _, poly in items:
-        if kind in (MARKING, ZEBRA, RAIL, FENCE):
+        if kind in (MARKING, ZEBRA, RAIL, FENCE, KERB):
             continue
         colour = OVERVIEW_COLOURS[kind]
         draw.polygon(px(poly.exterior.coords), fill=colour)

@@ -90,6 +90,18 @@ class TileCache {
     final canvas = ui.Canvas(rec);
     final paint = ui.Paint();
     for (final m in t.meshes) {
+      if (m.kind == GroundKind.wall || m.kind == GroundKind.fence || m.kind == GroundKind.hedge) {
+        paint.color = MapStyle.barrierShadow;
+        canvas
+          ..save()
+          ..translate(MapStyle.barrierShadowX, MapStyle.barrierShadowY)
+          ..drawVertices(
+            ui.Vertices.raw(ui.VertexMode.triangles, m.positions, indices: m.indices),
+            ui.BlendMode.srcOver,
+            paint,
+          )
+          ..restore();
+      }
       paint.color = look.ground(m.kind);
       canvas.drawVertices(
         ui.Vertices.raw(ui.VertexMode.triangles, m.positions, indices: m.indices),

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import '../core/balance.dart';
+import '../core/combat/weapons.dart';
 import '../core/combat/combat.dart';
 import '../core/map/world_data.dart';
 import '../core/sim.dart';
@@ -75,16 +76,17 @@ class CombatPainter {
     double y0,
     double x1,
     double y1,
-    void Function(Vec2 pos, double heading, Color colour) person,
+    void Function(Vec2 pos, double heading, Color colour, WeaponKind? held) person,
   ) {
     for (final a in sim.combat.actors) {
       if (a.dead || a.vehicleId != null || !_in(a.pos, x0, y0, x1, y1)) continue;
+      final armed = a.kind == ActorKind.hostile || a.kind == ActorKind.crew;
       person(a.pos, a.heading, switch (a.kind) {
         ActorKind.hostile => hostile,
         ActorKind.crew => crew,
         ActorKind.fare => fare,
         ActorKind.vip => vip,
-      });
+      }, armed ? a.weapon : null);
     }
   }
 

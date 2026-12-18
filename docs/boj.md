@@ -30,7 +30,9 @@ Panel v ladicím buildu má tlačítka Pancíř, Oprava a + parťák. Do M5 zast
 
 ## Místa a obchody (M5)
 - U vchodu místa (barevná plocha na silnici) se objeví tlačítko. Otevře panel místa a hra se zatím zastaví.
-- Bistro prodává jídlo, zbrojnice vestu a náboje, benzín tankování. Dílna nabízí opravu, pancíř, mytí a lak. V baru se najímá parťák.
+- Bistro prodává jídlo, zbrojnice vestu a náboje, benzín tankování a kanystr. Dílna nabízí opravu, pancíř, mytí a lak. V baru se najímá parťák.
+- **Palivo (Z1):** vozy berou o čtvrtinu méně, než mají ve specifikaci (`Balance.fuelUseFactor`). Pod 15 jednotkami hra jednou varuje a šipka ukazuje k nejbližší pumpě. Kanystr (30 Kč) nese hráč jen jeden; dolije 35, když nasedne do auta s méně než polovinou nádrže. Ukládá se (uložení verze 6).
+- **HUD (Z1):** lišta zbraní se siluetou, náboji a tečkami stupně; ťuknutí nebo klávesy 1–5 vyberou zbraň (`PlayerIntent.weaponSlot`). Postava drží vybranou zbraň v ruce, parta a nepřátelé také. Ve voze ukazuje tachometr km/h a ryskou limit ulice (`Balance.speedLimit` podle třídy silnice); nad limitem zčervená.
 - Nákup jde do jádra jako `ShopOrder` v `PlayerIntent`, takže je deterministický.
 - Ceny jsou v `Balance` (podle prototypu): jídlo 20, vesta 45, náboje 35, mytí 12, lak 25, nábor 80 a pancíř 320 Kč. Palivo stojí 0,85 Kč za jednotku, oprava 0,9 Kč za chybějící HP.
 - Jízda mimo silnici auto zašpiní.

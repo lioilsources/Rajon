@@ -235,7 +235,7 @@ class VehiclePhysics {
       v.slide *= math.exp(-Balance.slideRecover * gs / (1 - gs) * dt);
     }
     if (throttle.abs() > 0.2 && v.speed.abs() > 3) {
-      v.fuel = math.max(0, v.fuel - s.fuelUse * dt * throttle.abs());
+      v.fuel = math.max(0, v.fuel - s.fuelUse * Balance.fuelUseFactor * dt * throttle.abs());
       if (!paved) v.dirt = math.min(1, v.dirt + v.speed.abs() * dt * Balance.dirtPerMetre);
     }
     advance(v, others, dt);
