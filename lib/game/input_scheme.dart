@@ -49,6 +49,41 @@ class Settings {
     await (await SharedPreferences.getInstance()).setBool(_weatherKey, v);
   }
 
+  /// Volumes 0..1 (sound plan Z4): effects, voice lines, music and radio.
+  static final ValueNotifier<double> sfxVolume = ValueNotifier(1),
+      voiceVolume = ValueNotifier(0.9),
+      musicVolume = ValueNotifier(0.6);
+  static const _sfxVolumeKey = 'sfx_volume', _voiceVolumeKey = 'voice_volume', _musicVolumeKey = 'music_volume';
+
+  /// Subtitles under the player's quips (on by default).
+  static final ValueNotifier<bool> subtitles = ValueNotifier(true);
+  static const _subtitlesKey = 'subtitles';
+
+  /// Car radio station, 0 = off, 1..[radioStations].
+  static final ValueNotifier<int> radio = ValueNotifier(1);
+  static const _radioKey = 'radio';
+  static const int radioStations = 3;
+
+  static Future<void> setVolume(ValueNotifier<double> which, double v) async {
+    which.value = v.clamp(0.0, 1.0).toDouble();
+    final key = identical(which, sfxVolume)
+        ? _sfxVolumeKey
+        : identical(which, voiceVolume)
+        ? _voiceVolumeKey
+        : _musicVolumeKey;
+    await (await SharedPreferences.getInstance()).setDouble(key, which.value);
+  }
+
+  static Future<void> setSubtitles(bool v) async {
+    subtitles.value = v;
+    await (await SharedPreferences.getInstance()).setBool(_subtitlesKey, v);
+  }
+
+  static Future<void> setRadio(int station) async {
+    radio.value = station % (radioStations + 1);
+    await (await SharedPreferences.getInstance()).setInt(_radioKey, radio.value);
+  }
+
   static Future<void> setSound(bool v) async {
     sound.value = v;
     await (await SharedPreferences.getInstance()).setBool(_soundKey, v);
@@ -94,6 +129,11 @@ class Settings {
     info.value = prefs.getBool(_infoKey) ?? false;
     sound.value = prefs.getBool(_soundKey) ?? true;
     vibration.value = prefs.getBool(_vibrationKey) ?? true;
+    sfxVolume.value = prefs.getDouble(_sfxVolumeKey) ?? 1;
+    voiceVolume.value = prefs.getDouble(_voiceVolumeKey) ?? 0.9;
+    musicVolume.value = prefs.getDouble(_musicVolumeKey) ?? 0.6;
+    subtitles.value = prefs.getBool(_subtitlesKey) ?? true;
+    radio.value = (prefs.getInt(_radioKey) ?? 1) % (radioStations + 1);
     dayNight.value = prefs.getBool(_dayNightKey) ?? true;
     weather.value = prefs.getBool(_weatherKey) ?? true;
     scheme.value = InputScheme.values.asNameMap()[prefs.getString(_schemeKey)] ?? InputScheme.a;

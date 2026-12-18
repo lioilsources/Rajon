@@ -694,6 +694,32 @@ abstract final class Balance {
   /// Sounds (M6): beyond this many metres from the player nothing is heard.
   static const double hearingRange = 120;
 
+  /// Horn (sound plan Z1): walkers this far ahead of the car, within this radius, step aside.
+  static const double hornAhead = 6, hornScare = 5;
+
+  /// Footsteps: metres between steps walking; a step this loud at most.
+  static const double stepLength = 0.75, stepVolume = 0.5;
+
+  /// Tyres squeal above this slide angle (radians) and speed (m/s); full at [squealFull].
+  static const double squealSlide = 0.18, squealSpeed = 5, squealFull = 0.6;
+
+  /// Car hit hard enough for a crash (lost HP in one frame); glass above [glassHp].
+  static const double crashHp = 4, glassHp = 15;
+
+  /// Rail and fire loops are heard within these metres.
+  static const double railHearing = 90, fireHearing = 40;
+
+  /// Ambience: a dog or a plane every this many seconds on average; church bells at these hours.
+  static const double dogEvery = 45, planeEvery = 150;
+  static const List<int> churchHours = [7, 12, 18];
+
+  /// Quips (sound plan Z2): at least this many seconds apart, said with this chance, idle quip after.
+  static const double quipCooldown = 25, quipChance = 0.5, quipIdle = 90;
+  static const int quipShownMs = 3500;
+
+  /// Radio: seconds of a station's broadcast cycle per track (it plays on while not listened to).
+  static const double radioTrack = 120;
+
   // ---------------------------------------------------------------- day and night (M7a.2)
 
   /// Seconds of play per game day; a new game starts at this hour.

@@ -70,6 +70,9 @@ flutter:
     - assets/map/
     - assets/map/tiles/
     - assets/audio/
+    - assets/audio/music/
+    - assets/audio/voice/cs/
+    - assets/audio/voice/en/
 
   # The following line ensures that the Material Icons font is
   # included with your application, so that you can use the icons in

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flame_audio/flame_audio.dart';
 import 'package:flutter/foundation.dart';
@@ -8,7 +9,7 @@ import 'package:flutter/services.dart';
 import 'feedback.dart';
 import 'input_scheme.dart';
 
-/// Plays a [FeedbackFrame]: sound effects, the engine loop and vibration.
+/// Plays a [FeedbackFrame]: sound effects, loops, the player's quips and vibration.
 class FeedbackOut {
   /// Widget tests have no audio plugin.
   static final bool _silent = Platform.environment.containsKey('FLUTTER_TEST');
@@ -17,33 +18,43 @@ class FeedbackOut {
   /// bin/video-sound.py can lay the sounds under the silent screen recording.
   static const bool _log = bool.fromEnvironment('STORE_SHOTS');
 
-  AudioPlayer? _engine;
-  final _Loop _rain = _Loop('rain.wav'), _wind = _Loop('wind.wav');
-  double _loggedVolume = 0, _loggedRate = 1;
-  bool _engineStarting = false;
-  double _rate = 1;
+  /// Language of the voice lines (cs or en), set by the screen from the app's locale.
+  String lang = 'cs';
+
+  final Map<Loop, _Loop> _loops = {for (final l in Loop.values) l: _Loop(l.file)};
+  final math.Random _rng = math.Random();
+  AudioPlayer? _voice;
 
   Future<void> load() async {
     if (_silent) return;
     try {
-      await FlameAudio.audioCache.loadAll([for (final c in Cue.values) c.file, 'engine.wav', 'rain.wav', 'wind.wav']);
+      await FlameAudio.audioCache.loadAll([
+        for (final c in Cue.values) ...c.files,
+        for (final l in Loop.values) l.file,
+      ]);
     } catch (_) {
       // Without sound the game still plays.
     }
   }
 
+  /// One sound now (interface: the shop bell when a place opens).
+  void cue(Cue c, [double volume = 1]) {
+    final f = FeedbackFrame()..play(c, volume);
+    _sounds(f);
+  }
+
   void play(FeedbackFrame f) {
     if (_silent) return;
     if (_log) _logFrame(f);
-    final sound = Settings.sound.value;
-    if (sound) {
-      for (final (cue, volume) in f.sounds) {
-        unawaited(FlameAudio.play(cue.file, volume: volume).then((_) {}, onError: (_) {}));
-      }
+    final on = Settings.sound.value;
+    final sfx = on ? Settings.sfxVolume.value : 0.0;
+    _sounds(f);
+    for (final l in Loop.values) {
+      _loops[l]!.set((f.loops[l] ?? 0) * sfx, rate: l.isEngine ? f.engineRate : null);
     }
-    _engineLoop(sound ? f.engineVolume : 0, f.engineRate);
-    _rain.set(sound ? f.rainVolume : 0);
-    _wind.set(sound ? f.windVolume : 0);
+    final q = f.quip;
+    if (q != null) quip.value = q;
+    if (q != null && on && Settings.voiceVolume.value > 0) _say(q);
     if (Settings.vibration.value) {
       switch (f.haptic) {
         case Haptic.light:
@@ -58,77 +69,75 @@ class FeedbackOut {
     }
   }
 
-  void _logFrame(FeedbackFrame f) {
-    final now = DateTime.now().millisecondsSinceEpoch;
+  /// The last quip said (its ARB key), for the subtitle; the screen clears it.
+  final ValueNotifier<String?> quip = ValueNotifier(null);
+
+  void _sounds(FeedbackFrame f) {
+    if (_silent || !Settings.sound.value) return;
+    final sfx = Settings.sfxVolume.value;
+    if (sfx <= 0) return;
     for (final (cue, volume) in f.sounds) {
-      debugPrint('CUE $now ${cue.file} ${volume.toStringAsFixed(2)}');
-    }
-    final v = f.engineVolume, r = f.engineRate;
-    if ((v - _loggedVolume).abs() > 0.05 ||
-        (v > 0 && (r - _loggedRate).abs() > 0.05) ||
-        (v == 0 && _loggedVolume > 0)) {
-      _loggedVolume = v;
-      _loggedRate = r;
-      debugPrint('ENGINE $now ${v.toStringAsFixed(2)} ${r.toStringAsFixed(2)}');
-    }
-    for (final (loop, volume) in [(_rain, f.rainVolume), (_wind, f.windVolume)]) {
-      if ((volume - loop.logged).abs() > 0.03 || (volume == 0 && loop.logged > 0)) {
-        loop.logged = volume;
-        debugPrint('LOOP $now ${loop.file} ${volume.toStringAsFixed(2)}');
-      }
+      final file = cue.file(_rng.nextInt(cue.variants));
+      unawaited(FlameAudio.play(file, volume: volume * sfx).then((_) {}, onError: (_) {}));
     }
   }
 
-  void _engineLoop(double volume, double rate) {
-    final e = _engine;
-    if (volume <= 0) {
-      if (e != null && e.state == PlayerState.playing) unawaited(e.pause().catchError((_) {}));
-      return;
+  void _say(String key) {
+    final old = _voice;
+    _voice = AudioPlayer();
+    if (old != null) unawaited(old.dispose().catchError((_) {}));
+    unawaited(
+      _voice!.play(AssetSource('audio/voice/$lang/$key.wav'), volume: Settings.voiceVolume.value).catchError((_) {}),
+    );
+  }
+
+  void _logFrame(FeedbackFrame f) {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    for (final (cue, volume) in f.sounds) {
+      debugPrint('CUE $now ${cue.file()} ${volume.toStringAsFixed(2)}');
     }
-    if (e == null) {
-      if (_engineStarting) return;
-      _engineStarting = true;
-      FlameAudio.loop('engine.wav', volume: volume).then((p) => _engine = p, onError: (_) {});
-      return;
+    for (final l in Loop.values) {
+      final loop = _loops[l]!;
+      final volume = f.loops[l] ?? 0;
+      if ((volume - loop.logged).abs() > 0.03 || (volume == 0 && loop.logged > 0)) {
+        loop.logged = volume;
+        debugPrint('LOOP $now ${l.file} ${volume.toStringAsFixed(2)}');
+      }
     }
-    if (e.state != PlayerState.playing) unawaited(e.resume().catchError((_) {}));
-    unawaited(e.setVolume(volume).catchError((_) {}));
-    if ((rate - _rate).abs() > 0.05) {
-      _rate = rate;
-      unawaited(e.setPlaybackRate(rate).catchError((_) {}));
-    }
+    final q = f.quip;
+    if (q != null) debugPrint('CUE $now voice/$lang/$q.wav 1.00');
   }
 
   /// Silence (pause, leaving the game).
   void stop() {
-    final e = _engine;
-    if (e != null) unawaited(e.pause().catchError((_) {}));
-    _rain.set(0);
-    _wind.set(0);
+    for (final l in _loops.values) {
+      l.set(0);
+    }
   }
 
   void dispose() {
-    final e = _engine;
-    _engine = null;
-    if (e != null) unawaited(e.dispose().catchError((_) {}));
-    _rain.dispose();
-    _wind.dispose();
+    for (final l in _loops.values) {
+      l.dispose();
+    }
+    final v = _voice;
+    _voice = null;
+    if (v != null) unawaited(v.dispose().catchError((_) {}));
   }
 }
 
-/// A looping ambient sound whose volume follows the weather (M8).
+/// A looping sound whose volume (and rate) follows the game every frame.
 class _Loop {
   _Loop(this.file);
 
   final String file;
   AudioPlayer? _player;
   bool _starting = false;
-  double _volume = 0;
+  double _volume = 0, _rate = 1;
 
   /// Last volume written to the store-video log.
   double logged = 0;
 
-  void set(double volume) {
+  void set(double volume, {double? rate}) {
     final p = _player;
     if (volume <= 0.01) {
       if (p != null && p.state == PlayerState.playing) unawaited(p.pause().catchError((_) {}));
@@ -145,6 +154,10 @@ class _Loop {
     if ((volume - _volume).abs() > 0.02) {
       _volume = volume;
       unawaited(p.setVolume(volume).catchError((_) {}));
+    }
+    if (rate != null && (rate - _rate).abs() > 0.05) {
+      _rate = rate;
+      unawaited(p.setPlaybackRate(rate).catchError((_) {}));
     }
   }
 

@@ -28,7 +28,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get aboutTitle => 'About Rajón';
 
   @override
-  String get aboutBody => 'Map data © OpenStreetMap contributors, available under the Open Database License.';
+  String get aboutBody =>
+      'Map data © OpenStreetMap contributors, available under the Open Database License. Kasandra voice © Ondřej Šimek, CC BY 4.0. Sounds and music were made for this game.';
 
   @override
   String get closeButton => 'Close';
@@ -943,4 +944,166 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get fullscreenHint => 'F11 or Alt+Enter';
+
+  @override
+  String get quipCarjack1 => 'I\'ll borrow this. I\'ll bring it back. Probably.';
+
+  @override
+  String get quipCarjack2 => 'Relax, it\'s just a test drive.';
+
+  @override
+  String get quipCarjack3 => 'Nice car. Mine now.';
+
+  @override
+  String get quipNoAmmo1 => 'Click. That\'s not a good sound.';
+
+  @override
+  String get quipNoAmmo2 => 'Out of ammo, still full of confidence.';
+
+  @override
+  String get quipNoAmmo3 => 'Empty. Like my fridge on a Monday.';
+
+  @override
+  String get quipDied1 => 'That one doesn\'t count.';
+
+  @override
+  String get quipDied2 => 'Ow. But stylish.';
+
+  @override
+  String get quipDied3 => 'Next time, less dying.';
+
+  @override
+  String get quipJobDone1 => 'Done. Didn\'t even break a sweat.';
+
+  @override
+  String get quipJobDone2 => 'Another happy customer.';
+
+  @override
+  String get quipJobDone3 => 'Professional. Almost.';
+
+  @override
+  String get quipJobFailed1 => 'That was just practice.';
+
+  @override
+  String get quipJobFailed2 => 'Well… at least nobody was watching.';
+
+  @override
+  String get quipJobFailed3 => 'Hm. That didn\'t work out.';
+
+  @override
+  String get quipRain1 => 'Great. Rain again.';
+
+  @override
+  String get quipRain2 => 'Hanspaulka in the rain. Romantic.';
+
+  @override
+  String get quipRain3 => 'Who ordered water?';
+
+  @override
+  String get quipSplash1 => 'The river is colder than it looks.';
+
+  @override
+  String get quipSplash2 => 'Swimsuit\'s at home, of course.';
+
+  @override
+  String get quipDistrictWon1 => 'This district is ours now.';
+
+  @override
+  String get quipDistrictWon2 => 'New address, same boss.';
+
+  @override
+  String get quipDistrictLost1 => 'We\'ll take that back.';
+
+  @override
+  String get quipDistrictLost2 => 'That hurts more than a bullet.';
+
+  @override
+  String get quipRaid1 => 'Visitors. Unannounced. How lovely.';
+
+  @override
+  String get quipRaid2 => 'Someone\'s coming for our base. Brave.';
+
+  @override
+  String get quipCrash1 => 'That pole wasn\'t there before.';
+
+  @override
+  String get quipCrash2 => 'The insurance will love this.';
+
+  @override
+  String get quipCrash3 => 'Parking sensors would help.';
+
+  @override
+  String get quipPaid1 => 'Money is just paper.';
+
+  @override
+  String get quipPaid2 => 'Mum wouldn\'t approve.';
+
+  @override
+  String get quipPaid3 => 'Retail therapy.';
+
+  @override
+  String get quipTram1 => 'The tram always has right of way. Sadly.';
+
+  @override
+  String get quipTram2 => 'Tram\'s ringing. I\'m moving.';
+
+  @override
+  String get quipIdle1 => 'So, are we just going to stand here?';
+
+  @override
+  String get quipIdle2 => 'Hanspaulka won\'t rob itself.';
+
+  @override
+  String get quipIdle3 => 'Boring. Lovely, quiet boring.';
+
+  @override
+  String get radioHost11 => 'You\'re listening to Hanspaulka FM. Funk nobody can steal.';
+
+  @override
+  String get radioHost12 => 'Hanspaulka FM. We play even when nobody\'s listening.';
+
+  @override
+  String get radioHost21 => 'Podbaba Rock. Loud, because the neighbours don\'t sleep anyway.';
+
+  @override
+  String get radioHost22 => 'This is Podbaba Rock. Guitars, concrete and the river.';
+
+  @override
+  String get radioHost31 => 'Baba Lounge. Jazz for slow rides.';
+
+  @override
+  String get radioHost32 => 'Baba Lounge. Slow down. Or at least pretend to.';
+
+  @override
+  String get radioStation1 => 'Hanspaulka FM';
+
+  @override
+  String get radioStation2 => 'Podbaba Rock';
+
+  @override
+  String get radioStation3 => 'Baba Lounge';
+
+  @override
+  String get radioOff => 'Radio off';
+
+  @override
+  String get btnHorn => 'Horn';
+
+  @override
+  String get btnRadio => 'Radio';
+
+  @override
+  String get soundEffectsVolume => 'Effects';
+
+  @override
+  String get soundVoiceVolume => 'Voices';
+
+  @override
+  String get soundMusicVolume => 'Music and radio';
+
+  @override
+  String get subtitlesToggle => 'Quip subtitles';
+
+  @override
+  String get subtitlesHint => 'What the character says also shows as text.';
 }

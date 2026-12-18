@@ -20,6 +20,7 @@ import '../core/vec2.dart';
 import 'camera_rig.dart';
 import 'feedback.dart';
 import 'feedback_out.dart';
+import 'radio.dart';
 import 'gamepad/pad.dart';
 import 'gamepad/pad_controls.dart';
 import 'gamepad/pad_reader.dart';
@@ -60,6 +61,7 @@ class RajonGame extends FlameGame with KeyboardEvents {
   void pauseEngine() {
     Pad.gameOwns.value = false;
     _out.stop();
+    radio.stop();
     super.pauseEngine();
   }
 
@@ -111,6 +113,12 @@ class RajonGame extends FlameGame with KeyboardEvents {
 
   final FeedbackWatcher _feel = FeedbackWatcher();
   final FeedbackOut _out = FeedbackOut();
+
+  /// Sounds out (the screen sets the voice language, plays the shop bell, shows quips).
+  FeedbackOut get sound => _out;
+
+  /// The car radio (sound plan Z3).
+  final CarRadio radio = CarRadio();
 
   late CameraRig _rig;
   Vec2 _flyCam = Vec2.zero;
@@ -203,11 +211,13 @@ class RajonGame extends FlameGame with KeyboardEvents {
     return KeyEventResult.handled;
   }
 
-  /// One-shot keys: Esc or P pause, M or Tab the big map, I place names, F at a door the place.
+  /// One-shot keys: Esc or P pause, M or Tab the big map, I place names, F at a door the place,
+  /// N the next radio station in a car.
   void _keyPress(LogicalKeyboardKey key) {
     if (key == LogicalKeyboardKey.escape || key == LogicalKeyboardKey.keyP) onPadPause?.call();
     if (key == LogicalKeyboardKey.keyM || key == LogicalKeyboardKey.tab) onPadMap?.call();
     if (key == LogicalKeyboardKey.keyI) onPadInfo?.call();
+    if (key == LogicalKeyboardKey.keyN && _driving) radio.step(1);
     if (key == LogicalKeyboardKey.keyF) {
       final site = sim.shops.siteAt(sim.players.first);
       if (site != null) onPadPlace?.call(site);
@@ -295,6 +305,7 @@ class RajonGame extends FlameGame with KeyboardEvents {
     if (f.pause) onPadPause?.call();
     if (f.map) onPadMap?.call();
     if (f.info) onPadInfo?.call();
+    if (f.radio != 0) radio.step(f.radio);
     if (atDoor != null) onPadPlace?.call(atDoor);
   }
 
@@ -334,6 +345,7 @@ class RajonGame extends FlameGame with KeyboardEvents {
       prevWeapon: k.prevWeapon || g.prevWeapon || wheel < 0,
       mine: k.mine || touch.mine || g.mine,
       dropCrew: k.dropCrew || touch.dropCrew || g.dropCrew,
+      horn: k.horn || touch.horn || g.horn,
     );
   }
 
@@ -383,8 +395,11 @@ class RajonGame extends FlameGame with KeyboardEvents {
     renderer.jobTarget = sim.jobs.active?.target ?? sim.gang.target;
     _watch.stop();
     _out.play(_feel.frame(sim, sim.events, dt));
+    radio.update(driving: _driving && !fly);
     if (sim.events.isNotEmpty) {
-      final shown = sim.events.where((e) => e.kind != SimEventKind.tramBell && e.kind != SimEventKind.thunder);
+      final shown = sim.events.where(
+        (e) => e.kind != SimEventKind.tramBell && e.kind != SimEventKind.thunder && e.kind != SimEventKind.horn,
+      );
       if (shown.isNotEmpty) lastEvent.value = shown.last;
       sim.events.clear();
     }
@@ -431,6 +446,7 @@ class RajonGame extends FlameGame with KeyboardEvents {
     Pad.gameOwns.value = false;
     tiles.dispose();
     _out.dispose();
+    radio.dispose();
     super.onRemove();
   }
 }

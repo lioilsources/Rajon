@@ -12,7 +12,9 @@ import '../game/palette.dart';
 import '../game/rajon_game.dart';
 import '../game/touch_input.dart';
 import '../l10n/app_localizations.dart';
+import '../game/input_scheme.dart';
 import 'place_panel.dart';
+import 'quip_text.dart';
 import 'site_names.dart';
 
 /// Player-facing name of a vehicle kind (plan §8.2).
@@ -68,6 +70,7 @@ String eventText(AppLocalizations l, SimEvent e) => switch (e.kind) {
   // A sound only; never shown (see RajonGame.lastEvent).
   SimEventKind.tramBell => '',
   SimEventKind.thunder => '',
+  SimEventKind.horn => '',
   SimEventKind.districtWon => l.msgDistrictWon(districtName(l, e.district ?? '')),
   SimEventKind.districtLost => l.msgDistrictLost(districtName(l, e.district ?? '')),
   SimEventKind.tribute => l.msgTribute(e.amount.round().toString()),
@@ -292,6 +295,65 @@ class _MessageHudState extends State<MessageHud> {
   }
 }
 
+/// The player's last quip as a subtitle (sound plan Z2), for a few seconds.
+class QuipSubtitle extends StatefulWidget {
+  const QuipSubtitle({super.key, required this.game});
+
+  final RajonGame game;
+
+  @override
+  State<QuipSubtitle> createState() => _QuipSubtitleState();
+}
+
+class _QuipSubtitleState extends State<QuipSubtitle> {
+  String? _key;
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.game.sound.quip.addListener(_onQuip);
+  }
+
+  void _onQuip() {
+    final k = widget.game.sound.quip.value;
+    if (k == null) return;
+    widget.game.sound.quip.value = null;
+    _timer?.cancel();
+    setState(() => _key = k);
+    _timer = Timer(Duration(milliseconds: Balance.quipShownMs), () {
+      if (mounted) setState(() => _key = null);
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    widget.game.sound.quip.removeListener(_onQuip);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final k = _key;
+    final text = k == null || !Settings.subtitles.value ? null : quipText(AppLocalizations.of(context), k);
+    return AnimatedOpacity(
+      opacity: text == null ? 0 : 1,
+      duration: const Duration(milliseconds: 200),
+      child: text == null
+          ? const SizedBox.shrink()
+          : _Panel(
+              child: Text(
+                '„$text“',
+                key: const Key('quipSubtitle'),
+                textAlign: TextAlign.center,
+                style: _style.copyWith(fontStyle: FontStyle.italic),
+              ),
+            ),
+    );
+  }
+}
+
 /// A button that reports while it is held (the core acts on the press).
 class HoldButton extends StatefulWidget {
   const HoldButton({super.key, required this.label, required this.onHeld, this.size = 64, this.highlight = false});
@@ -375,6 +437,17 @@ class ActionButtons extends StatelessWidget {
               HoldButton(key: const Key('btnDrop'), label: l.btnDrop, size: 56, onHeld: (v) => touch.dropCrew = v),
             if (driving)
               HoldButton(key: const Key('btnMine'), label: l.btnMine, size: 56, onHeld: (v) => touch.mine = v),
+            if (driving)
+              HoldButton(key: const Key('btnHorn'), label: l.btnHorn, size: 56, onHeld: (v) => touch.horn = v),
+            if (driving)
+              HoldButton(
+                key: const Key('btnRadio'),
+                label: l.btnRadio,
+                size: 56,
+                onHeld: (v) {
+                  if (v) game.radio.step(1);
+                },
+              ),
             if (car == null)
               HoldButton(
                 key: const Key('btnWeapon'),
