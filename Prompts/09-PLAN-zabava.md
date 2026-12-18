@@ -248,9 +248,9 @@ Loupež se nejdřív odehraje v panelu místa (časomíra, hluk, kořist), jako 
 | Krok | Obsah | Vydání | Stav |
 |---|---|---|---|
 | Z1 | lišta zbraní, hrany domů a zdí, tachometr, palivo | v0.8.1-alpha | hotovo |
+| Z3 | policie, svědci, dopadení, nenáviděná čtvrť, pokuty | v0.9.0-alpha | |
 | Z2a | pohyb, úskok, rvačka, omráčení, tichý zásah | — | |
-| Z2b | figurka, dílna figurek, různí chodci | v0.9.0-alpha | |
-| Z3 | policie, svědci, dopadení, nenáviděná čtvrť, pokuty | v0.10.0-alpha | |
+| Z2b | figurka, dílna figurek, různí chodci | v0.10.0-alpha | |
 | Z4 | šatna, gang, portréty, tagy | v0.11.0-alpha | |
 | Z5 | zásobníky, motor, rychlá auta, pokřiky | v0.11.x | |
 | Z6a | dva hráči na jednom zařízení | v0.12.0-alpha | |
@@ -258,13 +258,15 @@ Loupež se nejdřív odehraje v panelu místa (časomíra, hluk, kořist), jako 
 | Z6c | režimy po jednom, první „Na špiona“ | průběžně | |
 | Z7 | zátah, volba čtvrti, prstence mapy | směr 1.0 | |
 
-## 11. Rozhodnuto (výchozí volby; Olin je může změnit)
+## 11. Rozhodnuto (Olin 18. 12. 2026: „1 b 2 a 3 ano 4 ano 5 ano“)
 
-1. Pořadí je Z1, pohyb a figurka, policie, šatna. Figurka je předpoklad zbraně v ruce, viditelného skoku i šatny.
+1. Pořadí je Z1, policie (Z3), pohyb a figurka (Z2), šatna (Z4).
+   - Policie přijde před tichým zásahem: do Z2 je každý útok vidět a slyšet; tichý zásah pak svědky nedělá.
+   - Plakát „Hledá se“ ukáže portrét až se Z4, do té doby jen siluetu.
 2. Figurka je 2D kloubová v `lib/game/figure/` tohoto repa s dílnou figurek; samostatný repozitář ani 3D ve světě se nedělá.
 3. Úskok a skok sdílejí jedno tlačítko podle místa.
 4. Řazení je jen ve zvuku motoru, převodovka zůstává automatická.
-5. Šatna stojí na receptech Avataru a vestavěném obsazení; vlastní tvář přijde, až ji Avatar umí vyexportovat.
+5. Šatna stojí na receptech Avataru a vestavěném obsazení; vlastní tvář přijde, až ji Avatar umí vyexportovat. Zadání exportu „herního balíčku“ je v repu Avatar (`Prompts/rajon-balicek.md`).
 6. První síťový režim je „Na špiona“, před ním dva hráči na jednom zařízení a test shody platforem.
 7. Vnitřky budov začnou panelem, místnosti až s kanalizací.
 8. Opotřebení zbraní se nedělá.
