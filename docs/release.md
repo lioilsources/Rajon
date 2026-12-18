@@ -55,4 +55,4 @@ Každý build obsahuje data OpenStreetMap (ODbL): uvedení „© přispěvatelé
 
 ## Zvuky
 
-Všechny zvukové efekty jsou vlastní syntéza ze šumu a oscilátorů (`tool/audio/make_sounds.py`, výstup `assets/audio/`). Nic se nepřebírá, žádná licence není potřeba. Přegenerování: `.venv/bin/python tool/audio/make_sounds.py`.
+Efekty, hudba a hlášky jsou generované na SPARKu (MOSS-SoundEffect Apache-2.0, ACE-Step MIT, Kokoro Apache-2.0, český hlas Kasandra CC BY 4.0). Kasandra vyžaduje uvedení autora: je v O hře, nesmí z appky zmizet. Seznam souborů s modelem a licencí je v `assets/audio/CREDITS.md`, postup v `docs/zvuk.md`. Tóny rozhraní syntetizuje `tool/audio/make_sounds.py`.
