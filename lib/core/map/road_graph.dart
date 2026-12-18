@@ -6,6 +6,9 @@ import 'world_data.dart' show ByteReader;
 /// Edge flags, as written by tool/map/graph.py.
 abstract final class EdgeFlag {
   static const int oneway = 1, yieldA = 2, yieldB = 4, stopA = 8, stopB = 16, parkLeft = 32, parkRight = 64;
+
+  /// Two lanes per direction (world v9).
+  static const int twoLanes = 128;
 }
 
 /// A point where drivable ways meet or end.
@@ -56,6 +59,9 @@ class RoadEdge {
   final String name;
 
   bool get oneway => flags & EdgeFlag.oneway != 0;
+
+  /// Lanes in each direction of travel.
+  int get lanesPerDirection => flags & EdgeFlag.twoLanes != 0 ? 2 : 1;
   bool has(int flag) => flags & flag != 0;
 }
 

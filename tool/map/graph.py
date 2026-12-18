@@ -26,6 +26,7 @@ RANK = {
 
 # Edge flags; keep in sync with lib/core/map/road_graph.dart.
 E_ONEWAY, E_YIELD_A, E_YIELD_B, E_STOP_A, E_STOP_B, E_PARK_LEFT, E_PARK_RIGHT = 1, 2, 4, 8, 16, 32, 64
+E_TWO_LANES = 128  # two lanes per direction (world v9)
 N_SIGNAL = 1
 C_SIGNAL = 1
 
@@ -131,6 +132,8 @@ def build_graph(mb) -> None:
                 seg, pts = seg[::-1], pts[::-1]
                 sl, sr, pl, pr = sr, sl, pr, pl
             flags = (E_ONEWAY if one else 0) | (E_PARK_LEFT if pl is not None else 0) | (E_PARK_RIGHT if pr is not None else 0)
+            if info.get("lanes2"):
+                flags |= E_TWO_LANES
             edges.append({
                 "a": nid(seg[0]), "b": nid(seg[-1]), "nodes": seg, "pts": pts, "line": LineString(pts),
                 "rank": RANK[info["class"]], "flags": flags, "width": info["width"],

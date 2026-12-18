@@ -83,6 +83,10 @@ ROAD_WIDTH = {
     "motorway_link": 5, "trunk_link": 5, "primary_link": 5, "secondary_link": 5, "tertiary_link": 5,
 }
 PATH_WIDTH = {"footway": 2, "path": 1.5, "cycleway": 2, "bridleway": 2, "steps": 2, "pedestrian": 5, "platform": 3}
+# Roads are drawn wider than in reality so cars fit the top-down view (dogfood 17. 12.):
+# by [ROAD_WIDEN] where the houses leave room, keeping [KERB_ROOM] metres beside the sidewalk.
+# Main roads tagged with 2+ lanes per direction get two lanes each of [LANE_WIDTH].
+ROAD_WIDEN, KERB_ROOM, LANE_WIDTH = 1.33, 0.6, 3.5
 SIDEWALK_CLASSES = {"primary", "secondary", "tertiary", "unclassified", "residential"}
 MARKED_CLASSES = {"primary", "secondary", "tertiary"}
 RAIL_BARRIER = {"rail", "light_rail", "narrow_gauge"}
@@ -364,6 +368,7 @@ class MapBuild:
         sidewalk_index = shapely.STRtree([ln for _, ln, _ in sidewalk_ways]) if sidewalk_ways else None
         sidewalk_lines = [ln for _, ln, _ in sidewalk_ways]
 
+        houses = self.house_index()
         bands_by_layer: dict[int, list] = defaultdict(list)
         corner_radius: dict[int, float] = {}
         sidewalk_widths = Counter()
@@ -385,15 +390,30 @@ class MapBuild:
             bridge = tags.get("bridge") not in (None, "no")
             if hw in ROAD_WIDTH:
                 width = road_width(hw, tags)
+                lanes2 = two_lanes(tags)
+                if lanes2:
+                    width = max(width, LANE_WIDTH * (2 if is_oneway(tags) else 4))
+                elif not bridge and not tunnel:
+                    kerb = sidewalk_width(tags, wid) if hw in SIDEWALK_CLASSES else 0.0
+                    room = 2 * (self.clearance(ln, houses) - kerb - KERB_ROOM)
+                    width = max(width, min(width * ROAD_WIDEN, room))
                 cw = ln.buffer(width / 2, cap_style="flat", join_style="round")
                 end_caps = shapely.union_all([Point(ln.coords[0]).buffer(width / 2), Point(ln.coords[-1]).buffer(width / 2)])
                 cw = cw.union(end_caps)
                 carriageways.append(cw)
                 self.add_ground(ROAD, cw, layer)
-                self.road_info.append({"id": wid, "class": hw, "width": width, "line": ln, "tags": tags})
-                if hw in MARKED_CLASSES and tags.get("oneway") not in ("yes", "-1") and width >= 6:
+                self.road_info.append({"id": wid, "class": hw, "width": width, "line": ln, "tags": tags,
+                                       "lanes2": lanes2})
+                if hw in MARKED_CLASSES and not is_oneway(tags) and width >= 6:
                     for d in dashes(ln, 3, 6):
                         self.add_ground(MARKING, d.buffer(0.08, cap_style="flat"), layer)
+                if lanes2:
+                    # Dashed lines between the two lanes of each direction.
+                    for off in ([0.0] if is_oneway(tags) else [-width / 4, width / 4]):
+                        side = ln if off == 0 else ln.offset_curve(off, join_style="mitre", mitre_limit=2)
+                        if isinstance(side, LineString) and not side.is_empty:
+                            for d in dashes(side, 2, 4):
+                                self.add_ground(MARKING, d.buffer(0.07, cap_style="flat"), layer)
                 left, right = sidewalk_sides(tags)
                 info = self.road_info[-1]
                 info["sidewalk"] = (0.0, 0.0)
@@ -467,6 +487,34 @@ class MapBuild:
         for nid, tags in sorted(self.osm.node_tags.items()):
             if tags.get("highway") == "crossing" and nid in nodes_use:
                 self.add_node_zebra(nid, nodes_use[nid])
+
+    def house_index(self):
+        """Building footprints (before build_buildings), to see how wide a street may grow."""
+        polys = []
+        for typ, oid, tags in self.tagged_areas():
+            b = tags.get("building")
+            if not b or b in ("no", "roof", "carport") or tags.get("location") == "underground":
+                continue
+            for poly in polygons_of(self.area_geom(typ, oid)):
+                if poly.area >= 4 and poly.intersects(self.world_box):
+                    polys.append(poly)
+        return (shapely.STRtree(polys), polys) if polys else None
+
+    @staticmethod
+    def clearance(ln: LineString, houses) -> float:
+        """Distance from the centre line to the houses along it (a low percentile, so one
+        corner sticking out does not keep the whole street narrow)."""
+        if houses is None:
+            return 99.0
+        tree, polys = houses
+        steps = max(2, int(ln.length / 5))
+        dists = []
+        for i in range(steps + 1):
+            p = ln.interpolate(ln.length * i / steps)
+            near = tree.query(p.buffer(20))
+            dists.append(min((polys[k].distance(p) for k in near), default=99.0))
+        dists.sort()
+        return dists[len(dists) // 10]
 
     def detect_separate(self, ln: LineString, width: float, index, lines) -> tuple[bool | None, bool | None]:
         if index is None:
@@ -752,6 +800,22 @@ def area_kind(tags: dict) -> int | None:
     if tags.get("place") == "square":
         return PLAZA
     return None
+
+
+def is_oneway(tags: dict) -> bool:
+    return tags.get("oneway") in ("yes", "1", "true", "-1") or (
+        tags.get("junction") in ("roundabout", "circular") and tags.get("oneway") != "no")
+
+
+def two_lanes(tags: dict) -> bool:
+    """Two lanes per direction: a main road tagged with 2+ lanes each way."""
+    lanes = num(tags.get("lanes"))
+    # A roundabout keeps one lane: from an inner lane traffic could never leave it.
+    if tags.get("junction") in ("roundabout", "circular"):
+        return False
+    if not lanes or tags.get("highway") not in ("primary", "secondary", "trunk", "primary_link", "secondary_link"):
+        return False
+    return lanes >= (2 if is_oneway(tags) else 4)
 
 
 def road_width(hw: str, tags: dict) -> float:
