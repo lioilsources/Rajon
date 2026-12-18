@@ -307,22 +307,6 @@ class _GameViewState extends State<_GameView> {
           Positioned.fill(child: GameWidget(game: _game, autofocus: true)),
           // Look around: drag across the world; the camera springs back on release.
           Positioned.fill(child: _LookArea(touch: _touch)),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            // Hidden while the controller is in use (Prompts/07-PLAN-gamepad.md §1.4).
-            child: ValueListenableBuilder<bool>(
-              valueListenable: _game.padActive,
-              // Desktop plays by keyboard and mouse, so the touch buttons stay hidden there.
-              builder: (context, pad, _) => pad || DesktopWindow.isDesktop
-                  ? const SizedBox.shrink()
-                  : ValueListenableBuilder<InputScheme>(
-                      valueListenable: Settings.scheme,
-                      builder: (context, scheme, _) => _Controls(game: _game, touch: _touch, scheme: scheme),
-                    ),
-            ),
-          ),
           // At a place's door: the way in.
           Positioned(
             left: 0,
@@ -386,6 +370,24 @@ class _GameViewState extends State<_GameView> {
               ),
             ),
           ),
+          // The touch controls above the top HUD: where a short screen makes them overlap, a tap
+          // belongs to the controls (Z1 tour on an iPhone held sideways).
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            // Hidden while the controller is in use (Prompts/07-PLAN-gamepad.md §1.4).
+            child: ValueListenableBuilder<bool>(
+              valueListenable: _game.padActive,
+              // Desktop plays by keyboard and mouse, so the touch buttons stay hidden there.
+              builder: (context, pad, _) => pad || DesktopWindow.isDesktop
+                  ? const SizedBox.shrink()
+                  : ValueListenableBuilder<InputScheme>(
+                      valueListenable: Settings.scheme,
+                      builder: (context, scheme, _) => _Controls(game: _game, touch: _touch, scheme: scheme),
+                    ),
+            ),
+          ),
           // The running job's objective, on top of the HUD panels.
           Positioned(
             left: wide ? 200 : 24,
@@ -417,7 +419,9 @@ class _Controls extends StatelessWidget {
       child: Stack(
         children: [
           Positioned(
-            left: 12,
+            // On its side the screen is short and the top-left column (pause, health, debug panel)
+            // reaches down over the band: keep the weapon bar clear of it (Z1 tour on an iPhone).
+            left: size.width > size.height ? 200 : 12,
             top: 0,
             child: SafeArea(top: false, bottom: false, child: StatusHud(game: game)),
           ),
