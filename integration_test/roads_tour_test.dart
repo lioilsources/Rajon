@@ -43,6 +43,7 @@ void main() {
       final car = sim.addVehicle(VehicleKind.sedan, at, Sim.headingOf(dir));
       p
         ..vehicleId = car.id
+        ..atHelm = true
         ..pos = car.pos;
       await run(4);
       expect(game.renderer.streetLabels.where((l) => l.current).map((l) => l.name), [street]);
