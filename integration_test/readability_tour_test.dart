@@ -5,6 +5,7 @@ import 'package:rajon/core/balance.dart';
 import 'package:rajon/core/combat/weapons.dart';
 import 'package:rajon/core/map/world_data.dart';
 import 'package:rajon/core/sim.dart';
+import 'package:rajon/game/input_scheme.dart';
 import 'package:rajon/main.dart' as app;
 import 'package:rajon/ui/game_screen.dart';
 
@@ -63,5 +64,12 @@ void main() {
     expect(sim.world!.sites.where((s) => s.role == SiteRole.fuel).length, greaterThanOrEqualTo(6));
     debugPrint('SHOT jizda-tachometr');
     await run(hold.toDouble());
+
+    // Out of the car with the sound off, so the radio's player stops before the tree goes.
+    Settings.sound.value = false;
+    p
+      ..vehicleId = null
+      ..atHelm = false;
+    await run(1);
   });
 }
