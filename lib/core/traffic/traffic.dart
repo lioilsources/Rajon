@@ -227,7 +227,9 @@ class Traffic {
       occupants.addAll(_onConn[cid] ?? const []);
     }
     for (final li in j.incoming) {
-      for (final c in _onLane[li] ?? const <TrafficCar>[]) {
+      // From the front of the lane back: behind a car still waiting nobody may go first.
+      var waitingAhead = false;
+      for (final c in (_onLane[li] ?? const <TrafficCar>[]).reversed) {
         if (c.next < 0) continue;
         // The light changed and there is still room to stop: take the grant back.
         if (c.granted && j.signal && !c.fleeing) {
@@ -236,8 +238,9 @@ class Traffic {
         }
         if (c.granted) {
           occupants.add(c);
-        } else if (_toLine(c) <= _horizon(c)) {
-          approach.add(c);
+        } else {
+          if (!waitingAhead && _toLine(c) <= _horizon(c)) approach.add(c);
+          waitingAhead = true;
         }
       }
     }
@@ -765,7 +768,8 @@ class Traffic {
         final l = net.lanes[li];
         if (l.length < 8) continue;
         cand.add(li);
-        weight.add(l.length * Balance.trafficDensity[l.rank.clamp(1, 6)]!);
+        // Per road, not per lane: a second lane makes room, not more cars.
+        weight.add(l.length * Balance.trafficDensity[l.rank.clamp(1, 6)]! / l.count);
       }
     }
     if (cand.isEmpty) return;

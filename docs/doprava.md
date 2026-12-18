@@ -7,6 +7,8 @@ Kód je v `lib/core/traffic/`, čísla v `lib/core/balance.dart`, plán v `Promp
 `RoadNet` vzniká při startu z grafu v `world.bin` (`docs/map-format.md`):
 
 - **Pruh** je jeden směr úseku, odsazený vpravo a zkrácený o křižovatku. Kde se parkuje, jede auto blíž ke středu.
+- **Dva pruhy na směr** (příznak 128, Evropská a další hlavní ulice): vlevo se odbočuje vlevo a otáčí, vpravo se odbočuje vpravo, rovně se jede ve svém pruhu. Když z pruhu nevede žádná povolená cesta, smí kamkoli. Hustota aut se počítá na silnici, ne na pruh. Předjíždět do protisměru jde jen z levého pruhu.
+- **Fronta**: na křižovatku smí jen první čekající auto v pruhu, ostatní za ním čekají.
 - **Spojka** vede křižovatkou z konce pruhu na začátek jiného (Bézierova křivka). Spojky, které se kříží nebo míří do stejného pruhu, jsou ve střetu. Otočka je jen ve slepé ulici.
 - **Semafor** má dvě fáze podle směru příjezdu: zelená 12 s, žlutá 2 s, všude červená 1 s. Posun cyklu je podle čísla uzlu.
 - **Chodník** je strana úseku. Na rohu navazuje na sousední chodník, pokud oba existují. Přechody spojují protější chodníky.

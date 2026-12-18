@@ -29,6 +29,7 @@ import 'input_scheme.dart';
 import 'keyboard_input.dart';
 import 'map_assets.dart';
 import 'palette.dart';
+import 'street_labels.dart';
 import 'tile_cache.dart';
 import 'touch_input.dart';
 import 'world_renderer.dart';
@@ -228,6 +229,23 @@ class RajonGame extends FlameGame with KeyboardEvents {
     return p.vehicleId != null && p.atHelm;
   }
 
+  late final StreetLabels _streets = StreetLabels(map.world.roads);
+  int _streetTick = 0;
+
+  /// Street names while driving a road vehicle, refreshed a few times a second.
+  void _streetNames() {
+    final p = sim.players.first;
+    final car = sim.vehicleById(p.vehicleId);
+    if (car == null || !p.atHelm || car.spec.boat || car.spec.rail) {
+      renderer.streetLabels = const [];
+      _streetTick = 0;
+      return;
+    }
+    if (_streetTick++ % 10 == 0) {
+      renderer.streetLabels = _streets.near(car.pos, car.forward);
+    }
+  }
+
   /// Screen pixels to world metres at ground level.
   Vec2 _toWorld(Vec2 px) {
     final v = WorldRenderer.projection(Size(size.x, size.y), _rig.pos.x, _rig.pos.y, viewWidth);
@@ -373,6 +391,7 @@ class RajonGame extends FlameGame with KeyboardEvents {
       }
     }
     renderer.aimMark = aimLock;
+    _streetNames();
     renderer.jobTarget = sim.jobs.active?.target ?? sim.gang.target;
     _watch.stop();
     _out.play(_feel.frame(sim, sim.events, dt));

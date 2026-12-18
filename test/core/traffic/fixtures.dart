@@ -25,6 +25,7 @@ RoadNet crossroads({
   Map<Arm, List<Crossing>> crossings = const {},
   double width = 7,
   double sidewalk = 0,
+  Set<Arm> twoLanes = const {},
 }) {
   final nodes = [RoadNode(Vec2.zero, signal), for (final a in Arm.values) RoadNode(armEnd(a, len), false)];
   final edges = [
@@ -33,8 +34,8 @@ RoadNet crossroads({
         a: a.index + 1,
         b: 0,
         rank: rank[a] ?? 2,
-        flags: yieldArms.contains(a) ? EdgeFlag.yieldB : 0,
-        width: width,
+        flags: (yieldArms.contains(a) ? EdgeFlag.yieldB : 0) | (twoLanes.contains(a) ? EdgeFlag.twoLanes : 0),
+        width: twoLanes.contains(a) ? 14 : width,
         sidewalkLeft: sidewalk,
         sidewalkRight: sidewalk,
         points: [armEnd(a, len), Vec2.zero],
@@ -82,7 +83,14 @@ TrafficCar carTo(Sim sim, Arm from, Arm to, double dist, {double speed = 8, Vehi
   final lane = laneIn(sim.net, from);
   final l = sim.net.lanes[lane];
   final spec = Balance.vehicles[kind]!;
-  return sim.traffic.addCar(sim, kind, lane, l.length - dist - spec.length / 2, speed: speed, next: connector(sim.net, from, to));
+  return sim.traffic.addCar(
+    sim,
+    kind,
+    lane,
+    l.length - dist - spec.length / 2,
+    speed: speed,
+    next: connector(sim.net, from, to),
+  );
 }
 
 void run(Sim sim, double seconds, [void Function()? each]) {

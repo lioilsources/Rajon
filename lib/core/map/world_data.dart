@@ -223,7 +223,7 @@ class WorldData {
   /// Quarters of the map for influence (M9a).
   final DistrictMap districts;
 
-  static const int formatVersion = 8;
+  static const int formatVersion = 9;
 
   factory WorldData.parse(Uint8List bytes) {
     final r = ByteReader(bytes);

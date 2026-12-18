@@ -22,9 +22,14 @@ class Lane {
     required this.stops,
     required this.speed,
     required this.offset,
+    this.index = 0,
+    this.count = 1,
   });
 
   final int id, edge;
+
+  /// Position among the lanes of its direction, 0 the leftmost, of [count].
+  final int index, count;
 
   /// Runs A→B of its edge.
   final bool forward;
@@ -254,11 +259,19 @@ class RoadNet {
         tb *= f;
       }
       final speed = Balance.trafficSpeed[e.rank.clamp(1, 6)]!;
-      Lane make(bool fwd) {
+      final n = e.lanesPerDirection;
+      Lane make(bool fwd, int k) {
         final parkRight = fwd ? e.has(EdgeFlag.parkRight) : e.has(EdgeFlag.parkLeft);
         final kerbSide = fwd ? e.sidewalkRight : e.sidewalkLeft;
-        var off = e.oneway ? 0.0 : math.min(e.width / 4, 1.75);
-        if (!e.oneway && parkRight) off = math.max(0.9, math.min(off, e.width / 2 - (kerbSide > 0 ? 1.8 : 3.0)));
+        double off;
+        if (n == 1) {
+          off = e.oneway ? 0.0 : math.min(e.width / 4, 1.75);
+          if (!e.oneway && parkRight) off = math.max(0.9, math.min(off, e.width / 2 - (kerbSide > 0 ? 1.8 : 3.0)));
+        } else {
+          // Lanes side by side, k = 0 the leftmost (next to the centre line on a two-way road).
+          final w = e.oneway ? e.width / n : e.width / (2 * n);
+          off = e.oneway ? (k - (n - 1) / 2) * w : (k + 0.5) * w;
+        }
         final base = fwd ? centre : Polyline(e.points.reversed.toList());
         final path = base.offset(off).slice(fwd ? ta : tb, base.length - (fwd ? tb : ta));
         final lane = Lane(
@@ -273,6 +286,8 @@ class RoadNet {
           stops: fwd ? e.has(EdgeFlag.stopB) : e.has(EdgeFlag.stopA),
           speed: speed,
           offset: off,
+          index: k,
+          count: n,
         );
         lanes.add(lane);
         (lanesOfEdge[ei] ??= []).add(lane.id);
@@ -282,11 +297,11 @@ class RoadNet {
         return lane;
       }
 
-      final f = make(true);
+      final fwd = [for (var k = 0; k < n; k++) make(true, k)];
       if (!e.oneway) {
-        final b = make(false);
-        f.opposite = b.id;
-        b.opposite = f.id;
+        final back = [for (var k = 0; k < n; k++) make(false, k)];
+        fwd.first.opposite = back.first.id;
+        back.first.opposite = fwd.first.id;
       }
     }
 
@@ -302,12 +317,20 @@ class RoadNet {
     for (final li in j.incoming) {
       final a = lanes[li];
       final hin = _heading(a.path.dirAt(a.length));
-      final options = <(int, Turn)>[];
+      final all = <(int, Turn)>[];
       for (final lo in j.outgoing) {
         final b = lanes[lo];
-        final turn = lo == a.opposite || b.edge == a.edge ? Turn.uturn : _turnOf(wrapAngle(_heading(b.path.dirAt(0)) - hin));
-        options.add((lo, turn));
+        final turn = lo == a.opposite || b.edge == a.edge
+            ? Turn.uturn
+            : _turnOf(wrapAngle(_heading(b.path.dirAt(0)) - hin));
+        all.add((lo, turn));
       }
+      // Lane discipline where there is a way on from this lane; otherwise anything goes.
+      final fit = [
+        for (final o in all)
+          if (_laneFits(a, lanes[o.$1], o.$2)) o,
+      ];
+      final options = fit.any((o) => o.$2 != Turn.uturn) ? fit : all;
       final any = options.any((o) => o.$2 != Turn.uturn);
       for (final (lo, turn) in options) {
         if (turn == Turn.uturn && any) continue;
@@ -331,6 +354,18 @@ class RoadNet {
         }
       }
     }
+  }
+
+  /// On roads with more lanes per direction: turn left (or back) from the left lane into the
+  /// left lane, right from the right lane into the right lane; straight on lane by lane, or into
+  /// every lane where the counts differ.
+  static bool _laneFits(Lane a, Lane b, Turn turn) {
+    final left = a.index == 0, right = a.index == a.count - 1;
+    return switch (turn) {
+      Turn.left || Turn.uturn => left && b.index == 0,
+      Turn.right => right && b.index == b.count - 1,
+      Turn.straight => a.count != b.count || a.index == b.index,
+    };
   }
 
   void _phases(Junction j) {

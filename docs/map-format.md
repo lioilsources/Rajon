@@ -38,6 +38,7 @@ Místní metry kolem středu výřezu: x na východ, y na jih (na obrazovce dol�
 | parkovací místa: počet; x, y, kurz (1/256 otáčky) | u32; i16, i16, u8 |
 | uzly silniční sítě: počet; x, y, příznaky (1 semafor), rezerva | u32; i16, i16, u8, u8 |
 | úseky: počet; uzel A, uzel B, třída, příznaky, šířka (dm), chodník vlevo a vpravo (dm), počet bodů, body, počet přechodů; přechod: vzdálenost od A (dm), příznaky (1 semafor), rezerva | u32; u32, u32, u8, u8, u16, u8, u8, u16, i16 × 2n, u8; u16, u8, u8 |
+| názvy ulic: počet; název (u8 délka + UTF-8); pak pro každý úsek index názvu (0xFFFF bez názvu) | u16; …; u16 × počet úseků |
 | místa nálezů: počet; x, y, druh (1 lavička, 2 koš, 3 křoví), rezerva | u32; i16, i16, u8, u8 |
 | místa s rolí: počet; x, y, vchod x, y, role (1 dispečink, 2 benzín, 3 dílna, 4 bistro, 5 bar, 6 zbrojnice, 7 přístav), pořadí v roli | u16; i16 ×4, u8, u8 |
 | střechy se schody: počet; výška dm, pata schodů x, y, horní konec x, y; počet bodů obrysu, body | u16; u16, i16 ×4; u8, (i16, i16)… |
@@ -55,7 +56,7 @@ Verze `world.bin` je 8 (dlaždice mají dál verzi 1). Povrch po 1 m má přízn
 
 Parkuje se napůl na chodníku, kde chodník je; bez chodníku jen v ulicích širokých aspoň 8 m, celou šířkou auta na vozovce.
 
-Silniční síť (`tool/map/graph.py`) obsahuje jen třídy, po kterých jezdí doprava (bez `service` a `track`). Uzel je místo, kde se cesty potkávají nebo končí; úsek vede z A do B podle geometrie cesty. Body úseku jsou v pořadí jízdy, `oneway=-1` je otočený. Třída: 1 obytná zóna, 2 obytná a neklasifikovaná, 3 až 5 tertiary až primary, 6 trunk. Příznaky úseku: 1 jednosměrka, 2 a 4 dej přednost u A a u B, 8 a 16 stop u A a u B, 32 a 64 parkování vlevo a vpravo. Značka nebo semafor na úseku patří ke křižovatce do 40 m. Vjezd na kruhový objezd má vždy dej přednost. Chodník vlevo a vpravo je vzhledem ke směru A → B.
+Silniční síť (`tool/map/graph.py`) obsahuje jen třídy, po kterých jezdí doprava (bez `service` a `track`). Uzel je místo, kde se cesty potkávají nebo končí; úsek vede z A do B podle geometrie cesty. Body úseku jsou v pořadí jízdy, `oneway=-1` je otočený. Třída: 1 obytná zóna, 2 obytná a neklasifikovaná, 3 až 5 tertiary až primary, 6 trunk. Příznaky úseku: 1 jednosměrka, 2 a 4 dej přednost u A a u B, 8 a 16 stop u A a u B, 32 a 64 parkování vlevo a vpravo, 128 dva pruhy v každém směru (primary, secondary a trunk s `lanes` ≥ 4, jednosměrka ≥ 2; kruhový objezd nikdy). Šířka silnice: dva pruhy po 3,5 m na směr, ostatní ulice o třetinu širší, pokud to dovolí domy (10. percentil vzdálenosti k domům podél osy, mínus obrubník). Značka nebo semafor na úseku patří ke křižovatce do 40 m. Vjezd na kruhový objezd má vždy dej přednost. Chodník vlevo a vpravo je vzhledem ke směru A → B.
 
 Místa nálezů jsou lavičky a koše z OSM a body v parcích a lesích po zhruba 28 m (rozmístěné pevným semínkem, mimo vozovku). Které z nich jsou aktivní, rozhoduje semínko světa ve hře.
 
