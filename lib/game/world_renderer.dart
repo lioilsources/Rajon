@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/painting.dart';
 
 import '../core/balance.dart';
+import '../core/combat/weapons.dart';
 import '../core/map/tile_data.dart';
 import '../core/map/world_data.dart';
 import '../core/sim.dart';
@@ -70,6 +71,9 @@ class WorldRenderer {
 
   /// Street names to draw on the roads (while driving), set by the game.
   List<StreetLabel> streetLabels = const [];
+
+  /// The nearest pump while the tank runs low (plan Z1).
+  Vec2? fuelTarget;
   final Map<(String, bool), TextPainter> _streetText = {};
   final Map<Site, TextPainter> _labels = {};
   final List<(double, int)> _nearVehicles = [];
@@ -168,7 +172,7 @@ class WorldRenderer {
       y0,
       x1,
       y1,
-      (p, h, colour) => _drawPerson(canvas, v, p.x, p.y, h, 0, colour: colour, scale: 0.95),
+      (p, h, colour, held) => _drawPerson(canvas, v, p.x, p.y, h, 0, colour: colour, scale: 0.95, held: held),
     );
     if (tint != null) canvas.restore();
     _drawLights(canvas, v, sim, x0, y0, x1, y1);
@@ -180,7 +184,7 @@ class WorldRenderer {
       final inside = p.vehicleId != null && p.atHelm;
       if (inside || p.roof != null) continue;
       final z = p.vehicleId != null ? 1.4 : (p.jumping ? 0.8 * math.sin(math.pi * p.jumpLeft / Balance.jumpTime) : 0.0);
-      _drawPerson(canvas, v, p.pos.x, p.pos.y, p.heading, z);
+      _drawPerson(canvas, v, p.pos.x, p.pos.y, p.heading, z, held: p.vehicleId == null ? p.weapon : null);
     }
 
     // Buildings and crowns from tiles around the view (a building is stored in
@@ -220,7 +224,7 @@ class WorldRenderer {
     for (final p in sim.players) {
       final i = p.roof;
       if (i == null) continue;
-      _drawPerson(canvas, v, p.pos.x, p.pos.y, p.heading, _roofZ(v, w.roofs[i]));
+      _drawPerson(canvas, v, p.pos.x, p.pos.y, p.heading, _roofZ(v, w.roofs[i]), held: p.weapon);
     }
     _combat.air(canvas, v, sim, x0, y0, x1, y1);
     _drawSiteSigns(canvas, v, x0, y0, x1, y1);
@@ -232,6 +236,7 @@ class WorldRenderer {
     }
     _drawDoorArrows(canvas, size, v, Vec2(camX, camY));
     _drawJobTarget(canvas, size, v, sim.time);
+    _drawFuelTarget(canvas, size, v, sim.time);
     final lock = aimMark;
     if (lock != null) {
       final c = Offset(v.sx(lock.x, 0), v.sy(lock.y, 0));
@@ -255,13 +260,48 @@ class WorldRenderer {
     double z, {
     Color colour = Palette.accent,
     double scale = 1,
+    WeaponKind? held,
   }) {
     final r = Balance.personRadius * Balance.spriteScale * scale * v.scale * v.k(z);
     final c = Offset(v.sx(x, z), v.sy(y, z));
     canvas.drawCircle(c.translate(r * 0.15, r * 0.2), r, _fill..color = const Color(0x66000000));
     canvas.drawCircle(c, r, _fill..color = colour);
+    if (held != null) _drawHeld(canvas, c, heading, r, held);
     final nose = Offset(c.dx + math.sin(heading) * r * 0.75, c.dy - math.cos(heading) * r * 0.75);
     canvas.drawCircle(nose, r * 0.32, _fill..color = Palette.text);
+  }
+
+  /// The weapon in the right hand, pointing where the person faces (plan Z1). Sizes are
+  /// in body radii, so it scales with the person.
+  void _drawHeld(Canvas canvas, Offset c, double heading, double r, WeaponKind w) {
+    final (len, wide, back, colour) = switch (w) {
+      WeaponKind.pistol => (0.75, 0.22, 0.0, const Color(0xFF2B2B2E)),
+      WeaponKind.smg => (1.25, 0.26, 0.2, const Color(0xFF232326)),
+      WeaponKind.grenade => (0.0, 0.34, 0.0, const Color(0xFF4F6B3A)),
+      WeaponKind.rocket => (2.0, 0.42, 0.9, const Color(0xFF55603F)),
+      WeaponKind.flamer => (1.5, 0.3, 0.3, const Color(0xFF6A4A2E)),
+      WeaponKind.mg || WeaponKind.cannon => (1.6, 0.3, 0.3, const Color(0xFF232326)),
+    };
+    canvas
+      ..save()
+      ..translate(c.dx, c.dy)
+      ..rotate(heading);
+    final hand = Offset(r * 0.45, -r * 0.55);
+    if (len == 0) {
+      canvas.drawCircle(hand.translate(0, -r * 0.2), r * wide, _fill..color = colour);
+    } else {
+      final rect = Rect.fromLTRB(hand.dx - r * wide / 2, hand.dy - r * len, hand.dx + r * wide / 2, hand.dy + r * back);
+      canvas
+        ..drawRRect(
+          RRect.fromRectAndRadius(rect.shift(Offset(r * 0.08, r * 0.1)), Radius.circular(r * 0.08)),
+          _fill..color = const Color(0x66000000),
+        )
+        ..drawRRect(RRect.fromRectAndRadius(rect, Radius.circular(r * 0.08)), _fill..color = colour);
+      if (w == WeaponKind.flamer) {
+        canvas.drawCircle(Offset(hand.dx, hand.dy - r * len), r * 0.16, _fill..color = const Color(0xFFE8842C));
+      }
+    }
+    canvas.restore();
   }
 
   /// Drawn roof height: the same cap as the buildings.
@@ -315,6 +355,27 @@ class WorldRenderer {
       return;
     }
     _edgeArrow(canvas, size, v, c, margin, 14, Palette.warm);
+  }
+
+  /// A blinking arrow to the nearest pump, or a ring on it when in view.
+  void _drawFuelTarget(Canvas canvas, Size size, ViewProjection v, double time) {
+    final t = fuelTarget;
+    if (t == null || math.sin(time * 6) < -0.3) return;
+    final c = Offset(v.sx(t.x, 0), v.sy(t.y, 0));
+    const margin = 28.0;
+    final inside = c.dx > margin && c.dy > margin && c.dx < size.width - margin && c.dy < size.height - margin;
+    if (inside) {
+      canvas.drawCircle(
+        c,
+        2.2 * v.scale,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3
+          ..color = MapStyle.fuel,
+      );
+      return;
+    }
+    _edgeArrow(canvas, size, v, c, margin, 12, MapStyle.fuel);
   }
 
   /// An arrow at the screen edge from the view anchor towards [c]; returns its tip.
@@ -612,6 +673,20 @@ class WorldRenderer {
     final wallBase = MapStyle.wall(b);
     final hasWindows = b.kind != BuildingKind.garage && b.kind != BuildingKind.roof && z >= 5;
     if (b.kind != BuildingKind.roof) {
+      // A dark line round the foot: where the house ends and the yard begins (plan Z1).
+      _path.reset();
+      for (final ring in b.rings) {
+        final n = ring.length ~/ 2;
+        _path.moveTo(v.sx(ring[0], 0), v.sy(ring[1], 0));
+        for (var i = 1; i < n; i++) {
+          _path.lineTo(v.sx(ring[i * 2], 0), v.sy(ring[i * 2 + 1], 0));
+        }
+        _path.close();
+      }
+      _stroke
+        ..color = MapStyle.buildingFoot
+        ..strokeWidth = math.max(1.5, v.scale * 0.35);
+      canvas.drawPath(_path, _stroke);
       // Walls that face the camera; far ones first for concave footprints.
       final walls = <(double, Float32List, int)>[];
       for (final ring in b.rings) {
@@ -657,8 +732,8 @@ class WorldRenderer {
     _path.fillType = PathFillType.evenOdd;
     canvas.drawPath(_path, _fill..color = roofColour);
     _stroke
-      ..color = _shade(roofColour, 1.25)
-      ..strokeWidth = math.max(1, v.scale * 0.12);
+      ..color = _shade(roofColour, 1.4)
+      ..strokeWidth = math.max(1, v.scale * 0.18);
     canvas.drawPath(_path, _stroke);
     if (!b.has(BuildingKind.flagFlat) && (b.kind == BuildingKind.house || b.kind == BuildingKind.terrace)) {
       final r = _ridges[b] ??= _ridge(b);

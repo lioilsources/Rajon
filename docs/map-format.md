@@ -60,7 +60,7 @@ Silniční síť (`tool/map/graph.py`) obsahuje jen třídy, po kterých jezdí 
 
 Místa nálezů jsou lavičky a koše z OSM a body v parcích a lesích po zhruba 28 m (rozmístěné pevným semínkem, mimo vozovku). Které z nich jsou aktivní, rozhoduje semínko světa ve hře.
 
-Místa s rolí (plán §8.6) se berou z OSM (`amenity=fuel`, `shop=car_repair`, `fast_food` a `restaurant`, `pub` a `bar`, kotviště lodí) a z `sites:` v `overrides.yaml` (dispečinky, zbrojnice). Z každé role se vybere několik co nejvíc rozprostřených. Vchod je nejbližší bod hlavní souvislé silniční sítě: do 90 m, u přístavu do 360 m. Méně než tři místa jedné role jsou chyba stavby.
+Místa s rolí (plán §8.6) se berou z OSM (`amenity=fuel`, `shop=car_repair`, `fast_food` a `restaurant`, `pub` a `bar`, kotviště lodí) a z `sites:` v `overrides.yaml` (dispečinky, zbrojnice). Z každé role se vybere několik co nejvíc rozprostřených. Vchod je nejbližší bod hlavní souvislé silniční sítě: do 90 m, u přístavu do 360 m. Méně než tři místa jedné role jsou chyba stavby. Pumpy se berou všechny; kde má střed čtvrti (`districts:` v `overrides.yaml`) nejbližší pumpu dál než 1,2 km, přidá stavba vymyšlenou pumpu 8 m od nejbližší hlavní silnice (tertiary a výš).
 
 Střechy se schody (plán §8.1) jsou všechny vily na Babě a zhruba 3 % plochých střech (podle stabilního hashe id budovy), s plochou 80–3000 m² a výškou do 20 m. Schody vedou u nejdelší stěny, kde je pata venku mimo jiné budovy.
 
@@ -77,7 +77,7 @@ Dlaždice 256 × 256 m, počítáno od severozápadního rohu světa. Vrstva 0 j
 | budovy: počet; id OSM, druh, příznaky, výška (dm), prstenců; prstence (počet, body) | u32; u32, u8, u8, u16, u16; u16, i16 × 2n |
 | předměty: počet; druh, a, b, rezerva, x, y | u32; u8, u8, u8, u8, i16, i16 |
 
-Sítě jsou trojúhelníky v pořadí kreslení. Číslování druhů ploch a budov je v `lib/core/map/tile_data.dart` a v `build.py`. Budova patří do dlaždice svého těžiště. Vnější prstenec je proti směru hodinových ručiček v číslech x-východ/y-jih, dvory po směru. Předmět „strom" má v `a` poloměr koruny v dm a v `b` výšku v m. Předmět „lampa" (druh 6) je pouliční lampa z OSM (`highway=street_lamp`); v noci kolem ní hra kreslí kruh světla.
+Sítě jsou trojúhelníky v pořadí kreslení. Číslování druhů ploch a budov je v `lib/core/map/tile_data.dart` a v `build.py`. Plocha 24 je obrubník: pruh 25 cm na hraně vozovky, kde je chodník, přerušený tam, kde ulici kříží jiná vozovka. Plot a zeď se kreslí 22 a 45 cm široké, aby byly ve hře vidět; hra pod ně přidá stín. Budova patří do dlaždice svého těžiště. Vnější prstenec je proti směru hodinových ručiček v číslech x-východ/y-jih, dvory po směru. Předmět „strom" má v `a` poloměr koruny v dm a v `b` výšku v m. Předmět „lampa" (druh 6) je pouliční lampa z OSM (`highway=street_lamp`); v noci kolem ní hra kreslí kruh světla.
 
 ## `overview.png`
 

@@ -19,12 +19,16 @@ ROLE_NAMES = {"dispatch": DISPATCH, "fuel": FUEL, "workshop": WORKSHOP, "bistro"
               "armory": ARMORY, "harbour": HARBOUR, "base": BASE}
 
 # How many of each role to keep (the most spread-out ones); at least MIN_PER_ROLE must exist.
-TARGET = {DISPATCH: 3, FUEL: 4, WORKSHOP: 4, BISTRO: 6, BAR: 4, ARMORY: 3, HARBOUR: 4, BASE: 4}
+TARGET = {DISPATCH: 3, FUEL: 8, WORKSHOP: 4, BISTRO: 6, BAR: 4, ARMORY: 3, HARBOUR: 4, BASE: 4}
 MIN_PER_ROLE = 3
 DOOR_REACH = 90.0  # a site farther from the main road network is dropped
 # Berths lie out on the river, often down a footpath from the nearest road.
 DOOR_REACH_HARBOUR = 360.0
 MARGIN = 40.0  # metres inside the world box
+# Every district centre has a pump within this distance; where OSM has none, one is added
+# by the nearest main road (plan Z1).
+FUEL_REACH = 1200.0
+FUEL_SETBACK = 8.0  # the added pump stands this far off the road
 
 
 def _osm_role(tags: dict) -> int | None:
@@ -108,6 +112,27 @@ def _main_component(mb) -> set[int]:
     return best
 
 
+def _district_pumps(mb, pumps: list, lines: list) -> list:
+    """Pumps for district centres with none in reach, on the nearest main road (rank 3 and up)."""
+    comp = _main_component(mb)
+    main = [e["line"] for e in mb.road_edges if e["a"] in comp and e["rank"] >= 3] or lines
+    added: list = []
+    for d in mb.overrides.get("districts") or []:
+        lat, lon = d["at"]
+        x, y = mb.proj(lon, lat)
+        c = Point(x, y)
+        if any(math.hypot(p[3] - x, p[4] - y) <= FUEL_REACH for p in pumps + added):
+            continue
+        line = min(main, key=lambda ln: ln.distance(c))
+        door = line.interpolate(line.project(c))
+        dx, dy = c.x - door.x, c.y - door.y
+        n = math.hypot(dx, dy) or 1.0
+        added.append((door.x + dx / n * FUEL_SETBACK, door.y + dy / n * FUEL_SETBACK,
+                      f"district {d['id']}", door.x, door.y))
+        mb.report.notes.append(f"fuel: added a pump for district {d['id']}")
+    return added
+
+
 def build_sites(mb) -> None:
     comp = _main_component(mb)
     lines = [e["line"] for e in mb.road_edges if e["a"] in comp and e["rank"] <= 4]
@@ -123,7 +148,9 @@ def build_sites(mb) -> None:
                 continue
             door = line.interpolate(line.project(p))
             items.append((x, y, source, door.x, door.y))
-        fixed = [c for c in items if c[2].startswith("override")]
+        if role == FUEL:
+            items += _district_pumps(mb, items, lines)
+        fixed = [c for c in items if c[2].startswith(("override", "district"))]
         picked = _spread(items, max(TARGET[role], len(fixed)), fixed)
         # Only a map with configured sites must have them all (the small test sample has none).
         if len(picked) < MIN_PER_ROLE and mb.overrides.get("sites"):

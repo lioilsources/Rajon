@@ -57,9 +57,9 @@ Jeden PR, vydání v0.8.1-alpha. Nic z toho nemění pravidla hry kromě paliva.
 5. **Palivo**:
    - pumpy: všechny `amenity=fuel` z OSM ve výřezu plus ruční doplnění v `overrides.yaml`, aby z každé čtvrti byla pumpa do 1,2 km (test stavby mapy);
    - spotřeba všech vozů o čtvrtinu níž;
-   - **kanystr**: nález u pump a dílen a zboží na pumpě; hráč nese nejvýš jeden a u vlastního vozu s ním dolije 35;
+   - **kanystr**: zboží na pumpě; hráč nese nejvýš jeden a dolije 35, když nasedne do auta s méně než polovinou nádrže (bez nového tlačítka; nález na mapě se nedělá);
    - pod 15 % paliva varování a šipka k nejbližší pumpě.
-6. Nápověda: věta o tom, že mimo silnici auto zpomaluje.
+6. Nápověda: sekce Tipy v Nastavení (mimo silnici auto zpomaluje, kanystr, tachometr, klávesy 1–5).
 
 Testy: widget test lišty, test kanystru v jádře, počet a dosah pump ve stavbě mapy. Průchod `readability_tour_test.dart`.
 
@@ -247,7 +247,7 @@ Loupež se nejdřív odehraje v panelu místa (časomíra, hluk, kořist), jako 
 
 | Krok | Obsah | Vydání | Stav |
 |---|---|---|---|
-| Z1 | lišta zbraní, hrany domů a zdí, tachometr, palivo | v0.8.1-alpha | |
+| Z1 | lišta zbraní, hrany domů a zdí, tachometr, palivo | v0.8.1-alpha | hotovo |
 | Z2a | pohyb, úskok, rvačka, omráčení, tichý zásah | — | |
 | Z2b | figurka, dílna figurek, různí chodci | v0.9.0-alpha | |
 | Z3 | policie, svědci, dopadení, nenáviděná čtvrť, pokuty | v0.10.0-alpha | |

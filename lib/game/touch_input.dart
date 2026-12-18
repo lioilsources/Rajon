@@ -33,4 +33,7 @@ class TouchInput {
 
   /// Mouse wheel notches since the last frame: positive = next weapon, negative = previous.
   int wheel = 0;
+
+  /// A weapon slot tapped in the weapon bar, taken by the next frame.
+  int? weaponSlot;
 }

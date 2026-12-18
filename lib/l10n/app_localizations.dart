@@ -1748,7 +1748,7 @@ abstract class AppLocalizations {
   /// Keyboard table: mouse wheel and the Q / C keys (next / previous weapon).
   ///
   /// In en, this message translates to:
-  /// **'Wheel, Q / C'**
+  /// **'Wheel, Q / C, 1–5'**
   String get kbWheel;
 
   /// Keyboard table: the space bar.
@@ -2098,6 +2098,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'What the character says also shows as text.'**
   String get subtitlesHint;
+
+  /// No description provided for @msgLowFuel.
+  ///
+  /// In en, this message translates to:
+  /// **'Running out of fuel, the arrow points to a pump'**
+  String get msgLowFuel;
+
+  /// No description provided for @msgJerrycan.
+  ///
+  /// In en, this message translates to:
+  /// **'Topped up from the jerrycan'**
+  String get msgJerrycan;
+
+  /// No description provided for @itemJerrycan.
+  ///
+  /// In en, this message translates to:
+  /// **'Jerrycan of fuel'**
+  String get itemJerrycan;
+
+  /// No description provided for @speedUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'km/h'**
+  String get speedUnit;
+
+  /// No description provided for @weaponBarHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a weapon, or press 1–5'**
+  String get weaponBarHint;
+
+  /// No description provided for @tipsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tips'**
+  String get tipsTitle;
+
+  /// No description provided for @tipOffroad.
+  ///
+  /// In en, this message translates to:
+  /// **'Off the road and pavement a car is slower and gets dirty.'**
+  String get tipOffroad;
+
+  /// No description provided for @tipJerrycan.
+  ///
+  /// In en, this message translates to:
+  /// **'A jerrycan from the pump is poured in by itself when you get into a car with less than half a tank.'**
+  String get tipJerrycan;
+
+  /// No description provided for @tipSpeed.
+  ///
+  /// In en, this message translates to:
+  /// **'The speedometer turns red above the street\'s speed limit.'**
+  String get tipSpeed;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

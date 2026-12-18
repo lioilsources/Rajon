@@ -18,6 +18,7 @@ class PlayerIntent {
     this.jump = false,
     this.nextWeapon = false,
     this.prevWeapon = false,
+    this.weaponSlot,
     this.handbrake = false,
     this.mine = false,
     this.deck = false,
@@ -49,6 +50,9 @@ class PlayerIntent {
   final bool jump;
   final bool nextWeapon;
   final bool prevWeapon;
+
+  /// Pick this hand weapon slot directly (the weapon bar, number keys).
+  final int? weaponSlot;
 
   /// Held handbrake at the controls of a car (slows it and swings it into a slide).
   final bool handbrake;

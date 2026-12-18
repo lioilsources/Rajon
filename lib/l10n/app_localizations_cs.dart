@@ -931,7 +931,7 @@ class AppLocalizationsCs extends AppLocalizations {
   String get kbLeftButton => 'Levé tlačítko';
 
   @override
-  String get kbWheel => 'Kolečko, Q / C';
+  String get kbWheel => 'Kolečko, Q / C, 1–5';
 
   @override
   String get kbSpace => 'Mezerník';
@@ -1106,4 +1106,31 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get subtitlesHint => 'Co postava říká, se ukáže i jako text.';
+
+  @override
+  String get msgLowFuel => 'Dochází benzín, šipka ukazuje k pumpě';
+
+  @override
+  String get msgJerrycan => 'Dolito z kanystru';
+
+  @override
+  String get itemJerrycan => 'Kanystr s benzínem';
+
+  @override
+  String get speedUnit => 'km/h';
+
+  @override
+  String get weaponBarHint => 'Ťukni na zbraň, nebo zmáčkni 1–5';
+
+  @override
+  String get tipsTitle => 'Tipy';
+
+  @override
+  String get tipOffroad => 'Mimo silnici a chodník auto jede pomaleji a špiní se.';
+
+  @override
+  String get tipJerrycan => 'Kanystr z pumpy se dolije sám, když nasedneš do auta s méně než polovinou nádrže.';
+
+  @override
+  String get tipSpeed => 'Tachometr zčervená nad povolenou rychlostí ulice.';
 }

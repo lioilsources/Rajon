@@ -931,7 +931,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get kbLeftButton => 'Left button';
 
   @override
-  String get kbWheel => 'Wheel, Q / C';
+  String get kbWheel => 'Wheel, Q / C, 1–5';
 
   @override
   String get kbSpace => 'Space';
@@ -1106,4 +1106,32 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get subtitlesHint => 'What the character says also shows as text.';
+
+  @override
+  String get msgLowFuel => 'Running out of fuel, the arrow points to a pump';
+
+  @override
+  String get msgJerrycan => 'Topped up from the jerrycan';
+
+  @override
+  String get itemJerrycan => 'Jerrycan of fuel';
+
+  @override
+  String get speedUnit => 'km/h';
+
+  @override
+  String get weaponBarHint => 'Tap a weapon, or press 1–5';
+
+  @override
+  String get tipsTitle => 'Tips';
+
+  @override
+  String get tipOffroad => 'Off the road and pavement a car is slower and gets dirty.';
+
+  @override
+  String get tipJerrycan =>
+      'A jerrycan from the pump is poured in by itself when you get into a car with less than half a tank.';
+
+  @override
+  String get tipSpeed => 'The speedometer turns red above the street\'s speed limit.';
 }

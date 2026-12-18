@@ -94,12 +94,22 @@ void main() {
     await key(LogicalKeyboardKey.keyC);
     expect(p.weaponSlot, slot, reason: 'C went back');
 
+    // The weapon bar (plan Z1): 3 picks the third slot, a tap the fifth.
+    await key(LogicalKeyboardKey.digit3);
+    expect(p.weaponSlot, 2);
+    await tester.tap(find.byKey(const Key('weaponSlot4')));
+    await frames();
+    expect(p.weaponSlot, 4);
+    expect(find.byKey(const Key('speedometer')), findsNothing);
+
     // At the wheel: N steps the radio to the next station and names it.
     final car = game.sim.addVehicle(VehicleKind.sedan, p.pos, 0);
     p
       ..vehicleId = car.id
       ..atHelm = true;
     await frames();
+    expect(find.byKey(const Key('speedometer')), findsOneWidget, reason: 'the speedometer at the wheel');
+    expect(find.byKey(const Key('weaponBar')), findsNothing, reason: 'the car gun instead of the hand weapons');
     final before = Settings.radio.value;
     await key(LogicalKeyboardKey.keyN);
     expect(Settings.radio.value, (before + 1) % (Settings.radioStations + 1));
