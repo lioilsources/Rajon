@@ -54,7 +54,10 @@ enum Cue {
   refuse(1),
   done(1),
   fail(1),
-  beep(1);
+  beep(1),
+  // Fists and the roll (plan Z2a).
+  punch(1),
+  whoosh(1);
 
   const Cue(this.variants, [this._stem]);
 
@@ -181,6 +184,7 @@ class FeedbackWatcher {
   static const double _repeat = 0.07;
 
   static Cue weaponCue(WeaponKind w) => switch (w) {
+    WeaponKind.fists => Cue.whoosh,
     WeaponKind.pistol => Cue.pistol,
     WeaponKind.smg => Cue.smg,
     WeaponKind.mg => Cue.mg,
@@ -228,6 +232,8 @@ class FeedbackWatcher {
     SimEventKind.arrested || SimEventKind.districtHated => Cue.fail,
     SimEventKind.wantedUp || SimEventKind.bribeFailed || SimEventKind.fled => Cue.refuse,
     SimEventKind.wantedCleared => Cue.done,
+    SimEventKind.punch || SimEventKind.takedown => Cue.punch,
+    SimEventKind.swing || SimEventKind.roll => Cue.whoosh,
     _ => null,
   };
 
@@ -304,7 +310,8 @@ class FeedbackWatcher {
       if (cue != null) out.play(cue, at == null ? 1 : math.max(loudness(at, ear), 0.3));
       if (e.kind == SimEventKind.carjacked) out.play(Cue.shout, 0.8);
       if (e.kind == SimEventKind.died) out.feel(Haptic.heavy);
-      if (e.kind == SimEventKind.roofFall) out.feel(Haptic.medium);
+      if (e.kind == SimEventKind.roofFall || e.kind == SimEventKind.takedown) out.feel(Haptic.medium);
+      if (e.kind == SimEventKind.punch) out.feel(Haptic.light);
       final q = eventQuip(e.kind);
       if (q != null) _say(out, q, sure: e.kind == SimEventKind.died);
       if (e.kind != SimEventKind.thunder && e.kind != SimEventKind.tramBell) _idle = 0;

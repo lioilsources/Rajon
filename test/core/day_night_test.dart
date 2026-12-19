@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:rajon/core/balance.dart';
 import 'package:rajon/core/combat/combat.dart';
 import 'package:rajon/core/combat/weapons.dart';
@@ -64,7 +66,7 @@ void main() {
       final sim = Sim(populate: false);
       at(sim, hour);
       final d = Balance.hostileSight * (1 + Balance.nightSight) / 2;
-      final foe = Actor(999, ActorKind.hostile, Vec2(0, -d), Balance.hostileHp, WeaponKind.smg);
+      final foe = Actor(999, ActorKind.hostile, Vec2(0, -d), Balance.hostileHp, WeaponKind.smg)..heading = math.pi;
       sim.combat.actors.add(foe);
       run(sim, 4);
       return (foe.pos - sim.players.first.pos).length;

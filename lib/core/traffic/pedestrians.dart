@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import '../balance.dart';
+import '../knock.dart';
 import '../map/collision_map.dart';
 import '../rng.dart';
 import '../vec2.dart';
@@ -10,7 +11,7 @@ import 'traffic.dart';
 enum WalkerMode { walk, route, waitCross, flee }
 
 /// One pedestrian.
-class Walker {
+class Walker with Knock {
   Walker(this.id, this.walk, this.s, this.dir, this.track, this.speed);
 
   final int id;
@@ -25,6 +26,7 @@ class Walker {
   double lat = 0;
   final double speed;
 
+  @override
   Vec2 pos = Vec2.zero;
 
   /// Radians, 0 north, clockwise.
@@ -129,6 +131,19 @@ class Pedestrians {
     return w;
   }
 
+  /// A walker thrown along [dir] at [speed] and stunned for [stun] s; afterwards it runs from
+  /// [from] (plan Z2a).
+  void knock(Walker w, Vec2 from, Vec2 dir, double speed, double stun, {bool fall = false}) {
+    if (w.dead) return;
+    _leaveCrossing(w);
+    w
+      ..knock(dir, speed, stun, fall: fall)
+      ..mode = WalkerMode.flee
+      ..fleeFrom = from
+      ..timer = Balance.pedFleeTime
+      ..route.clear();
+  }
+
   /// Gunfire at [at]: walkers within [radius] run away.
   void alarm(Vec2 at, double radius) {
     for (final w in walkers) {
@@ -155,6 +170,8 @@ class Pedestrians {
         w.deadAge += _dt;
         continue;
       }
+      // Knocked about (plan Z2a): slides, then runs from where the blow came.
+      if (w.stepStun(collision, _dt)) continue;
       switch (w.mode) {
         case WalkerMode.walk:
           _walk(w, host);

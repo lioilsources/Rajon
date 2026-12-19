@@ -248,7 +248,7 @@ abstract class AppLocalizations {
   /// No description provided for @btnJump.
   ///
   /// In en, this message translates to:
-  /// **'Jump'**
+  /// **'Roll'**
   String get btnJump;
 
   /// No description provided for @btnDeck.
@@ -394,6 +394,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The driver ran off. The car is yours.'**
   String get msgCarjacked;
+
+  /// No description provided for @weaponFists.
+  ///
+  /// In en, this message translates to:
+  /// **'Fists'**
+  String get weaponFists;
 
   /// No description provided for @weaponPistol.
   ///
@@ -1042,6 +1048,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Ouch! That was a long way down.'**
   String get msgRoofFall;
+
+  /// No description provided for @msgTakedown.
+  ///
+  /// In en, this message translates to:
+  /// **'Taken down quietly.'**
+  String get msgTakedown;
 
   /// No description provided for @pauseTitle.
   ///
@@ -1703,6 +1715,18 @@ abstract class AppLocalizations {
   /// **'–'**
   String get padNone;
 
+  /// No description provided for @padSprint.
+  ///
+  /// In en, this message translates to:
+  /// **'sprint'**
+  String get padSprint;
+
+  /// No description provided for @padLock.
+  ///
+  /// In en, this message translates to:
+  /// **'lock onto a foe'**
+  String get padLock;
+
   /// Settings switch: rotate the game to landscape while a controller is connected.
   ///
   /// In en, this message translates to:
@@ -1748,7 +1772,7 @@ abstract class AppLocalizations {
   /// Keyboard table: mouse wheel and the Q / C keys (next / previous weapon).
   ///
   /// In en, this message translates to:
-  /// **'Wheel, Q / C, 1–5'**
+  /// **'Wheel, Q / C, 1–6'**
   String get kbWheel;
 
   /// Keyboard table: the space bar.
@@ -2126,7 +2150,7 @@ abstract class AppLocalizations {
   /// No description provided for @weaponBarHint.
   ///
   /// In en, this message translates to:
-  /// **'Tap a weapon, or press 1–5'**
+  /// **'Tap a weapon, or press 1–6 (1 = fists)'**
   String get weaponBarHint;
 
   /// No description provided for @tipsTitle.
@@ -2374,6 +2398,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'A district where you kill people starts to hate you. Only an Amends job from a dispatch makes it right.'**
   String get tipHated;
+
+  /// No description provided for @tipMelee.
+  ///
+  /// In en, this message translates to:
+  /// **'Fists are in the first slot: left, right, kick. With a gun in hand you hit with the butt up close. A blow from behind on someone who does not know about you takes them down quietly.'**
+  String get tipMelee;
+
+  /// No description provided for @tipRoll.
+  ///
+  /// In en, this message translates to:
+  /// **'Roll: for a moment nothing hits you. At a fence or a boat the button jumps. Sprint: the stick to its edge, Ctrl, or L3 on a controller; L2 locks onto a foe.'**
+  String get tipRoll;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

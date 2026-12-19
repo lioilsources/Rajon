@@ -38,6 +38,8 @@ class PadFrame {
     this.prevWeapon = false,
     this.dropCrew = false,
     this.horn = false,
+    this.sprint = false,
+    this.lock = false,
     this.radio = 0,
     this.pause = false,
     this.map = false,
@@ -61,6 +63,9 @@ class PadFrame {
 
   /// Held horn (B at the controls of a car).
   final bool horn;
+
+  /// On foot (plan Z2a): L3 held sprints, L2 held locks onto the nearest foe.
+  final bool sprint, lock;
 
   /// Radio station step pressed this frame (d-pad ← −1, → +1 in a car), else 0.
   final int radio;
@@ -157,6 +162,8 @@ class PadControls {
       prevWeapon: walking && held(PadIdx.left),
       dropCrew: held(PadIdx.l1),
       horn: mode == PadMode.car && held(PadIdx.b),
+      sprint: walking && held(PadIdx.l3),
+      lock: walking && l2 > 0.5,
       radio: mode != PadMode.car ? 0 : (pressed(PadIdx.right) ? 1 : (pressed(PadIdx.left) ? -1 : 0)),
       pause: pressed(PadIdx.menu),
       map: pressed(PadIdx.options) || pressed(PadIdx.up),

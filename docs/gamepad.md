@@ -9,9 +9,10 @@ Podpora ovladačů: Backbone, Xbox, PlayStation, MFi na iOS a Androidu. Plán a 
 | Levá páčka | chůze | řízení, ↓ ruční brzda | řízení / chůze po palubě |
 | Pravá páčka | míření | rozhlédnutí | míření / rozhlédnutí |
 | R2 | Pal | plyn | plyn / Pal |
-| L2 | – | brzda, couvání | brzda, couvání |
+| L2 | zamknout soupeře (kamera drží oba) | brzda, couvání | brzda, couvání |
+| L3 | sprint | – | – |
 | A | Čin (místo, zakázka) | Čin | Čin |
-| B | Skok | klakson | paluba ↔ kormidlo |
+| B | Úskok (kotoul; u plotu a lodi skok) | klakson | paluba ↔ kormidlo |
 | Y | Vůz | vystoupit | vystoupit na břeh |
 | X | mina | mina za vůz | – |
 | R1 | další zbraň | kulomet | další zbraň |
@@ -50,4 +51,4 @@ Míření se samo přichytí k nepříteli. Plyn chybí, auto dojede a stojí.
 
 ## Klávesnice a myš (desktop)
 
-WASD nebo šipky chůze a jízda, myš míří, levé tlačítko pálí, kolečko nebo Q / C mění zbraň, mezerník je skok a v autě ruční brzda. E vůz, F čin a vstup do místa u dveří, R paluba, G mina, X parta, v autě H klakson a N další stanice rádia, Shift + směr rozhlédnutí. M nebo Tab mapa, I jména míst, Esc nebo P pauza (Esc v panelu jde zpět), F11 nebo Alt+Enter celá obrazovka. Na desktopu se dotyková tlačítka nezobrazují. Hra startuje na celou obrazovku; vypnout to jde v Nastavení. Tabulka je v Nastavení → Klávesnice a myš, test v `test/keyboard_test.dart`.
+WASD nebo šipky chůze a jízda, myš míří, levé tlačítko pálí, kolečko nebo Q / C mění zbraň, mezerník je úskok (u plotu a lodi skok) a v autě ruční brzda, Ctrl sprint, 1–6 sloty zbraní (1 pěsti). E vůz, F čin a vstup do místa u dveří, R paluba, G mina, X parta, v autě H klakson a N další stanice rádia, Shift + směr rozhlédnutí. M nebo Tab mapa, I jména míst, Esc nebo P pauza (Esc v panelu jde zpět), F11 nebo Alt+Enter celá obrazovka. Na desktopu se dotyková tlačítka nezobrazují. Hra startuje na celou obrazovku; vypnout to jde v Nastavení. Tabulka je v Nastavení → Klávesnice a myš, test v `test/keyboard_test.dart`.

@@ -77,12 +77,12 @@ class CombatPainter {
     double y0,
     double x1,
     double y1,
-    void Function(Vec2 pos, double heading, Color colour, WeaponKind? held) person,
+    void Function(Actor a, Color colour, WeaponKind? held) person,
   ) {
     for (final a in sim.combat.actors) {
       if (a.dead || a.vehicleId != null || !_in(a.pos, x0, y0, x1, y1)) continue;
       final armed = a.kind == ActorKind.hostile || a.kind == ActorKind.crew || a.kind == ActorKind.cop;
-      person(a.pos, a.heading, switch (a.kind) {
+      person(a, switch (a.kind) {
         ActorKind.hostile => hostile,
         ActorKind.crew => crew,
         ActorKind.fare => fare,

@@ -69,7 +69,7 @@ void main() {
     debugPrint('SHOT zbrojnice');
     await tester.pump(Duration(seconds: hold));
     await close();
-    p.weaponSlot = pistol;
+    p.weaponSlot = weaponSlots.indexOf(WeaponKind.pistol);
     await run(0.5);
     expect(tester.widget<Text>(find.byKey(const Key('weapon'))).data, contains(' II'));
     debugPrint('SHOT hud');

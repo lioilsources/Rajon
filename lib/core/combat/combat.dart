@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import '../balance.dart';
 import '../intent.dart';
+import '../knock.dart';
 import '../law/law.dart';
 import '../map/collision_map.dart';
 import '../map/world_data.dart';
@@ -12,6 +13,8 @@ import '../vec2.dart';
 import '../vehicle.dart';
 import 'weapons.dart';
 
+part 'melee.dart';
+
 /// The player's side, the gang's, and the police (plan Z3).
 enum Team { player, enemy, law }
 
@@ -21,13 +24,24 @@ enum ShotKind { bullet, shell, rocket, grenade, flame }
 /// a police officer runs after a wanted player (plan Z3).
 enum ActorKind { hostile, crew, fare, vip, cop }
 
+/// A blow (plan Z2a): the fists' combo, and the butt of a gun.
+enum Strike { left, right, kick, butt }
+
 /// A hostile or a crew member (plan §8.7).
-class Actor {
+class Actor with Knock {
   Actor(this.id, this.kind, this.pos, this.maxHp, this.weapon) : hp = maxHp, home = pos;
 
   final int id;
   final ActorKind kind;
+  @override
   Vec2 pos;
+
+  /// Seconds a hostile stays alert: it then sees all round, not only ahead (plan Z2a).
+  double alert = 0;
+
+  /// The last blow it dealt and its age (drawing).
+  Strike? strike;
+  double strikeAge = 9;
   double heading = 0;
   double hp;
   double maxHp;
@@ -208,10 +222,11 @@ class Combat {
     p.prevPrev = it.prevWeapon;
     p.prevMine = it.mine;
     p.prevDrop = it.dropCrew;
-    if (nextPress) p.weaponSlot = (p.weaponSlot + 1) % handWeapons.length;
-    if (prevPress) p.weaponSlot = (p.weaponSlot - 1 + handWeapons.length) % handWeapons.length;
+    if (nextPress) p.weaponSlot = (p.weaponSlot + 1) % weaponSlots.length;
+    if (prevPress) p.weaponSlot = (p.weaponSlot - 1 + weaponSlots.length) % weaponSlots.length;
     final pick = it.weaponSlot;
-    if (pick != null && pick >= 0 && pick < handWeapons.length) p.weaponSlot = pick;
+    if (pick != null && pick >= 0 && pick < weaponSlots.length) p.weaponSlot = pick;
+    if (p.comboLeft > 0) p.comboLeft = math.max(0, p.comboLeft - _dt);
 
     final v = sim.vehicleById(p.vehicleId);
     // Boarding and leaving take the crew along.
@@ -228,8 +243,10 @@ class Combat {
       _die(p);
       return;
     }
+    if (v == null) _shove(p);
     final firing = it.fire || it.fireAt != null;
     if (!firing || p.fireCool > 0) return;
+    if (v == null && (p.stunned || p.rolling || p.jumping)) return;
     final target = it.fireAt ?? it.aimPoint;
     if (v != null && p.atHelm && !v.spec.boat) {
       if (v.wreck) return;
@@ -240,22 +257,21 @@ class Combat {
       p.fireCool = 1 / Balance.weapons[kind]!.rate;
       return;
     }
-    final kind = handWeapons[p.weaponSlot];
+    final kind = p.weapon;
     final spec = Balance.weapons[kind]!;
     final ammo = p.ammo[kind] ?? 0;
+    // Fists, and the butt of a gun for a foe right in front (plan Z2a); neither takes ammunition.
+    if (kind == WeaponKind.fists || (v == null && p.roof == null && _buttTarget(p, it))) {
+      _strike(p, it, butt: kind != WeaponKind.fists);
+      return;
+    }
     if (ammo <= 0) {
       if (_tick % 30 == 0 || it.fireAt != null) sim.events.add(SimEvent(SimEventKind.noAmmo, weapon: kind));
       p.fireCool = 0.3;
       return;
     }
-    Vec2 dir;
-    if (target != null && (target - p.pos).length > 0.3) {
-      dir = _unit(target - p.pos);
-    } else {
-      final d = it.aimDir;
-      dir = d != null && d.length > 0.2 ? _unit(d) : Vec2(math.sin(p.heading), -math.cos(p.heading));
-      dir = _assist(p.pos, dir) ?? dir;
-    }
+    var dir = _aimOf(p, it);
+    if (!(target != null && (target - p.pos).length > 0.3)) dir = _assist(p.pos, dir) ?? dir;
     p.heading = Sim.headingOf(dir);
     final from = p.pos + dir * 0.6;
     final t = p.tierOf(kind);
@@ -300,9 +316,12 @@ class Combat {
   }
 
   /// The hostile nearest to a tapped point, for locking aim on it.
-  Actor? hostileNear(Vec2 p) {
+  Actor? hostileNear(Vec2 p) => foeNear(p, Balance.aimLockReach);
+
+  /// The foe nearest to [p] within [reach] (a tap, or L2 on a controller).
+  Actor? foeNear(Vec2 p, double reach) {
     Actor? best;
-    var bestD = Balance.aimLockReach;
+    var bestD = reach;
     for (final a in actors) {
       if (a.dead || !_foe(a)) continue;
       final d = (a.pos - p).length;
@@ -343,7 +362,7 @@ class Combat {
 
   /// Damage to a player on foot (a vest takes a share while it lasts).
   void hurtPlayer(PlayerState p, double amount) {
-    if (amount <= 0) return;
+    if (amount <= 0 || p.untouchable) return;
     final soak = math.min(p.armor, amount * Balance.vestShare);
     p.armor -= soak;
     p.hp = math.max(0, p.hp - (amount - soak));
@@ -366,6 +385,7 @@ class Combat {
   }) {
     final spec = Balance.weapons[kind]!;
     if (team == Team.player && !lawful) sim.law.crime(Crime.gunfire, from);
+    if (team == Team.player) _alertNear(from, Balance.hostileSight);
     var d = dir;
     if (spec.spread > 0) {
       final a = (rng.nextDouble() * 2 - 1) * spec.spread * steadier;
@@ -477,7 +497,7 @@ class Combat {
     // People on foot.
     if (s.team != Team.player) {
       for (final p in sim.players) {
-        if (p.vehicleId == null) person(p.pos, 0.5, () => hurtPlayer(p, damage));
+        if (p.vehicleId == null && !p.untouchable) person(p.pos, 0.5, () => hurtPlayer(p, damage));
       }
     }
     for (final ac in actors) {
@@ -550,14 +570,27 @@ class Combat {
       return d >= radius ? 0 : damage * (1 - 0.6 * d / radius);
     }
 
+    // Thrown back and stunned (plan Z2a), harder near the centre.
+    double share(Vec2 p) => math.max(0, 1 - (p - at).length / radius);
+    Vec2 away(Vec2 p) => _unit(p - at);
     for (final p in sim.players) {
-      if (p.vehicleId == null) hurtPlayer(p, falloff(p.pos));
+      if (p.vehicleId != null) continue;
+      if (share(p.pos) > 0 && !p.untouchable && p.roof == null) {
+        p.knock(away(p.pos), Balance.blastPush * share(p.pos), Balance.stunTime);
+      }
+      hurtPlayer(p, falloff(p.pos));
     }
     for (final a in actors) {
-      if (!a.dead && a.vehicleId == null) _hurtActor(a, falloff(a.pos), by);
+      if (a.dead || a.vehicleId != null) continue;
+      if (share(a.pos) > 0) a.knock(away(a.pos), Balance.blastPush * share(a.pos), Balance.stunTime);
+      _hurtActor(a, falloff(a.pos), by);
     }
     for (final w in sim.pedestrians.walkers) {
-      if (!w.dead) _hurtWalker(w, falloff(w.pos), byPlayer: by == Team.player);
+      if (w.dead) continue;
+      if (share(w.pos) > 0) {
+        sim.pedestrians.knock(w, at, away(w.pos), Balance.blastPush * share(w.pos), Balance.stunTime);
+      }
+      _hurtWalker(w, falloff(w.pos), byPlayer: by == Team.player);
     }
     for (final m in List.of(mines)) {
       // Mines nearby go off too.
@@ -610,6 +643,7 @@ class Combat {
   void _hurtActor(Actor a, double amount, Team? by, [int shooter = -1]) {
     if (a.dead || amount <= 0) return;
     a.hp -= amount;
+    a.alert = Balance.alertTime;
     if (a.kind == ActorKind.cop && by == Team.player) {
       sim.law.crime(a.hp > 0 ? Crime.copHit : Crime.copKilled, a.pos, seen: a.hp > 0);
     }
@@ -710,7 +744,11 @@ class Combat {
         }
         v.hitAt = null;
       }
-      if (v.speed.abs() <= Balance.runOverSpeed || v.spec.boat || sim.traffic.carOf(v.id) != null) continue;
+      if (v.spec.boat || sim.traffic.carOf(v.id) != null || v.speed.abs() <= Balance.carKnockMin) continue;
+      if (v.speed.abs() <= Balance.runOverSpeed) {
+        _carKnock(v);
+        continue;
+      }
       final dmg = (v.speed.abs() - Balance.runOverSpeed) * Balance.runOverDamage;
       final driven = sim.players.any((p) => p.vehicleId == v.id && p.atHelm);
       for (final a in actors) {
@@ -920,6 +958,10 @@ class Combat {
         continue;
       }
       if (a.cool > 0) a.cool = math.max(0, a.cool - _dt);
+      if (a.alert > 0) a.alert = math.max(0, a.alert - _dt);
+      a.strikeAge += _dt;
+      // Stunned (plan Z2a): slides with the hit and does nothing else.
+      if (a.vehicleId == null && a.stepStun(_collision, _dt)) continue;
       switch (a.kind) {
         case ActorKind.crew when a.guard && sim.base.place != null:
           _guardThink(a, g++);
@@ -961,28 +1003,46 @@ class Combat {
 
   void _hostileThink(Actor a) {
     Vec2? target;
+    PlayerState? player;
     var best = Balance.hostileSight * sim.sightScale;
     for (final p in sim.players) {
       final d = (_bodyPos(p) - a.pos).length;
-      if (d < best) {
+      if (d < best && _notices(a, _bodyPos(p))) {
         best = d;
         target = _bodyPos(p);
+        player = p.vehicleId == null ? p : null;
       }
     }
     for (final c in actors) {
       if (c.dead || c.team != Team.player || c.vehicleId != null) continue;
       final d = (c.pos - a.pos).length;
-      if (d < best) {
+      if (d < best && _notices(a, c.pos)) {
         best = d;
         target = c.pos;
+        player = null;
       }
     }
     if (target == null) {
       _strollAbout(a);
       return;
     }
+    a.alert = Balance.alertTime;
     final dir = _unit(target - a.pos);
     a.heading = Sim.headingOf(dir);
+    // Close in, it fights with fists (plan Z2a).
+    if (best < Balance.fistsRange) {
+      if (best > Balance.meleeReach * 0.8) {
+        a.pos = _collision.move(a.pos, a.pos + dir * (Balance.hostileSpeed * _dt), Balance.personRadius);
+      }
+      if (a.cool <= 0 && best <= Balance.meleeReach + Balance.personRadius) {
+        a
+          ..strike = a.strike == Strike.left ? Strike.right : Strike.left
+          ..strikeAge = 0
+          ..cool = Balance.hostilePunchEvery;
+        _blowAt(a.pos, dir, Team.enemy, Balance.hostilePunch, Balance.meleePush, Balance.stunTime, player: player);
+      }
+      return;
+    }
     if (best > Balance.hostileKeep) {
       a.pos = _collision.move(a.pos, a.pos + dir * (Balance.hostileSpeed * _dt), Balance.personRadius);
     }
@@ -1222,6 +1282,7 @@ class Combat {
       addDouble(a.pos.x);
       addDouble(a.pos.y);
       addDouble(a.hp);
+      addDouble(a.stunLeft);
     }
   }
 

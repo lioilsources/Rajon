@@ -42,7 +42,7 @@ void main() {
     }
     w.frame(sim, sim.events, 1);
     sim.events.clear();
-    p.weaponSlot = handWeapons.indexOf(WeaponKind.grenade);
+    p.weaponSlot = weaponSlots.indexOf(WeaponKind.grenade);
     sim.step([PlayerIntent(fire: true, aimPoint: p.pos + const Vec2(6, 0))]);
     var boom = false, heavy = false;
     for (var i = 0; i < 240; i++) {

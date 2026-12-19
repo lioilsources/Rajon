@@ -17,6 +17,7 @@ class KeyboardState {
     this.mine = false,
     this.dropCrew = false,
     this.horn = false,
+    this.sprint = false,
     this.weaponSlot,
   });
 
@@ -26,7 +27,10 @@ class KeyboardState {
   final Vec2 dir;
   final bool shift, jump, vehicle, interact, deck, nextWeapon, prevWeapon, mine, dropCrew, horn;
 
-  /// A number key 1–5 held: that hand weapon slot.
+  /// Ctrl held: sprint on foot (plan Z2a).
+  final bool sprint;
+
+  /// A number key 1–6 held: that weapon slot (1 = fists).
   final int? weaponSlot;
 
   /// On foot: walk where the keys point. In a vehicle: W/S throttle, A/D steer (A left).
@@ -39,6 +43,7 @@ class KeyboardState {
       throttle: driving && hasKeys && !shift ? -dir.y : null,
       steer: driving && hasKeys && !shift ? dir.x : null,
       jump: jump,
+      sprint: sprint && !driving,
       vehicle: vehicle,
       interact: interact,
       deck: deck,
@@ -72,6 +77,7 @@ KeyboardState keyboardFrom(Set<LogicalKeyboardKey> keys) {
     mine: keys.contains(LogicalKeyboardKey.keyG),
     dropCrew: keys.contains(LogicalKeyboardKey.keyX),
     horn: keys.contains(LogicalKeyboardKey.keyH),
+    sprint: down(LogicalKeyboardKey.controlLeft, LogicalKeyboardKey.controlRight),
     weaponSlot: _slotKeys.indexWhere(keys.contains) < 0 ? null : _slotKeys.indexWhere(keys.contains),
   );
 }
@@ -82,4 +88,5 @@ const _slotKeys = [
   LogicalKeyboardKey.digit3,
   LogicalKeyboardKey.digit4,
   LogicalKeyboardKey.digit5,
+  LogicalKeyboardKey.digit6,
 ];

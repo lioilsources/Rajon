@@ -83,7 +83,7 @@ void main() {
     }
   });
 
-  test('jump cooldown', () {
+  test('jump (here a roll) cooldown', () {
     final sim = Sim();
     sim.step([const PlayerIntent(jump: true)]);
     for (var i = 0; i < (Balance.jumpTime * 60).ceil() + 1; i++) {
@@ -91,7 +91,7 @@ void main() {
     }
     expect(sim.players.first.jumping, isFalse);
     sim.step([const PlayerIntent(jump: true)]);
-    expect(sim.players.first.jumping, isFalse, reason: 'still cooling down');
+    expect(sim.players.first.jumping || sim.players.first.rolling, isFalse, reason: 'still cooling down');
   });
 
   test('save and restore with a vehicle', () {
