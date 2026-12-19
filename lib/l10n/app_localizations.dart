@@ -1715,6 +1715,36 @@ abstract class AppLocalizations {
   /// **'–'**
   String get padNone;
 
+  /// No description provided for @figureLabTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Figure lab'**
+  String get figureLabTitle;
+
+  /// No description provided for @figureLabHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Every move of the figure, slow motion, looks and weapons (tuning)'**
+  String get figureLabHint;
+
+  /// No description provided for @figureLabSlow.
+  ///
+  /// In en, this message translates to:
+  /// **'Slow'**
+  String get figureLabSlow;
+
+  /// No description provided for @figureLabLook.
+  ///
+  /// In en, this message translates to:
+  /// **'Another look'**
+  String get figureLabLook;
+
+  /// No description provided for @figureLabWeapon.
+  ///
+  /// In en, this message translates to:
+  /// **'Weapon'**
+  String get figureLabWeapon;
+
   /// No description provided for @padSprint.
   ///
   /// In en, this message translates to:

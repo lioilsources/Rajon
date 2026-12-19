@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../core/balance.dart';
@@ -6,6 +7,7 @@ import '../game/desktop_window.dart';
 import '../game/input_scheme.dart';
 import '../game/palette.dart';
 import '../l10n/app_localizations.dart';
+import 'figure_lab_screen.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -187,6 +189,14 @@ class SettingsScreen extends StatelessWidget {
                 onChanged: Settings.setPadInvertAim,
               ),
             ),
+            if (!kReleaseMode)
+              ListTile(
+                key: const Key('figureLab'),
+                contentPadding: EdgeInsets.zero,
+                title: Text(l.figureLabTitle),
+                subtitle: Text(l.figureLabHint, style: const TextStyle(color: Palette.muted)),
+                onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const FigureLabScreen())),
+              ),
             const SizedBox(height: 24),
             Text(l.tipsTitle, style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 4),
