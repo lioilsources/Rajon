@@ -414,20 +414,17 @@ class _Controls extends StatelessWidget {
     final size = MediaQuery.sizeOf(context);
     final band = size.height / 3;
     final b = scheme == InputScheme.b;
+    // The weapon bar and the car's dials sit at the bottom edge (dogfood: in the middle of the
+    // screen they were in the way). Held upright the sticks and buttons move up above them;
+    // on its side the bar fits between them.
+    final dock = size.width > size.height ? 0.0 : Balance.hudDock + MediaQuery.paddingOf(context).bottom;
     return SizedBox(
-      height: band + 120,
+      height: band + 120 + dock,
       child: Stack(
         children: [
           Positioned(
-            // On its side the screen is short and the top-left column (pause, health, debug panel)
-            // reaches down over the band: keep the weapon bar clear of it (Z1 tour on an iPhone).
-            left: size.width > size.height ? 200 : 12,
-            top: 0,
-            child: SafeArea(top: false, bottom: false, child: StatusHud(game: game)),
-          ),
-          Positioned(
             left: 0,
-            bottom: 0,
+            bottom: dock,
             width: size.width * (b ? 0.5 : 0.62),
             height: band,
             child: FloatingStick(key: const Key('stick'), onMove: (v) => touch.move = v),
@@ -435,18 +432,32 @@ class _Controls extends StatelessWidget {
           if (b)
             Positioned(
               right: 0,
-              bottom: 0,
+              bottom: dock,
               width: size.width * 0.5,
               height: band * 0.62,
               child: FloatingStick(key: const Key('aimStick'), onMove: (v) => touch.aim = v),
             ),
           Positioned(
             right: 16,
-            bottom: b ? band * 0.62 : 24,
+            bottom: (b ? band * 0.62 : 24) + dock,
             width: size.width * (b ? 0.46 : 0.34),
             child: SafeArea(
               top: false,
               child: ActionButtons(game: game, touch: touch),
+            ),
+          ),
+          // Last, so a tap on the bar is never taken by a stick.
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: SafeArea(
+              top: false,
+              minimum: const EdgeInsets.only(bottom: 6),
+              child: Center(
+                key: const Key('hudDock'),
+                child: StatusHud(game: game),
+              ),
             ),
           ),
         ],
