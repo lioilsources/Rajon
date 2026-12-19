@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rajon/core/balance.dart';
 import 'package:rajon/core/combat/combat.dart';
@@ -22,7 +24,7 @@ void run(Sim sim, double seconds, [PlayerIntent intent = PlayerIntent.idle]) {
 
 PlayerIntent fireAt(Vec2 p) => PlayerIntent(fire: true, aimPoint: p);
 
-void arm(Sim sim, WeaponKind w) => sim.players.first.weaponSlot = handWeapons.indexOf(w);
+void arm(Sim sim, WeaponKind w) => sim.players.first.weaponSlot = weaponSlots.indexOf(w);
 
 void main() {
   test('an SMG does nothing to a tank or an armoured car', () {
@@ -195,7 +197,10 @@ void main() {
 
   test('hostiles shoot at a player in sight', () {
     final sim = bare();
-    sim.combat.actors.add(Actor(999, ActorKind.hostile, const Vec2(0, -12), Balance.hostileHp, WeaponKind.smg));
+    // Facing the player: a hostile not yet alerted sees only ahead (plan Z2a).
+    sim.combat.actors.add(
+      Actor(999, ActorKind.hostile, const Vec2(0, -12), Balance.hostileHp, WeaponKind.smg)..heading = math.pi,
+    );
     run(sim, 4);
     expect(sim.players.first.hp, lessThan(Balance.playerMaxHp));
   });

@@ -11,6 +11,24 @@ Jádro je v `lib/core/combat/`, čísla v `lib/core/balance.dart`, kreslení v `
 - Nárazy nad 4 m/s poškodí oba vozy. Vůz řízený hráčem srazí lidi.
 - Miny: nejvýš 5 najednou, kladou se za vůz, odjistí se po 1,2 s.
 
+## Pohyb a rvačka (plán Z2a)
+Logika v `lib/core/sim.dart` (pohyb), `lib/core/combat/melee.dart` (rány) a `lib/core/knock.dart` (odhození, omráčení); čísla v sekci `movement` v `balance.dart`.
+
+- **Rozjezd:** plné tempo za 0,12 s, zastavení za 0,08 s. Proti zdi rychlost zmizí, nenahromadí se.
+- **Sprint:** držet Ctrl, L3, nebo stick až na okraj (nad 95 %). 1,5× tempo, výdrž 4 s, dobíjí se 0,5 s za s; po vyčerpání jde znovu až s 1 s v zásobě.
+- **Úskok** (tlačítko Úskok, dřív Skok): kotoul 4 m za 0,35 s, prvních 0,2 s hráče nic nezasáhne (kulky proletí, výbuch neublíží), pak pauza 0,6 s. U lodi v dosahu nebo když je do 3 m před hráčem plot, živý plot nebo břeh, tlačítko skočí jako dřív.
+- **Pěsti:** vždy ve slotu 0 (klávesa 1), bez nábojů. Kombinace levá, pravá, kop za 12, 12, 22; dosah 1,4 m, výseč 100°. Další rána do 0,7 s pokračuje v kombinaci. Rána natočí hráče k nejbližšímu soupeři do 3,5 m ve výseči 60°.
+- **Pažba:** se střelnou zbraní a soupeřem do 1,2 m před sebou hráč udeří pažbou (14) místo výstřelu, bez nábojů.
+- **Odhození a omráčení:** rána, výbuch a pomalé auto (1–3 m/s) hodí člověka dozadu a omráčí ho na 0,5 s, kop na 1,2 s a srazí ho na zem. Platí pro hráče, nepřátele, partu, policii i chodce. Omráčený nejedná; chodec pak utíká.
+- **Tichý zásah:** rána zezadu (do 60° od zad) do toho, kdo o hráči neví, ho složí hned. Nedělá hluk; zločin se počítá, jen když to někdo viděl. Neví o hráči: nepřítel bez poplachu, policista, když hráč není hledaný, chodec, který neutíká.
+- **Pozornost nepřátel:** bez poplachu vidí jen dopředu (±70°). Poplach na 6 s: když hráče uvidí, když je zasáhne rána nebo když slyší střelbu do 25 m; pak vidí dokola.
+- **Nepřátelé zblízka:** do 2 m přejdou na pěsti (10 za ránu, každých 0,8 s).
+- **Chodci:** kdo do nich vrazí, ten je odstrčí.
+- **Ovladač:** L2 drží zámek na nejbližším soupeři do 20 m, kamera drží oba v záběru.
+- **Obraz a zvuk:** zásah zastaví hru na 3 snímky a krátce otřese kamerou. Kotoul zvedá prach, omráčenému krouží nad hlavou hvězdičky, sražený leží. Zvuky `punch.wav` a `whoosh.wav` z `tool/audio/make_sounds.py`, vibrace při zásahu.
+- Uložená hra má verzi 8: sloty zbraní se posunuly o pěsti, starší uložení posune slot o jeden.
+- Testy `test/core/movement_test.dart`, průchod se snímky `integration_test/melee_tour_test.dart`.
+
 ## Míření (plán §7)
 - Bez cíle se střílí po směru postavy s domířením na nejbližšího nepřítele v kuželu.
 - Ťuknutí do světa zamkne cíl nebo bod. Ťuknutí na zámek ho zruší.

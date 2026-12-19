@@ -95,7 +95,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get btnVehicle => 'Car';
 
   @override
-  String get btnJump => 'Jump';
+  String get btnJump => 'Roll';
 
   @override
   String get btnDeck => 'Deck';
@@ -174,6 +174,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get msgCarjacked => 'The driver ran off. The car is yours.';
+
+  @override
+  String get weaponFists => 'Fists';
 
   @override
   String get weaponPistol => 'Pistol';
@@ -522,6 +525,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get msgRoofFall => 'Ouch! That was a long way down.';
+
+  @override
+  String get msgTakedown => 'Taken down quietly.';
 
   @override
   String get pauseTitle => 'Pause';
@@ -908,6 +914,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get padNone => '–';
 
   @override
+  String get padSprint => 'sprint';
+
+  @override
+  String get padLock => 'lock onto a foe';
+
+  @override
   String get padRotate => 'Landscape with a controller';
 
   @override
@@ -931,7 +943,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get kbLeftButton => 'Left button';
 
   @override
-  String get kbWheel => 'Wheel, Q / C, 1–5';
+  String get kbWheel => 'Wheel, Q / C, 1–6';
 
   @override
   String get kbSpace => 'Space';
@@ -1120,7 +1132,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get speedUnit => 'km/h';
 
   @override
-  String get weaponBarHint => 'Tap a weapon, or press 1–5';
+  String get weaponBarHint => 'Tap a weapon, or press 1–6 (1 = fists)';
 
   @override
   String get tipsTitle => 'Tips';
@@ -1273,4 +1285,12 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get tipHated =>
       'A district where you kill people starts to hate you. Only an Amends job from a dispatch makes it right.';
+
+  @override
+  String get tipMelee =>
+      'Fists are in the first slot: left, right, kick. With a gun in hand you hit with the butt up close. A blow from behind on someone who does not know about you takes them down quietly.';
+
+  @override
+  String get tipRoll =>
+      'Roll: for a moment nothing hits you. At a fence or a boat the button jumps. Sprint: the stick to its edge, Ctrl, or L3 on a controller; L2 locks onto a foe.';
 }

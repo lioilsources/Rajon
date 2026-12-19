@@ -86,6 +86,64 @@ abstract final class Balance {
   static const double jumpDistance = 3;
   static const double jumpCooldown = 0.8;
 
+  // ---------------------------------------------------------------- movement (plan Z2a)
+
+  /// On foot: full pace after [walkAccelTime] s, standing after [walkStopTime] s.
+  static const double walkAccelTime = 0.12, walkStopTime = 0.08;
+
+  /// Sprint (held): [sprintFactor] times the pace for up to [sprintTime] s, refilled at
+  /// [sprintRecover] s per s; run dry, it starts again only with [sprintRestart] s in hand.
+  /// On a touch stick pushed past [sprintDeflection] of its reach.
+  static const double sprintFactor = 1.5, sprintTime = 4, sprintRecover = 0.5, sprintRestart = 1;
+  static const double sprintDeflection = 0.95;
+
+  /// The roll (the jump button on the ground): [rollDistance] m in [rollTime] s, untouchable
+  /// for the first [rollSafe] s, then a pause of [rollPause] s.
+  static const double rollDistance = 4, rollTime = 0.35, rollSafe = 0.2, rollPause = 0.6;
+
+  /// Fists: left, right, kick. Reach in metres and half the hit sector (50°, radians).
+  static const List<double> comboDamage = [12, 12, 22];
+  static const double meleeReach = 1.4, meleeCone = 0.8727;
+
+  /// Between two blows, after a kick, and how long the combo waits for the next blow.
+  static const double meleeGap = 0.28, kickRecover = 0.55, comboWindow = 0.7;
+
+  /// With a gun in hand a foe this close gets the butt.
+  static const double buttReach = 1.2, buttDamage = 14;
+
+  /// A blow turns the player to the nearest foe within this reach and half-sector (30°, radians).
+  static const double meleeTurnReach = 3.5, meleeTurnCone = 0.5236;
+
+  /// Stunned after a blow, a blast or a slow car; after a kick longer and on the ground.
+  static const double stunTime = 0.5, kickStun = 1.2;
+
+  /// Thrown back at these speeds (m/s); the push dies out at [pushDecay] per s.
+  static const double meleePush = 3, kickPush = 8, blastPush = 9, carPush = 5, pushDecay = 9;
+
+  /// A car this slow (m/s, up to [runOverSpeed]) knocks people over without hurting them.
+  static const double carKnockMin = 1;
+
+  /// A blow from behind (within [takedownCone], 60°, of the back) on someone who does not know about
+  /// the player drops them at once and silently.
+  static const double takedownCone = 1.0472;
+
+  /// Hostiles: within [fistsRange] they fight with fists, for [hostilePunch] every [hostilePunchEvery] s.
+  static const double fistsRange = 2, hostilePunch = 10, hostilePunchEvery = 0.8;
+
+  /// Hostiles not yet alerted see only ahead (half-angle 70°); alerted, all round for [alertTime] s.
+  static const double hostileFront = 1.2217, alertTime = 6;
+
+  /// Walking into a walker shoves them aside.
+  static const double shoveReach = 0.8, shovePush = 3, shoveStun = 0.25;
+
+  /// L2 on a controller locks onto the nearest foe this close.
+  static const double padLockReach = 20;
+
+  /// A blow that lands freezes the picture for this many frames and shakes the camera this far
+  /// (metres) for this long.
+  static const int hitStopFrames = 3;
+  static const double shakeReach = 0.12, shakeTime = 0.18;
+
   /// Reach for getting into a vehicle or onto a boat, from the hull edge.
   static const double boardReach = 2.5;
 
@@ -459,6 +517,7 @@ abstract final class Balance {
 
   /// Weapon table (plan §8.3); speeds and reaches are game choices.
   static const Map<WeaponKind, WeaponSpec> weapons = {
+    WeaponKind.fists: WeaponSpec(damageKind: DamageKind.impact, damage: 12, rate: 3.5, speed: 0, range: 1.4),
     WeaponKind.pistol: WeaponSpec(
       damageKind: DamageKind.bullet,
       damage: 18,

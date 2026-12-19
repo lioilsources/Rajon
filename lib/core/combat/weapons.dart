@@ -8,8 +8,8 @@ enum DamageKind { bullet, blast, fire, impact }
 /// How a target takes damage.
 enum Toughness { normal, armored, tank }
 
-/// Hand weapons first (in cycling order), then vehicle guns.
-enum WeaponKind { pistol, smg, grenade, rocket, flamer, mg, cannon }
+/// Fists, hand weapons (in cycling order), then vehicle guns.
+enum WeaponKind { fists, pistol, smg, grenade, rocket, flamer, mg, cannon }
 
 /// Fixed properties of a weapon.
 class WeaponSpec {
@@ -52,7 +52,13 @@ class WeaponSpec {
   bool get unlimited => ammoCap == 0;
 }
 
-/// Hand weapons in cycling order.
+/// The weapon bar: fists always in slot 0 (plan Z2a), then the hand weapons.
+const List<WeaponKind> weaponSlots = [WeaponKind.fists, ...handWeapons];
+
+/// The slot the game starts with (the pistol).
+const int startSlot = 1;
+
+/// Hand weapons that take ammunition, in cycling order (shops, pickups, upgrades).
 const List<WeaponKind> handWeapons = [
   WeaponKind.pistol,
   WeaponKind.smg,

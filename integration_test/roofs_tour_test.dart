@@ -39,7 +39,7 @@ void main() {
     game.touch.interact = false;
     expect(p.roof, 0);
     await run(hold.toDouble()); // scene 2: on the roof
-    p.weaponSlot = handWeapons.indexOf(WeaponKind.grenade);
+    p.weaponSlot = weaponSlots.indexOf(WeaponKind.grenade);
     final down = roof.foot + (roof.foot - roof.top) * 4;
     sim.step([PlayerIntent(fire: true, aimPoint: down)]);
     await run(1.2); // scene 3: the grenade lands below

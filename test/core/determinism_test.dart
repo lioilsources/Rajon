@@ -56,12 +56,13 @@ void main() {
     expect(b.fingerprint(), a.fingerprint());
   });
 
-  test('walking one second covers walkSpeed metres', () {
+  test('walking one second covers walkSpeed metres, less the build-up', () {
     final sim = Sim();
     for (var i = 0; i < Balance.ticksPerSecond; i++) {
       sim.step(const [PlayerIntent(move: Vec2(1, 0))]);
     }
-    expect(sim.players.first.pos.x, closeTo(Balance.walkSpeed, 1e-9));
+    // Full pace comes after walkAccelTime: on average half of it is lost (plan Z2a).
+    expect(sim.players.first.pos.x, closeTo(Balance.walkSpeed * (1 - Balance.walkAccelTime / 2), 0.06));
     expect(sim.players.first.heading, closeTo(math.pi / 2, 1e-9));
   });
 }

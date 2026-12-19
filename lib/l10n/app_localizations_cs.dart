@@ -95,7 +95,7 @@ class AppLocalizationsCs extends AppLocalizations {
   String get btnVehicle => 'Vůz';
 
   @override
-  String get btnJump => 'Skok';
+  String get btnJump => 'Úskok';
 
   @override
   String get btnDeck => 'Paluba';
@@ -174,6 +174,9 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get msgCarjacked => 'Řidič utekl, auto je tvoje.';
+
+  @override
+  String get weaponFists => 'Pěsti';
 
   @override
   String get weaponPistol => 'Pistole';
@@ -522,6 +525,9 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get msgRoofFall => 'Au! Ze střechy to bolí.';
+
+  @override
+  String get msgTakedown => 'Potichu složen.';
 
   @override
   String get pauseTitle => 'Pauza';
@@ -908,6 +914,12 @@ class AppLocalizationsCs extends AppLocalizations {
   String get padNone => '–';
 
   @override
+  String get padSprint => 'sprint';
+
+  @override
+  String get padLock => 'zamknout soupeře';
+
+  @override
   String get padRotate => 'S ovladačem otočit na šířku';
 
   @override
@@ -931,7 +943,7 @@ class AppLocalizationsCs extends AppLocalizations {
   String get kbLeftButton => 'Levé tlačítko';
 
   @override
-  String get kbWheel => 'Kolečko, Q / C, 1–5';
+  String get kbWheel => 'Kolečko, Q / C, 1–6';
 
   @override
   String get kbSpace => 'Mezerník';
@@ -1120,7 +1132,7 @@ class AppLocalizationsCs extends AppLocalizations {
   String get speedUnit => 'km/h';
 
   @override
-  String get weaponBarHint => 'Ťukni na zbraň, nebo zmáčkni 1–5';
+  String get weaponBarHint => 'Ťukni na zbraň, nebo zmáčkni 1–6 (1 = pěsti)';
 
   @override
   String get tipsTitle => 'Tipy';
@@ -1271,4 +1283,12 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get tipHated => 'Čtvrť, kde zabíjíš lidi, tě začne nenávidět. Smířit se dá jen zakázkou Smír z dispečinku.';
+
+  @override
+  String get tipMelee =>
+      'Pěsti jsou v prvním slotu: levá, pravá, kop. Se zbraní v ruce udeříš zblízka pažbou. Rána zezadu do někoho, kdo o tobě neví, ho složí potichu.';
+
+  @override
+  String get tipRoll =>
+      'Úskok je kotoul: na chvíli tě nic nezasáhne. U plotu nebo u lodi tlačítko skočí. Sprint: stick až na okraj, Ctrl, na ovladači L3; L2 zamkne soupeře.';
 }

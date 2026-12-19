@@ -302,7 +302,7 @@ void main() {
     final sim = lawful();
     sim.law.crime(Crime.copHit, sim.spawnPoint, seen: true);
     final copy = Sim.fromJson(sim.toJson(), collision: sim.collision, world: world);
-    expect(sim.toJson()['v'], 7);
+    expect(sim.toJson()['v'], Sim.saveVersion);
     expect((copy.law.wanted, copy.law.heat, copy.law.armed), (sim.law.wanted, sim.law.heat, true));
   });
 }

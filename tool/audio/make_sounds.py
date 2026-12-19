@@ -123,6 +123,13 @@ def sounds() -> dict[str, np.ndarray]:
     hi = sum(np.sin(2 * np.pi * 585 * k * x) / k for k in (1, 3, 5))
     lo = sum(np.sin(2 * np.pi * 440 * k * x) / k for k in (1, 3, 5))
     s["siren"] = lowpass(np.concatenate([hi, lo, hi, lo]), 3500) * 0.6
+    # Fists (plan Z2a): a dull thud with a slap on top, and the swish of a blow or a roll.
+    x = t(0.14)
+    thud = np.sin(2 * np.pi * (140 - 60 * x) * x) * env(len(x), 0.001, 0.035)
+    slap = lowpass(noise(np.random.default_rng(21), 0.14), 2400) * env(len(x), 0.0005, 0.012)
+    s["punch"] = thud * 1.4 + slap * 0.9
+    x = t(0.22)
+    s["whoosh"] = lowpass(noise(np.random.default_rng(22), 0.22), 1400) * np.sin(np.pi * x / 0.22) ** 2
     return s
 
 
@@ -153,7 +160,7 @@ def write(name: str, x: np.ndarray, loop: bool = False) -> None:
 
 # Since the sound plan (Prompts/08-PLAN-zvuk.md) only the interface tones come from here; the
 # rest is generated on SPARK by gen_spark.py and must not be overwritten.
-TONES = ("click", "pickup", "cash", "refuse", "done", "fail", "beep", "siren")
+TONES = ("click", "pickup", "cash", "refuse", "done", "fail", "beep", "siren", "punch", "whoosh")
 
 
 def main() -> None:

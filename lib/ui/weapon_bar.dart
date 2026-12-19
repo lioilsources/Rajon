@@ -27,7 +27,7 @@ class WeaponBar extends StatelessWidget {
       key: const Key('weaponBar'),
       mainAxisSize: MainAxisSize.min,
       children: [
-        for (var i = 0; i < handWeapons.length; i++)
+        for (var i = 0; i < weaponSlots.length; i++)
           Padding(
             padding: const EdgeInsets.only(right: 4),
             child: GestureDetector(
@@ -35,9 +35,9 @@ class WeaponBar extends StatelessWidget {
               behavior: HitTestBehavior.opaque,
               onTap: () => game.touch.weaponSlot = i,
               child: _Slot(
-                kind: handWeapons[i],
-                ammo: player.ammo[handWeapons[i]] ?? 0,
-                tier: player.tierOf(handWeapons[i]),
+                kind: weaponSlots[i],
+                ammo: weaponSlots[i] == WeaponKind.fists ? null : player.ammo[weaponSlots[i]] ?? 0,
+                tier: player.tierOf(weaponSlots[i]),
                 selected: player.weaponSlot == i,
               ),
             ),
@@ -52,7 +52,7 @@ class _Slot extends StatelessWidget {
 
   final WeaponKind kind;
 
-  /// Rounds left, null for an unlimited vehicle gun.
+  /// Rounds left, null for fists and an unlimited vehicle gun.
   final int? ammo;
   final int tier;
   final bool selected;
@@ -114,6 +114,12 @@ class WeaponIconPainter extends CustomPainter {
     RRect box(double l, double t, double r, double b) =>
         RRect.fromLTRBR(l * w, t * h, r * w, b * h, Radius.circular(h * 0.08));
     switch (kind) {
+      case WeaponKind.fists:
+        // A fist from the side: the knuckles and the thumb.
+        canvas
+          ..drawRRect(box(0.32, 0.22, 0.7, 0.8), fill)
+          ..drawRRect(box(0.62, 0.3, 0.76, 0.72), fill)
+          ..drawRRect(box(0.24, 0.5, 0.5, 0.68), fill);
       case WeaponKind.pistol:
         canvas
           ..drawRRect(box(0.25, 0.2, 0.75, 0.45), fill)

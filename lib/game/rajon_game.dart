@@ -37,6 +37,16 @@ import 'world_renderer.dart';
 
 /// Flame shell around the pure [Sim]: turns input into intents, runs fixed
 /// steps and draws. It reads the simulation and never changes it directly.
+/// Events that bring no message to the screen.
+const Set<SimEventKind> _silentEvents = {
+  SimEventKind.tramBell,
+  SimEventKind.thunder,
+  SimEventKind.horn,
+  SimEventKind.punch,
+  SimEventKind.swing,
+  SimEventKind.roll,
+};
+
 class RajonGame extends FlameGame with KeyboardEvents {
   @override
   Future<void> onLoad() async {
@@ -133,6 +143,13 @@ class RajonGame extends FlameGame with KeyboardEvents {
   KeyboardState _keys = KeyboardState.none;
   int _stepsRun = 0;
   double _drawMicros = 0;
+
+  /// A blow that hit (plan Z2a): frames the game stands still, and seconds the camera shakes.
+  int _hitStop = 0;
+  double _shake = 0;
+
+  /// L2 held on a controller locks onto the nearest foe (plan Z2a).
+  bool _padLocked = false;
 
   /// Aim lock (plan §7): on a hostile while it lives, or on a point.
   Actor? _lockActor;
@@ -348,6 +365,14 @@ class RajonGame extends FlameGame with KeyboardEvents {
     if (f.active && !padActive.value) padActive.value = true;
     final atDoor = f.interact && !_padFrame.interact ? sim.shops.siteAt(sim.players.first) : null;
     _padFrame = f;
+    // L2 locks onto the nearest foe while held, and lets go on release.
+    if (f.lock && !_padLocked) {
+      _lockActor = sim.combat.foeNear(sim.players.first.pos, Balance.padLockReach);
+      _lockPoint = null;
+    } else if (!f.lock && _padLocked) {
+      _lockActor = null;
+    }
+    _padLocked = f.lock;
     if (f.pause) onPadPause?.call();
     if (f.map) onPadMap?.call();
     if (f.info) onPadInfo?.call();
@@ -386,6 +411,7 @@ class RajonGame extends FlameGame with KeyboardEvents {
       fire: touch.fire || touch.mouseDown || stickFire || g.fire,
       fireAt: _fireAt,
       jump: (k.jump && !_driving) || touch.jump || g.jump,
+      sprint: k.sprint || g.sprint || (!keyMove && touch.move.length >= Balance.sprintDeflection),
       vehicle: k.vehicle || touch.vehicle || g.vehicle,
       deck: k.deck || touch.deck || g.deck,
       interact: (k.interact && !atDoor) || touch.interact || padInteract,
@@ -410,6 +436,9 @@ class RajonGame extends FlameGame with KeyboardEvents {
     // Dragging the world moves the camera the other way, like a map.
     var look = _keyLook + (touch.look.length > Balance.lookDragThreshold ? touch.look * -pxToM : Vec2.zero);
     look = look + _padFrame.look * max;
+    // Locked on with L2: the camera keeps the player and the foe in view.
+    final foe = _lockActor;
+    if (_padLocked && foe != null && !_driving) look = look + (foe.pos - sim.players.first.pos) * 0.5;
     if (look.length > max) look = look * (max / look.length);
     if (_keyLook.length > max) _keyLook = _keyLook * (max / _keyLook.length);
     return look;
@@ -428,7 +457,13 @@ class RajonGame extends FlameGame with KeyboardEvents {
     _readPad();
     var intent = _intent();
     final fly = flyMode.value;
-    _stepsRun = _stepper.advance(dt);
+    // Hit stop: a few frames frozen after a blow lands; that time is not made up for.
+    if (_hitStop > 0) {
+      _hitStop--;
+      _stepsRun = 0;
+    } else {
+      _stepsRun = _stepper.advance(dt);
+    }
     for (var i = 0; i < _stepsRun; i++) {
       sim.dayNight = Settings.dayNight.value;
       sim.weatherOn = Settings.weather.value;
@@ -439,6 +474,13 @@ class RajonGame extends FlameGame with KeyboardEvents {
         intent = _intent();
       }
     }
+    for (final e in sim.events) {
+      if (e.kind == SimEventKind.punch || e.kind == SimEventKind.takedown) {
+        _hitStop = Balance.hitStopFrames;
+        _shake = Balance.shakeTime;
+      }
+    }
+    if (_shake > 0) _shake = math.max(0, _shake - dt);
     renderer.aimMark = aimLock;
     _streetNames();
     renderer.jobTarget = sim.jobs.active?.target ?? sim.gang.target;
@@ -446,9 +488,7 @@ class RajonGame extends FlameGame with KeyboardEvents {
     _out.play(_feel.frame(sim, sim.events, dt));
     radio.update(driving: _driving && !fly);
     if (sim.events.isNotEmpty) {
-      final shown = sim.events.where(
-        (e) => e.kind != SimEventKind.tramBell && e.kind != SimEventKind.thunder && e.kind != SimEventKind.horn,
-      );
+      final shown = sim.events.where((e) => !_silentEvents.contains(e.kind));
       if (shown.isNotEmpty) lastEvent.value = shown.last;
       sim.events.clear();
     }
@@ -488,7 +528,12 @@ class RajonGame extends FlameGame with KeyboardEvents {
       ..reset()
       ..start();
     renderer.heightFactor = Settings.buildingHeight.value;
-    if (size.x > 0) renderer.render(canvas, Size(size.x, size.y), sim, _rig.pos.x, _rig.pos.y, viewWidth: viewWidth);
+    // The camera shakes a little after a blow (drawing only).
+    final k = _shake / Balance.shakeTime * Balance.shakeReach;
+    final sx = k * math.sin(sim.time * 97), sy = k * math.cos(sim.time * 83);
+    if (size.x > 0) {
+      renderer.render(canvas, Size(size.x, size.y), sim, _rig.pos.x + sx, _rig.pos.y + sy, viewWidth: viewWidth);
+    }
     super.render(canvas);
     _watch.stop();
     _drawMicros = _watch.elapsedMicroseconds.toDouble();

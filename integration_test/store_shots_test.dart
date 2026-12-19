@@ -107,7 +107,7 @@ void main() {
     // 3: a grenade bursts among them; the frame is frozen on the blast.
     // The blast is placed among them, harmless: a real throw in this street
     // tends to hit the car and hurt the crew.
-    p.weaponSlot = handWeapons.indexOf(WeaponKind.grenade);
+    p.weaponSlot = weaponSlots.indexOf(WeaponKind.grenade);
     sim.combat.blast(ahead, Balance.weapons[WeaponKind.grenade]!.radius, 0);
     await run(0.1);
     game.pauseEngine();

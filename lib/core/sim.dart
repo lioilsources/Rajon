@@ -5,6 +5,7 @@ import 'balance.dart';
 import 'combat/combat.dart';
 import 'combat/weapons.dart';
 import 'intent.dart';
+import 'knock.dart';
 import 'law/law.dart';
 import 'map/collision_map.dart';
 import 'map/world_data.dart';
@@ -24,10 +25,35 @@ import 'weather.dart';
 
 /// One player's state. Players are a list (length one for now) so multiplayer
 /// can be added without a global "the player".
-class PlayerState {
+class PlayerState with Knock {
   PlayerState({required this.pos, this.heading = 0});
 
+  @override
   Vec2 pos;
+
+  /// Walking velocity, m/s (plan Z2a): it builds up and dies down quickly.
+  Vec2 vel = Vec2.zero;
+
+  /// Sprint left, seconds; run dry it waits for [Balance.sprintRestart].
+  double stamina = Balance.sprintTime;
+  bool tired = false, sprinting = false;
+
+  /// A roll in progress: time left and direction; then a pause.
+  double rollLeft = 0, rollCooldown = 0;
+  Vec2 rollDir = Vec2.zero;
+
+  bool get rolling => rollLeft > 0;
+
+  /// The first part of a roll: nothing hits the player.
+  bool get untouchable => rollLeft > Balance.rollTime - Balance.rollSafe;
+
+  /// Fists: the next blow of the combo (0 left, 1 right, 2 kick) and how long it waits.
+  int combo = 0;
+  double comboLeft = 0;
+
+  /// The last blow and its age, for drawing and sound.
+  Strike? strike;
+  double strikeAge = 0;
 
   /// Radians, 0 = north, clockwise positive.
   double heading;
@@ -56,12 +82,12 @@ class PlayerState {
   /// Carries a full jerrycan, poured in on getting into a car with little fuel (plan Z1).
   bool jerrycan = false;
 
-  /// Selected hand weapon (index in [handWeapons]) and ammunition per weapon.
-  int weaponSlot = 0;
+  /// Selected slot (index in [weaponSlots]) and ammunition per hand weapon.
+  int weaponSlot = startSlot;
   final Map<WeaponKind, int> ammo = {for (final w in handWeapons) w: Balance.weapons[w]!.ammoStart};
   double fireCool = 0;
 
-  WeaponKind get weapon => handWeapons[weaponSlot];
+  WeaponKind get weapon => weaponSlots[weaponSlot];
 
   /// Upgrade tier per hand weapon, 0 (as bought) to [Balance.weaponTierMax] (plan M7 §2.2).
   final Map<WeaponKind, int> tier = {};
@@ -131,6 +157,12 @@ enum SimEventKind {
   jerrycan,
   gangBeaten,
   horn,
+
+  /// Fists and the roll (plan Z2a): a blow that hit, one that missed, a silent takedown, a roll.
+  punch,
+  swing,
+  takedown,
+  roll,
 
   /// The law (plan Z3).
   wantedUp,
@@ -537,24 +569,41 @@ class Sim implements TrafficHost, RailHost {
     final hornPress = intent.horn && !p._prevHorn;
     p._prevHorn = intent.horn;
     if (p.jumpCooldown > 0) p.jumpCooldown = math.max(0, p.jumpCooldown - _dt);
+    if (p.rollCooldown > 0) p.rollCooldown = math.max(0, p.rollCooldown - _dt);
+    p.strikeAge += _dt;
 
     final v = vehicleById(p.vehicleId);
+    if (v != null) {
+      p
+        ..stunLeft = 0
+        ..rollLeft = 0
+        ..vel = Vec2.zero;
+    }
+    // Stunned: slides with the hit and does nothing else (plan Z2a).
+    if (v == null && p.stepStun(collision, _dt, slide: p.roof == null)) {
+      p.vel = Vec2.zero;
+      if (p.roof == null) p.pos = _pushOutOfVehicles(p.pos, p.pos);
+      return;
+    }
     if (v == null && p.roof != null) {
       _onRoof(p, intent, jumpPress, interactPress);
       return;
     }
-    if (v == null && interactPress && !p.jumping && _climb(p)) return;
+    if (v == null && interactPress && !p.jumping && !p.rolling && _climb(p)) return;
     if (v == null) {
       if (p.jumping) {
         _continueJump(p);
-      } else if (jumpPress && p.jumpCooldown == 0) {
-        _startJump(p, intent.move);
+      } else if (p.rolling) {
+        _continueRoll(p);
+      } else if (jumpPress && p.jumpCooldown == 0 && p.rollCooldown == 0) {
+        // One button: a jump over a low obstacle or onto a boat, else a roll (plan Z2a).
+        _leapsOver(p, intent.move) ? _startJump(p, intent.move) : _startRoll(p, intent.move);
       } else {
-        _walk(p, intent.move);
+        _walk(p, intent.move, sprint: intent.sprint);
         final aim = intent.aimDir;
         if (aim != null && aim.length > 0.2) p.heading = headingOf(aim);
       }
-      if (vehiclePress && !p.jumping) _board(p);
+      if (vehiclePress && !p.jumping && !p.rolling) _board(p);
       return;
     }
 
@@ -668,12 +717,69 @@ class Sim implements TrafficHost, RailHost {
     if (aim != null && aim.length > 0.2) p.heading = headingOf(aim);
   }
 
-  void _walk(PlayerState p, Vec2 move) {
+  /// Walking with a quick build-up and stop, and the sprint (plan Z2a).
+  void _walk(PlayerState p, Vec2 move, {bool sprint = false}) {
     final m = move.clampedToUnit();
-    if (m.length == 0) return;
-    final target = p.pos + m * (Balance.walkSpeed * _dt);
-    p.pos = _pushOutOfVehicles(collision.move(p.pos, target, Balance.personRadius), p.pos);
-    p.heading = headingOf(m);
+    p.sprinting = sprint && m.length > 0.5 && !p.tired && p.stamina > 0;
+    if (p.sprinting) {
+      p.stamina = math.max(0, p.stamina - _dt);
+      if (p.stamina == 0) p.tired = true;
+    } else {
+      p.stamina = math.min(Balance.sprintTime, p.stamina + Balance.sprintRecover * _dt);
+      if (p.tired && p.stamina >= Balance.sprintRestart) p.tired = false;
+    }
+    final pace = Balance.walkSpeed * (p.sprinting ? Balance.sprintFactor : 1);
+    final want = m * pace;
+    final rate = m.length > 0 ? Balance.walkSpeed / Balance.walkAccelTime : Balance.walkSpeed / Balance.walkStopTime;
+    final dv = want - p.vel;
+    final most = rate * _dt;
+    p.vel = dv.length <= most ? want : p.vel + dv * (most / dv.length);
+    if (m.length > 0) p.heading = headingOf(m);
+    if (p.vel.length < 1e-6) {
+      p.vel = Vec2.zero;
+      return;
+    }
+    final from = p.pos;
+    p.pos = _pushOutOfVehicles(collision.move(from, from + p.vel * _dt, Balance.personRadius), from);
+    // Against a wall the speed goes too, so it does not build up there.
+    p.vel = (p.pos - from) * (1 / _dt);
+  }
+
+  /// The jump button jumps (not rolls) towards a boat in reach or over a fence, hedge or the
+  /// water's edge right ahead.
+  bool _leapsOver(PlayerState p, Vec2 move) {
+    final dir = _facing(p, move);
+    for (final v in vehicles) {
+      if (v.spec.boat && v.hullDistance(p.pos) < Balance.jumpDistance + 0.5) return true;
+    }
+    final end = p.pos + dir * Balance.jumpDistance;
+    return !collision.clearLine(p.pos, end) && collision.clearLine(p.pos, end, ignore: _jumpIgnore);
+  }
+
+  Vec2 _facing(PlayerState p, Vec2 move) {
+    final m = move.clampedToUnit();
+    return m.length > 0.1 ? m * (1 / m.length) : Vec2(math.sin(p.heading), -math.cos(p.heading));
+  }
+
+  void _startRoll(PlayerState p, Vec2 move) {
+    p
+      ..rollDir = _facing(p, move)
+      ..rollLeft = Balance.rollTime
+      ..heading = headingOf(_facing(p, move));
+    events.add(SimEvent(SimEventKind.roll, at: p.pos));
+  }
+
+  void _continueRoll(PlayerState p) {
+    final step = math.min(_dt, p.rollLeft);
+    final from = p.pos;
+    final to = from + p.rollDir * (Balance.rollDistance / Balance.rollTime * step);
+    p.pos = _pushOutOfVehicles(collision.move(from, to, Balance.personRadius), from);
+    p.rollLeft -= step;
+    if (p.rollLeft > 1e-9) return;
+    p
+      ..rollLeft = 0
+      ..rollCooldown = Balance.rollPause
+      ..vel = p.rollDir * Balance.walkSpeed;
   }
 
   Vec2 _pushOutOfVehicles(Vec2 pos, Vec2 from) {
@@ -696,8 +802,7 @@ class Sim implements TrafficHost, RailHost {
   }
 
   void _startJump(PlayerState p, Vec2 move) {
-    final m = move.clampedToUnit();
-    final dir = m.length > 0.1 ? m * (1 / m.length) : Vec2(math.sin(p.heading), -math.cos(p.heading));
+    final dir = _facing(p, move);
     p.jumpFrom = p.pos;
     p.jumpVel = dir * (Balance.jumpDistance / Balance.jumpTime);
     p.jumpLeft = Balance.jumpTime;
@@ -1002,6 +1107,11 @@ class Sim implements TrafficHost, RailHost {
       h.addDouble(p.heading);
       h.addInt(p.vehicleId ?? -1);
       h.addDouble(p.jumpLeft);
+      h.addDouble(p.vel.x);
+      h.addDouble(p.vel.y);
+      h.addDouble(p.rollLeft);
+      h.addDouble(p.stunLeft);
+      h.addDouble(p.stamina);
     }
     traffic.fingerprint(h.addInt, h.addDouble);
     pedestrians.fingerprint(h.addInt, h.addDouble);
@@ -1020,8 +1130,9 @@ class Sim implements TrafficHost, RailHost {
 
   /// Version of [toJson]; a save of another version starts a new game.
   /// Versions 3 (before M7) and 4 (before M9) still load: what they lack starts from scratch.
-  static const int saveVersion = 7;
-  static const Set<int> _readable = {3, 4, 5, 6, 7};
+  /// Version 8 put the fists in slot 0 of the weapon bar (plan Z2a): older slots move up one.
+  static const int saveVersion = 8;
+  static const Set<int> _readable = {3, 4, 5, 6, 7, 8};
 
   /// Versioned, JSON-ready snapshot of the state.
   Map<String, Object> toJson() => {
@@ -1141,6 +1252,7 @@ class Sim implements TrafficHost, RailHost {
         sim.ferries.add(FerryState(ferryIds[i], world.berths[a], world.berths[b]));
       }
     }
+    final version = json['v']! as int;
     final saved = (json['players']! as List).cast<Map<String, Object?>>();
     sim.players
       ..clear()
@@ -1149,7 +1261,7 @@ class Sim implements TrafficHost, RailHost {
           PlayerState(pos: Vec2(d(p['x']), d(p['y'])), heading: d(p['h']))
             ..hp = d(p['hp'])
             ..armor = (p['armor'] as num?)?.toDouble() ?? 0
-            ..weaponSlot = (p['slot'] as int? ?? 0).clamp(0, handWeapons.length - 1)
+            ..weaponSlot = ((p['slot'] as int? ?? 0) + (version < 8 ? 1 : 0)).clamp(0, weaponSlots.length - 1)
             ..ammo.addAll({
               for (final e in ((p['ammo'] as Map?) ?? const {}).entries)
                 ?WeaponKind.values.asNameMap()[e.key]: (e.value as num).toInt(),

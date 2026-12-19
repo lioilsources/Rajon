@@ -63,7 +63,7 @@ void main() {
     // A car on the ground just outside, beyond the stairs.
     final out = r.foot + (r.foot - r.top) * (4 / (r.foot - r.top).length);
     final car = sim.addVehicle(VehicleKind.sedan, out, 0);
-    p.weaponSlot = handWeapons.indexOf(WeaponKind.grenade);
+    p.weaponSlot = weaponSlots.indexOf(WeaponKind.grenade);
     run(sim, 0.1, PlayerIntent(fire: true, aimPoint: car.pos));
     run(sim, 3);
     expect(car.hp, lessThan(car.spec.hp));

@@ -46,15 +46,15 @@ void main() {
     await run(0.8);
     await run(hold.toDouble());
     // Scene 2: a burning car and the safe circle.
-    final car = sim.vehicles.where((v) => !v.spec.boat && !v.spec.tank).reduce(
-      (a, b) => (a.pos - player.pos).length < (b.pos - player.pos).length ? a : b,
-    );
+    final car = sim.vehicles
+        .where((v) => !v.spec.boat && !v.spec.tank)
+        .reduce((a, b) => (a.pos - player.pos).length < (b.pos - player.pos).length ? a : b);
     sim.combat.damageVehicle(car, car.spec.hp * 0.85, DamageKind.bullet, car.local(car.spec.length / 2, -1));
     player.pos = car.pos + const Vec2(4, 4);
     await run(1);
     await run(hold.toDouble());
     // Scene 3: flamethrower on another car.
-    player.weaponSlot = handWeapons.indexOf(WeaponKind.flamer);
+    player.weaponSlot = weaponSlots.indexOf(WeaponKind.flamer);
     game.touch.fire = true;
     await run(1.5);
     await run(hold.toDouble());

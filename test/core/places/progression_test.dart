@@ -100,7 +100,7 @@ void main() {
     expect(sim.shops.price(p, ShopOrder(ShopItem.upgrade, pistol)), isNull, reason: 'top tier');
 
     // A shot from the upgraded pistol does more damage.
-    p.weaponSlot = pistol;
+    p.weaponSlot = weaponSlots.indexOf(WeaponKind.pistol);
     final target = sim.combat.spawnActor(ActorKind.hostile, p.pos + const Vec2(0, -4), hp: 1000);
     final hp = target.hp;
     for (var i = 0; i < 30 && target.hp == hp; i++) {

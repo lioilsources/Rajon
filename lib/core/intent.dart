@@ -17,6 +17,7 @@ class PlayerIntent {
     this.interact = false,
     this.vehicle = false,
     this.jump = false,
+    this.sprint = false,
     this.nextWeapon = false,
     this.prevWeapon = false,
     this.weaponSlot,
@@ -49,7 +50,12 @@ class PlayerIntent {
   final bool fire;
   final bool interact;
   final bool vehicle;
+
+  /// The jump button: on the ground a roll, over a low obstacle or onto a boat a jump (plan Z2a).
   final bool jump;
+
+  /// Held sprint on foot.
+  final bool sprint;
   final bool nextWeapon;
   final bool prevWeapon;
 

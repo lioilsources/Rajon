@@ -86,6 +86,8 @@ Mutants mají kloubové figurky z pevných dílů bez skinningu a pohyby jako fu
 
 ### 3.3 Z2a: jádro pohybu a rvačky (PR 1)
 
+Hotovo, popis v `docs/boj.md` (Pohyb a rvačka). Odchylky: úskok zůstal na `PlayerIntent.jump` (jedno tlačítko, jádro rozhodne), pěsti jsou slot 0 lišty `weaponSlots`, obchody dál indexují `handWeapons`.
+
 Čísla v nové sekci `movement` v `balance.dart`, logika v `lib/core/combat/`.
 
 - **Rozjezd a zastavení**: postava má rychlost, plné tempo za 0,12 s, stojí za 0,08 s. Sprint přidržením, 1,5× rychlost, výdrž 4 s, pak se dobíjí.
@@ -179,7 +181,7 @@ Nová obrazovka `lib/ui/wardrobe_screen.dart`, při nové hře a na základně:
 
 Náhled postavy ve 3D přes `flutter_scene` jako v Mutants, jen na obrazovce šatny a schovaný za rozhraní, aby šel vypnout tam, kde Flutter GPU není. Dělat až po Z4, pokud 2D náhled nebude stačit.
 
-Uložení verze 7 (recepty, gang). Testy: recept → vzhled, načtení balíčku, starší uložení dostane výchozí vzhled. Průchod `wardrobe_tour_test.dart`. Vydání v0.11.0-alpha.
+Uložení verze 9 (recepty, gang; verzi 8 vzal Z2a). Testy: recept → vzhled, načtení balíčku, starší uložení dostane výchozí vzhled. Průchod `wardrobe_tour_test.dart`. Vydání v0.11.0-alpha.
 
 ## 6. Z5: zbraně, auta a hlasy ulice
 
@@ -249,7 +251,7 @@ Loupež se nejdřív odehraje v panelu místa (časomíra, hluk, kořist), jako 
 |---|---|---|---|
 | Z1 | lišta zbraní, hrany domů a zdí, tachometr, palivo | v0.8.1-alpha | hotovo |
 | Z3 | policie, svědci, dopadení, nenáviděná čtvrť, pokuty | v0.9.0-alpha | hotovo (`docs/policie.md`) |
-| Z2a | pohyb, úskok, rvačka, omráčení, tichý zásah | — | |
+| Z2a | pohyb, úskok, rvačka, omráčení, tichý zásah | — | hotovo (`docs/boj.md`, Pohyb a rvačka) |
 | Z2b | figurka, dílna figurek, různí chodci | v0.10.0-alpha | |
 | Z4 | šatna, gang, portréty, tagy | v0.11.0-alpha | |
 | Z5 | zásobníky, motor, rychlá auta, pokřiky | v0.11.x | |

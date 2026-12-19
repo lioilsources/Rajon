@@ -73,6 +73,8 @@ String eventText(AppLocalizations l, SimEvent e) => switch (e.kind) {
   SimEventKind.tramBell => '',
   SimEventKind.thunder => '',
   SimEventKind.horn => '',
+  SimEventKind.punch || SimEventKind.swing || SimEventKind.roll => '',
+  SimEventKind.takedown => l.msgTakedown,
   SimEventKind.districtWon => l.msgDistrictWon(districtName(l, e.district ?? '')),
   SimEventKind.districtLost => l.msgDistrictLost(districtName(l, e.district ?? '')),
   SimEventKind.tribute => l.msgTribute(e.amount.round().toString()),
@@ -148,6 +150,7 @@ class JobHud extends StatelessWidget {
 /// Player-facing weapon name; null is the vest.
 String weaponName(AppLocalizations l, WeaponKind? w) => switch (w) {
   null => l.weaponVest,
+  WeaponKind.fists => l.weaponFists,
   WeaponKind.pistol => l.weaponPistol,
   WeaponKind.smg => l.weaponSmg,
   WeaponKind.grenade => l.weaponGrenade,
@@ -295,6 +298,7 @@ WeaponKind? _vehicleGun(PlayerState p, VehicleState? car) =>
 String _weaponLine(AppLocalizations l, PlayerState p, VehicleState? car) {
   final gun = _vehicleGun(p, car);
   if (gun != null) return '${weaponName(l, gun)}  ∞';
+  if (p.weapon == WeaponKind.fists) return weaponName(l, p.weapon);
   final tier = p.tierOf(p.weapon);
   final name = tier > 0 ? '${weaponName(l, p.weapon)} ${tierMark(tier)}' : weaponName(l, p.weapon);
   return '$name  ${p.ammo[p.weapon] ?? 0}';

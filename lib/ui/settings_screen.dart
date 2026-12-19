@@ -190,7 +190,16 @@ class SettingsScreen extends StatelessWidget {
             const SizedBox(height: 24),
             Text(l.tipsTitle, style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 4),
-            for (final t in [l.tipOffroad, l.tipJerrycan, l.tipSpeed, l.weaponBarHint, l.tipPolice, l.tipHated])
+            for (final t in [
+              l.tipOffroad,
+              l.tipJerrycan,
+              l.tipSpeed,
+              l.weaponBarHint,
+              l.tipPolice,
+              l.tipHated,
+              l.tipMelee,
+              l.tipRoll,
+            ])
               Padding(
                 padding: const EdgeInsets.only(bottom: 4),
                 child: Text('• $t', style: const TextStyle(color: Palette.muted)),
@@ -224,6 +233,7 @@ class KeyTable extends StatelessWidget {
         ('H · N', l.padNone, '${l.btnHorn} · ${l.btnRadio}'),
         ('X', l.padCrew, l.btnDrop),
         ('Shift + WASD', l.padLook, l.padLook),
+        ('Ctrl', l.padSprint, l.padNone),
         ('M / Tab · I', '${l.mapTitle} · ${l.kbInfo}', '${l.mapTitle} · ${l.kbInfo}'),
         ('Esc / P · F11', '${l.padPause} · ${l.fullscreenToggle}', '${l.padPause} · ${l.fullscreenToggle}'),
       ],
@@ -241,7 +251,8 @@ class PadTable extends StatelessWidget {
       (l.padLeftStick, l.padWalk, l.padSteer),
       (l.padRightStick, l.padAim, l.padLook),
       ('R2', l.btnFire, l.padThrottle),
-      ('L2', l.padNone, l.padBrake),
+      ('L2', l.padLock, l.padBrake),
+      ('L3', l.padSprint, l.padNone),
       ('A', l.btnAct, l.btnAct),
       ('B', l.btnJump, '${l.btnHorn} (${l.btnDeck})'),
       ('Y', l.btnVehicle, l.btnVehicle),
