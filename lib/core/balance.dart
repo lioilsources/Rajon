@@ -663,6 +663,10 @@ abstract final class Balance {
   /// The speedometer's top, km/h.
   static const double speedoMax = 160;
 
+  /// Height of the strip at the bottom of an upright phone that holds the weapon bar and the
+  /// car's dials; the sticks and buttons sit above it.
+  static const double hudDock = 92;
+
   /// Fuel per unit, repair per HP lost (zones come with it).
   static const double priceFuel = 0.85, priceRepair = 0.9;
 
