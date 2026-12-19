@@ -11,6 +11,7 @@ String roleName(AppLocalizations l, SiteRole r) => switch (r) {
   SiteRole.armory => l.roleArmory,
   SiteRole.harbour => l.roleHarbour,
   SiteRole.base => l.roleBase,
+  SiteRole.police => l.rolePolice,
 };
 
 /// Fictional name of a site (plan §8.6), from l10n.
@@ -24,6 +25,7 @@ String siteName(AppLocalizations l, Site s) {
     SiteRole.armory => [l.siteArmory0, l.siteArmory1, l.siteArmory2],
     SiteRole.harbour => [l.siteHarbour0, l.siteHarbour1, l.siteHarbour2, l.siteHarbour3],
     SiteRole.base => [l.siteBase0, l.siteBase1, l.siteBase2, l.siteBase3],
+    SiteRole.police => [l.sitePolice0, l.sitePolice1, l.sitePolice2, l.sitePolice3],
   };
   return names[s.index % names.length];
 }

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import '../balance.dart';
 import '../intent.dart';
+import '../law/law.dart';
 import '../map/collision_map.dart';
 import '../map/world_data.dart';
 import '../rng.dart';
@@ -11,12 +12,14 @@ import '../vec2.dart';
 import '../vehicle.dart';
 import 'weapons.dart';
 
-enum Team { player, enemy }
+/// The player's side, the gang's, and the police (plan Z3).
+enum Team { player, enemy, law }
 
 enum ShotKind { bullet, shell, rocket, grenade, flame }
 
-/// Hostiles fight the player; crew fight for them; a fare rides along; a VIP waits to be guarded.
-enum ActorKind { hostile, crew, fare, vip }
+/// Hostiles fight the player; crew fight for them; a fare rides along; a VIP waits to be guarded;
+/// a police officer runs after a wanted player (plan Z3).
+enum ActorKind { hostile, crew, fare, vip, cop }
 
 /// A hostile or a crew member (plan §8.7).
 class Actor {
@@ -51,7 +54,11 @@ class Actor {
   /// A crew member left to guard the base (M9b): stays there, does not follow.
   bool guard = false;
 
-  Team get team => kind == ActorKind.hostile ? Team.enemy : Team.player;
+  Team get team => switch (kind) {
+    ActorKind.hostile => Team.enemy,
+    ActorKind.cop => Team.law,
+    _ => Team.player,
+  };
 }
 
 /// A crew member who is not with the player: fallen, and waiting at the bar
@@ -279,7 +286,7 @@ class Combat {
     Actor? best;
     var bestD = Balance.aimReach;
     for (final a in actors) {
-      if (a.dead || a.kind != ActorKind.hostile) continue;
+      if (a.dead || !_foe(a)) continue;
       final d = a.pos - from;
       final len = d.length;
       if (len > bestD || len < 0.1) continue;
@@ -297,7 +304,7 @@ class Combat {
     Actor? best;
     var bestD = Balance.aimLockReach;
     for (final a in actors) {
-      if (a.dead || a.kind != ActorKind.hostile) continue;
+      if (a.dead || !_foe(a)) continue;
       final d = (a.pos - p).length;
       if (d < bestD) {
         best = a;
@@ -306,6 +313,9 @@ class Combat {
     }
     return best;
   }
+
+  /// Aim helps onto hostiles, and onto the police once it is after the player.
+  bool _foe(Actor a) => a.kind == ActorKind.hostile || (a.kind == ActorKind.cop && sim.law.wanted >= 2);
 
   /// Wakes the player at the nearest bistro and takes the fine (plan M5).
   void _die(PlayerState p) {
@@ -352,8 +362,10 @@ class Combat {
     double reach = 1,
     double steadier = 1,
     int shooter = -1,
+    bool lawful = false,
   }) {
     final spec = Balance.weapons[kind]!;
+    if (team == Team.player && !lawful) sim.law.crime(Crime.gunfire, from);
     var d = dir;
     if (spec.spread > 0) {
       final a = (rng.nextDouble() * 2 - 1) * spec.spread * steadier;
@@ -397,10 +409,8 @@ class Combat {
     sim.alarm(at, radius);
   }
 
-  bool lineOfSight(Vec2 a, Vec2 b) {
-    final q = _collision.move(a, b, 0.05, ignore: _shotIgnore);
-    return (q - b).length < 0.1;
-  }
+  /// Nothing a bullet stops at lies between [a] and [b].
+  bool lineOfSight(Vec2 a, Vec2 b) => _collision.clearLine(a, b, ignore: _shotIgnore);
 
   static Vec2 _unit(Vec2 v) {
     final l = v.length;
@@ -418,7 +428,7 @@ class Combat {
         if (s.left <= 0) {
           s.done = true;
           final spec = Balance.weapons[WeaponKind.grenade]!;
-          blast(s.to, spec.radius * s.reach, spec.damage * s.power);
+          blast(s.to, spec.radius * s.reach, spec.damage * s.power, by: s.team);
         }
         continue;
       }
@@ -438,7 +448,7 @@ class Combat {
         s.done = true;
         if (s.kind == ShotKind.rocket || s.kind == ShotKind.shell) {
           final spec = Balance.weapons[s.weapon]!;
-          blast(s.pos, spec.radius * s.reach, spec.damage * s.power);
+          blast(s.pos, spec.radius * s.reach, spec.damage * s.power, by: s.team);
         }
       }
     }
@@ -465,7 +475,7 @@ class Combat {
     }
 
     // People on foot.
-    if (s.team == Team.enemy) {
+    if (s.team != Team.player) {
       for (final p in sim.players) {
         if (p.vehicleId == null) person(p.pos, 0.5, () => hurtPlayer(p, damage));
       }
@@ -476,12 +486,12 @@ class Combat {
     }
     for (final w in sim.pedestrians.walkers) {
       if (w.dead) continue;
-      person(w.pos, 0.45, () => _hurtWalker(w, damage));
+      person(w.pos, 0.45, () => _hurtWalker(w, damage, byPlayer: s.team == Team.player));
     }
     // Vehicles: walk the segment.
     for (final v in sim.vehicles) {
       if (v.id == s.fromVehicle || !_near(v.pos, a, len + v.spec.length)) continue;
-      if (s.team == Team.enemy && !_occupiedByPlayer(v) && !v.wreck) continue;
+      if (s.team != Team.player && !_occupiedByPlayer(v) && !v.wreck) continue;
       final n = math.max(1, (len / 0.35).ceil());
       for (var i = 0; i <= n; i++) {
         final t = len * i / n;
@@ -500,7 +510,7 @@ class Combat {
     if (hit == null) return false;
     hit!();
     if (s.kind == ShotKind.rocket || s.kind == ShotKind.shell) {
-      blast(a + seg * (bestT / len), spec.radius * s.reach, damage);
+      blast(a + seg * (bestT / len), spec.radius * s.reach, damage, by: s.team);
     }
     return true;
   }
@@ -526,7 +536,8 @@ class Combat {
   // ---------------------------------------------------------------- damage
 
   /// Blast at [at]: damage falls to 40 % at the edge of [radius] (plan §8.3).
-  void blast(Vec2 at, double radius, double damage) {
+  /// [by] is the side whose shot or mine it was, if any.
+  void blast(Vec2 at, double radius, double damage, {Team? by}) {
     blasts.add(Blast(at, radius));
     for (final v in List.of(sim.vehicles)) {
       if (!_near(v.pos, at, radius + v.spec.length)) continue;
@@ -543,16 +554,16 @@ class Combat {
       if (p.vehicleId == null) hurtPlayer(p, falloff(p.pos));
     }
     for (final a in actors) {
-      if (!a.dead && a.vehicleId == null) _hurtActor(a, falloff(a.pos), null);
+      if (!a.dead && a.vehicleId == null) _hurtActor(a, falloff(a.pos), by);
     }
     for (final w in sim.pedestrians.walkers) {
-      if (!w.dead) _hurtWalker(w, falloff(w.pos));
+      if (!w.dead) _hurtWalker(w, falloff(w.pos), byPlayer: by == Team.player);
     }
     for (final m in List.of(mines)) {
       // Mines nearby go off too.
       if ((m.pos - at).length < radius * 0.6 && m.arm <= 0) {
         mines.remove(m);
-        blast(m.pos, Balance.mineRadius, Balance.mineDamage);
+        blast(m.pos, Balance.mineRadius, Balance.mineDamage, by: Team.player);
       }
     }
     _lastAlarm = -99;
@@ -599,6 +610,9 @@ class Combat {
   void _hurtActor(Actor a, double amount, Team? by, [int shooter = -1]) {
     if (a.dead || amount <= 0) return;
     a.hp -= amount;
+    if (a.kind == ActorKind.cop && by == Team.player) {
+      sim.law.crime(a.hp > 0 ? Crime.copHit : Crime.copKilled, a.pos, seen: a.hp > 0);
+    }
     if (a.hp > 0) return;
     a.dead = true;
     if (a.kind == ActorKind.hostile && by == Team.player) {
@@ -661,10 +675,24 @@ class Combat {
     return n;
   }
 
-  void _hurtWalker(Walker w, double amount) {
+  /// Hurts a walker; the player's doing is a deed for the police, and a death costs the
+  /// district's goodwill and money for the family (plan Z3).
+  void _hurtWalker(Walker w, double amount, {bool byPlayer = false}) {
     if (w.dead || amount <= 0) return;
     w.hp -= amount;
-    if (w.hp <= 0) sim.pedestrians.kill(w);
+    if (w.hp > 0) {
+      if (byPlayer) sim.law.crime(Crime.walkerHit, w.pos);
+      return;
+    }
+    sim.pedestrians.kill(w);
+    if (!byPlayer) return;
+    sim.law.crime(Crime.walkerKilled, w.pos);
+    sim.influence.add(w.pos, -Balance.walkerKillInfluence);
+    for (final p in sim.players) {
+      final pay = math.min(p.money, Balance.compensation / sim.players.length);
+      p.money -= pay;
+      if (pay > 0) sim.events.add(SimEvent(SimEventKind.compensation, amount: pay, at: w.pos));
+    }
   }
 
   // ---------------------------------------------------------------- vehicles
@@ -684,13 +712,14 @@ class Combat {
       }
       if (v.speed.abs() <= Balance.runOverSpeed || v.spec.boat || sim.traffic.carOf(v.id) != null) continue;
       final dmg = (v.speed.abs() - Balance.runOverSpeed) * Balance.runOverDamage;
+      final driven = sim.players.any((p) => p.vehicleId == v.id && p.atHelm);
       for (final a in actors) {
         if (a.dead || a.vehicleId != null || !_near(a.pos, v.pos, v.spec.length)) continue;
-        if (v.hullDistance(a.pos) < 0.4) _hurtActor(a, dmg, Team.player);
+        if (v.hullDistance(a.pos) < 0.4) _hurtActor(a, dmg, driven ? Team.player : null);
       }
       for (final w in sim.pedestrians.walkers) {
         if (w.dead || !_near(w.pos, v.pos, v.spec.length)) continue;
-        if (v.hullDistance(w.pos) < 0.4) _hurtWalker(w, dmg);
+        if (v.hullDistance(w.pos) < 0.4) _hurtWalker(w, dmg, byPlayer: driven);
       }
     }
   }
@@ -779,7 +808,7 @@ class Combat {
       for (final w in sim.pedestrians.walkers) {
         if (!w.dead && (w.pos - m.pos).length < Balance.mineTrigger * 0.5) go = true;
       }
-      if (go && mines.remove(m)) blast(m.pos, Balance.mineRadius, Balance.mineDamage);
+      if (go && mines.remove(m)) blast(m.pos, Balance.mineRadius, Balance.mineDamage, by: Team.player);
     }
   }
 
@@ -821,7 +850,10 @@ class Combat {
   ];
 
   /// Fires from a fixed gun of the player's side (the base turret, M9b).
-  void fireFrom(WeaponKind kind, Vec2 from, Vec2 dir) => _fire(kind, Team.player, from, dir);
+  void fireFrom(WeaponKind kind, Vec2 from, Vec2 dir) => _fire(kind, Team.player, from, dir, lawful: true);
+
+  /// Fires as [team] (a police officer, plan Z3).
+  void fireAs(WeaponKind kind, Team team, Vec2 from, Vec2 dir) => _fire(kind, team, from, dir);
 
   /// The crew gets out of [vehicleId] (parking it in the base garage).
   void crewOutOf(int vehicleId) => _crewOut(vehicleId);
@@ -895,6 +927,8 @@ class Combat {
           _crewThink(a, k++);
         case ActorKind.hostile:
           _hostileThink(a);
+        case ActorKind.cop:
+          sim.law.think(a);
         case ActorKind.fare || ActorKind.vip:
           // Passengers ride; otherwise they stand and wait.
           final v = sim.vehicleById(a.vehicleId);

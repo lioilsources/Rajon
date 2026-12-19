@@ -7,9 +7,10 @@ import '../rng.dart';
 import '../sim.dart';
 import '../vec2.dart';
 
-/// The five jobs of the prototype (plan §8.7), placed on the real map, and
-/// [clear]: drive the gang out of a corner of its district (M9c), a fourth offer.
-enum JobKind { taxi, deliver, hit, protect, bomb, clear }
+/// The five jobs of the prototype (plan §8.7), placed on the real map,
+/// [clear]: drive the gang out of a corner of its district (M9c), a fourth offer, and
+/// [amends]: a delivery for a district that hates the player (plan Z3).
+enum JobKind { taxi, deliver, hit, protect, bomb, clear, amends }
 
 /// A job a dispatch offers: where it starts ([a]), where it ends ([b]) and the pay.
 class JobOffer {
@@ -111,7 +112,7 @@ class Jobs {
     final out = <JobOffer>[];
     final kinds = [
       for (final k in JobKind.values)
-        if (k != JobKind.clear) k,
+        if (k != JobKind.clear && k != JobKind.amends) k,
     ];
     for (var i = 0; i < Balance.jobOffers && _points.isNotEmpty; i++) {
       final kind = kinds.removeAt(r.nextInt(kinds.length));
@@ -125,7 +126,29 @@ class Jobs {
     }
     final clear = _clearOffer(r);
     if (clear != null) out.add(clear);
+    final amends = _amendsOffer(r);
+    if (amends != null) out.add(amends);
     return out;
+  }
+
+  /// "Make amends": carry something across the first district that hates the player (plan Z3).
+  JobOffer? _amendsOffer(Rng r) {
+    final inf = sim.influence;
+    for (var i = 0; i < inf.values.length; i++) {
+      if (!inf.hated(i)) continue;
+      final there = [
+        for (final p in _points)
+          if (inf.at(p) == i) p,
+      ];
+      if (there.length < 2) continue;
+      final a = there[r.nextInt(there.length)];
+      var b = there[r.nextInt(there.length)];
+      for (var k = 0; k < 20 && (b - a).length < Balance.jobLegMin / 2; k++) {
+        b = there[r.nextInt(there.length)];
+      }
+      return JobOffer(JobKind.amends, a, b, Balance.amendsReward);
+    }
+    return null;
   }
 
   /// "Drive the gang out": a road point in the gang's district, away from its seat;
@@ -205,7 +228,7 @@ class Jobs {
                 .id,
           );
         }
-      case JobKind.deliver || JobKind.bomb:
+      case JobKind.deliver || JobKind.bomb || JobKind.amends:
         break;
     }
     sim.events.add(SimEvent(SimEventKind.jobTaken, job: o.kind));
@@ -285,12 +308,13 @@ class Jobs {
           }
           if (fare.vehicleId == p.vehicleId && _stoppedNear(p, o.b, Balance.jobReach)) _pay(p, o.reward);
         }
-      case JobKind.deliver:
+      case JobKind.deliver || JobKind.amends:
         if (!_stoppedNear(p, j.target, Balance.jobReach)) return;
         if (j.stage == 0) {
           j.stage = 1;
           sim.events.add(const SimEvent(SimEventKind.parcelIn));
         } else {
+          if (o.kind == JobKind.amends) sim.influence.restore(sim.influence.at(o.b));
           _pay(p, o.reward);
         }
       case JobKind.hit:

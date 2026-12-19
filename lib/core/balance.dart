@@ -188,6 +188,17 @@ abstract final class Balance {
       fuelUse: 0.35,
       seats: 4,
     ),
+    VehicleKind.police: VehicleSpec(
+      length: 4.6,
+      width: 2.0,
+      height: 1.5,
+      accel: 36,
+      maxSpeed: 33,
+      turn: 2.3,
+      hp: 520,
+      fuelUse: 0.35,
+      seats: 4,
+    ),
     VehicleKind.taxi: VehicleSpec(
       length: 4.4,
       width: 2.0,
@@ -947,4 +958,92 @@ abstract final class Balance {
   /// "Drive the gang out" (dispatch): a group in the gang's district; pay and influence there.
   static const int clearGroup = 5;
   static const double clearReward = 450, clearInfluence = 20;
+
+  // ---------------------------------------------------------------- the law (plan Z3)
+
+  /// A deed counts only when a walker or the police saw it within this distance with a clear
+  /// view; gunfire is heard by anyone within [crimeHeard].
+  static const double witnessRange = 40, crimeHeard = 120;
+
+  /// Heat per deed, by [Crime] index: speeding, carjack, gunfire (once per [gunfireEvery] s),
+  /// a walker hit, a walker killed, a policeman hit, a policeman killed.
+  static const List<double> crimeHeat = [1, 1, 0.6, 1.5, 4, 3, 7];
+  static const double gunfireEvery = 2, walkerHitEvery = 1;
+
+  /// Heat needed for each wanted level 1..5.
+  static const List<double> wantedHeat = [1, 4, 8, 13, 20];
+  static const int wantedMax = 5;
+
+  /// Out of sight of the police for this many seconds (by level 1..5), the level drops by one.
+  static const List<double> loseTime = [10, 14, 18, 24, 30];
+
+  /// How far the police see the player (by day; the night and weather shorten it).
+  static const double policeSight = 55;
+
+  /// Patrol cars driving about near the player while nobody is wanted; they see speeding.
+  static const int patrolCars = 2;
+
+  /// Police cars after the player by level 0..5, and where new ones start: this far from the
+  /// player along roads, never closer than [chaseFromMin].
+  static const List<int> chaseCars = [0, 1, 1, 2, 3, 4];
+  static const double chaseFromMin = 80, chaseFromMax = 170, chaseDetour = 2.5;
+
+  /// A police car stops and lets its two officers out this close to the player on foot or
+  /// stopped, or when it has stood still for [chaseStill] s; it picks a new way every
+  /// [chaseReroute] s.
+  static const int chaseRiders = 2;
+  static const double chaseStop = 16, chaseStill = 4, chaseReroute = 1.5, chaseSlowPlayer = 3;
+
+  /// Roadblocks from this level: a car across the road at the nearest district exits.
+  static const int roadblockLevel = 3, roadblocks = 3;
+  static const double roadblockMin = 60, roadblockMax = 450;
+
+  /// Police officers: health, running speed, give-up distance; they shoot from [armedLevel]
+  /// or once the player has hurt one of them.
+  static const double copHp = 70, copRun = 5.6, copWalk = 1.4, copLose = 90;
+  static const double copShootRange = 22, copCooldown = 0.9;
+  static const int armedLevel = 4;
+
+  /// Caught: an officer within [arrestReach] of the player on foot (or of a stopped car) for
+  /// [arrestHold] s, or the player down to [arrestHp] with an officer within [arrestWeakReach].
+  static const double arrestReach = 1.6, arrestHold = 0.8, arrestStill = 1.2;
+  static const double arrestHp = 25, arrestWeakReach = 15;
+
+  /// Giving up: the fine by level; from level 2 the ammunition carried is taken (the pistol
+  /// keeps [arrestPistolLeft]) and the player wakes in front of the police station.
+  static const List<double> arrestFine = [80, 160, 300, 500, 800];
+  static const int arrestPistolLeft = 12;
+
+  /// Running from an arrest (or a bribe that failed): one level up and this head start.
+  static const double fleeGrace = 4;
+
+  /// A bribe by level; influence in the district makes it cheaper (up to [bribeInfluence] off
+  /// at full influence) and likelier to work; the player's own district takes [ownedBribeDiscount] more.
+  static const List<double> bribeBase = [60, 140, 280, 480, 750];
+  static const List<double> bribeChance = [0.9, 0.8, 0.65, 0.45, 0.3];
+  static const double bribeInfluence = 0.5, bribeInfluenceChance = 0.2, ownedBribeDiscount = 0.3;
+
+  /// Speeding: this much over the limit in front of the police; at level 0 a fine of
+  /// [speedFineBase] plus [speedFinePerKmh] per km/h over, at most every [speedFineEvery] s.
+  static const double speedTolerance = 8, speedFineBase = 40, speedFinePerKmh = 3, speedFineEvery = 20;
+
+  /// A walker killed by the player costs influence in its district and money to the family.
+  static const double walkerKillInfluence = 6, compensation = 60;
+
+  /// Below this influence the district hates the player: prices up by [hatedMarkup], deeds
+  /// weigh [hatedHeat] times more, and the influence does not come back on its own.
+  static const double influenceHated = 10, hatedMarkup = 0.25, hatedHeat = 1.5;
+
+  /// "Make amends" (dispatch): a job for a district that hates the player; done, the district
+  /// comes back to [influenceRest].
+  static const double amendsReward = 220;
+
+  /// A police siren is heard this far.
+  static const double sirenHearing = 160;
+
+  /// The megaphone, at most every [megaphoneEvery] s, when the police is this close.
+  static const double megaphoneEvery = 9, megaphoneReach = 35;
+
+  /// The workshop: new number plates drop the wanted level at once.
+  static const double priceNewPlates = 90;
 }

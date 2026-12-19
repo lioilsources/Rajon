@@ -796,6 +796,22 @@ class Traffic {
     }
   }
 
+  /// Puts a [kind] car on a free stretch of [lane] (a police patrol, plan Z3); [pick] gives
+  /// the point along it, so the traffic's own dice are left alone. Null when there is no room.
+  TrafficCar? addFree(TrafficHost host, VehicleKind kind, int laneId, double Function() pick) {
+    final lane = net.lanes[laneId];
+    if (lane.length < 12) return null;
+    final s = 4 + pick() * (lane.length - 8);
+    if (!_freeAt(lane, s, lane.path.at(s))) return null;
+    final c = addCar(host, kind, lane.id, s, speed: lane.speed * 0.6);
+    _index(host);
+    if (c.next < 0) {
+      _remove(host, c);
+      return null;
+    }
+    return c;
+  }
+
   bool _freeAt(Lane lane, double s, Vec2 p) {
     for (final o in _onLane[lane.id] ?? const <TrafficCar>[]) {
       if ((o.s - s).abs() < 14) return false;

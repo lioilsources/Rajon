@@ -2,6 +2,7 @@
 enum VehicleKind {
   compact,
   sedan,
+  police,
   taxi,
   van,
   bus,

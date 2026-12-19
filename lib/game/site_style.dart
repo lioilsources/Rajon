@@ -14,6 +14,7 @@ abstract final class SiteStyle {
     SiteRole.armory: (Icons.shield, Color(0xFFD9443A)),
     SiteRole.harbour: (Icons.anchor, Color(0xFF7FC4E8)),
     SiteRole.base: (Icons.home_work, Color(0xFFD8B78A)),
+    SiteRole.police: (Icons.local_police, Color(0xFF3F6FE0)),
   };
 
   static IconData icon(SiteRole r) => roles[r]!.$1;

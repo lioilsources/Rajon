@@ -27,6 +27,7 @@ List<ShopOrder> ordersFor(SiteRole role, {int crew = 0, Iterable<int> back = con
   ],
   SiteRole.fuel => const [ShopOrder(ShopItem.refuel), ShopOrder(ShopItem.jerrycan)],
   SiteRole.workshop => [
+    const ShopOrder(ShopItem.newPlates),
     const ShopOrder(ShopItem.repair),
     const ShopOrder(ShopItem.plate),
     const ShopOrder(ShopItem.wash),
@@ -42,6 +43,7 @@ List<ShopOrder> ordersFor(SiteRole role, {int crew = 0, Iterable<int> back = con
     ],
   ],
   // The base's list depends on the game; see [baseOrders].
+  SiteRole.police => const [ShopOrder(ShopItem.payFine)],
   SiteRole.dispatch || SiteRole.harbour || SiteRole.base => const [],
 };
 
@@ -116,6 +118,8 @@ String _plainItemName(AppLocalizations l, ShopOrder o) => switch (o.item) {
   ShopItem.stash => l.itemStash,
   ShopItem.park => l.itemPark,
   ShopItem.jerrycan => l.itemJerrycan,
+  ShopItem.newPlates => l.itemNewPlates,
+  ShopItem.payFine => l.itemPayFine,
   ShopItem.train ||
   ShopItem.arm ||
   ShopItem.dismiss ||

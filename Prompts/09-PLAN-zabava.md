@@ -137,7 +137,7 @@ Cíl: činy mají následky, takže nejde vše vystřílet. Logika v `lib/core/l
 - Od hledanosti 3 visí ve čtvrti plakát „Hledá se“ s portrétem hráče (Z4).
 - Megafon („Zastavte vozidlo!“) jako text v ARB a hlas podle `docs/zvuk.md`.
 
-Uložení verze 6. Testy scénářů v `test/core/law/`: svědek ano a ne, eskalace, tři volby při dopadení, sleva ve vlastní čtvrti, náprava nenáviděné čtvrti. Průchod `police_tour_test.dart`. Vydání v0.10.0-alpha.
+Uložení verze 7. Testy scénářů v `test/core/law/`: svědek ano a ne, eskalace, tři volby při dopadení, sleva ve vlastní čtvrti, náprava nenáviděné čtvrti. Průchod `police_tour_test.dart`. Vydání v0.10.0-alpha.
 
 ## 5. Z4: gang a postava (Avatar)
 
@@ -248,7 +248,7 @@ Loupež se nejdřív odehraje v panelu místa (časomíra, hluk, kořist), jako 
 | Krok | Obsah | Vydání | Stav |
 |---|---|---|---|
 | Z1 | lišta zbraní, hrany domů a zdí, tachometr, palivo | v0.8.1-alpha | hotovo |
-| Z3 | policie, svědci, dopadení, nenáviděná čtvrť, pokuty | v0.9.0-alpha | |
+| Z3 | policie, svědci, dopadení, nenáviděná čtvrť, pokuty | v0.9.0-alpha | hotovo (`docs/policie.md`) |
 | Z2a | pohyb, úskok, rvačka, omráčení, tichý zásah | — | |
 | Z2b | figurka, dílna figurek, různí chodci | v0.10.0-alpha | |
 | Z4 | šatna, gang, portréty, tagy | v0.11.0-alpha | |

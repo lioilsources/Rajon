@@ -69,6 +69,12 @@ class WorldRenderer {
   /// With Info on: the name to write under a place's sign (set by the UI, which has l10n).
   String Function(Site site)? siteLabel;
 
+  /// The word on a "Wanted" poster (plan Z3), from l10n.
+  String posterText = 'WANTED';
+
+  /// Posters drawn in the last frame (tests).
+  int drawnPosters = 0;
+
   /// Street names to draw on the roads (while driving), set by the game.
   List<StreetLabel> streetLabels = const [];
 
@@ -145,6 +151,8 @@ class WorldRenderer {
     canvas.restore();
 
     _combat.ground(canvas, v, sim, x0, y0, x1, y1);
+    // Posters stand on the pavement: cars and people pass in front of them.
+    _drawPosters(canvas, v, sim, x0, y0, x1, y1);
 
     // Vehicles, far to near, then people who are not inside one.
     _nearVehicles.clear();
@@ -156,6 +164,9 @@ class WorldRenderer {
       _nearVehicles.add((dx * dx + dy * dy, i));
     }
     _nearVehicles.sort((a, b) => b.$1.compareTo(a.$1));
+    _vehicles
+      ..time = sim.time
+      ..siren = sim.law.wanted > 0;
     for (final (_, i) in _nearVehicles) {
       _vehicles.paint(canvas, v, sim.vehicles[i]);
     }
@@ -428,6 +439,61 @@ class WorldRenderer {
         ..drawCircle(c, Balance.siteDoorRadius * v.scale, paint..color = colour.withValues(alpha: 0.8));
     }
   }
+
+  /// "Wanted" posters by the places of each district the player is wanted in (plan Z3);
+  /// a silhouette until the wardrobe gives the player a portrait (Z4).
+  void _drawPosters(Canvas canvas, ViewProjection v, Sim sim, double x0, double y0, double x1, double y1) {
+    drawnPosters = 0;
+    final posters = sim.law.posters;
+    if (posters.isEmpty) return;
+    final map = tiles.assets.world.districts;
+    for (final s in tiles.assets.world.sites) {
+      // Beside the door, clear of its ring and its sign.
+      final out = s.door - s.pos;
+      final n = out.length > 0.1 ? out * (1 / out.length) : const Vec2(0, 1);
+      final p = s.door + Vec2(-n.y, n.x) * 6.5;
+      if (p.x < x0 - 4 || p.x > x1 + 4 || p.y < y0 - 4 || p.y > y1 + 4) continue;
+      if (!posters.contains(map.at(s.pos.x, s.pos.y))) continue;
+      drawnPosters++;
+      final c = Offset(v.sx(p.x, 1.6), v.sy(p.y, 1.6));
+      final u = v.scale * 0.7;
+      final paper = Rect.fromCenter(center: c, width: 2.4 * u, height: 3.2 * u);
+      canvas
+        ..drawRect(paper.shift(Offset(0.15 * u, 0.2 * u)), _fill..color = const Color(0x66000000))
+        ..drawRect(paper, _fill..color = const Color(0xFFEFE6CF))
+        ..drawRect(Rect.fromLTWH(paper.left, paper.top, paper.width, 0.7 * u), _fill..color = const Color(0xFFB8322B))
+        // The silhouette: head and shoulders.
+        ..drawCircle(c + Offset(0, 0.05 * u), 0.45 * u, _fill..color = const Color(0xFF2A2522))
+        ..drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromCenter(center: c + Offset(0, 1.05 * u), width: 1.5 * u, height: 0.9 * u),
+            Radius.circular(0.4 * u),
+          ),
+          _fill,
+        );
+      if (u > 5) {
+        final tp = _posterText.putIfAbsent(
+          posterText,
+          () => TextPainter(
+            text: TextSpan(
+              text: posterText,
+              style: const TextStyle(color: Color(0xFFFFF4E0), fontSize: 9, fontWeight: FontWeight.w900),
+            ),
+            textDirection: TextDirection.ltr,
+          )..layout(),
+        );
+        canvas
+          ..save()
+          ..translate(c.dx, paper.top + 0.35 * u)
+          ..scale(math.min(1, paper.width * 0.9 / tp.width))
+          ..translate(-tp.width / 2, -tp.height / 2);
+        tp.paint(canvas, Offset.zero);
+        canvas.restore();
+      }
+    }
+  }
+
+  final Map<String, TextPainter> _posterText = {};
 
   /// Street names lying on the roads: the current street bright, side streets dimmer.
   void _drawStreetLabels(Canvas canvas, ViewProjection v) {

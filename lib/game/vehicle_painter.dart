@@ -12,9 +12,15 @@ class VehiclePainter {
   final Paint _stroke = Paint()..style = PaintingStyle.stroke;
   final Path _path = Path();
 
+  /// Game time and whether the police is after anyone: the light bars flash (set by the
+  /// renderer each frame; plan Z3).
+  double time = 0;
+  bool siren = false;
+
   static const Map<VehicleKind, Color> bodyColours = {
     VehicleKind.compact: Color(0xFF6E8FA8),
     VehicleKind.sedan: Color(0xFF8C3B32),
+    VehicleKind.police: Color(0xFFE6EAF0),
     VehicleKind.taxi: Color(0xFFE2B33A),
     VehicleKind.van: Color(0xFFCFCAC0),
     VehicleKind.bus: Color(0xFFB8362B),
@@ -104,6 +110,16 @@ class VehiclePainter {
         _quad(canvas, v, car, r0 + 0.25, r1 - 0.45, -w * 0.68, w * 0.68, h, _shade(body, 1.12));
         if (car.kind == VehicleKind.taxi) {
           _quad(canvas, v, car, -0.25, 0.25, -w * 0.3, w * 0.3, h + 0.1, const Color(0xFFFFF6D8));
+        }
+        if (car.kind == VehicleKind.police && !car.wreck) {
+          // A blue band along the sides and a light bar on the roof.
+          _quad(canvas, v, car, -l, l, -w, -w + 0.22, mid + 0.01, const Color(0xFF2F57C8));
+          _quad(canvas, v, car, -l, l, w - 0.22, w, mid + 0.01, const Color(0xFF2F57C8));
+          final on = siren && (time * 4).floor().isEven;
+          final blue = on ? const Color(0xFF5AA0FF) : const Color(0xFF203A80);
+          final red = siren && !on ? const Color(0xFFFF4A3A) : const Color(0xFF7A2020);
+          _quad(canvas, v, car, -0.2, 0.2, -w * 0.6, 0, h + 0.1, blue);
+          _quad(canvas, v, car, -0.2, 0.2, 0, w * 0.6, h + 0.1, red);
         }
     }
     if (car.armored) {

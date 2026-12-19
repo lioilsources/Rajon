@@ -1133,4 +1133,142 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get tipSpeed => 'Tachometr zčervená nad povolenou rychlostí ulice.';
+
+  @override
+  String get vehPolice => 'Policejní auto';
+
+  @override
+  String get rolePolice => 'Služebna';
+
+  @override
+  String get sitePolice0 => 'Služebna Dejvice';
+
+  @override
+  String get sitePolice1 => 'Městská policie';
+
+  @override
+  String get sitePolice2 => 'Okrsek Hanspaulka';
+
+  @override
+  String get sitePolice3 => 'Okrsek Podbaba';
+
+  @override
+  String get itemNewPlates => 'Nová poznávací značka';
+
+  @override
+  String get itemPayFine => 'Zaplatit pokutu';
+
+  @override
+  String get jobAmends => 'Smír';
+
+  @override
+  String get objAmendsGet => 'Vyzvedni dárek pro čtvrť';
+
+  @override
+  String get objAmendsDrop => 'Doruč dárek, ať ti čtvrť odpustí';
+
+  @override
+  String msgWantedUp(String level) {
+    return 'Hledanost $level';
+  }
+
+  @override
+  String msgWantedDown(String level) {
+    return 'Policie tě ztrácí z očí, hledanost $level';
+  }
+
+  @override
+  String get msgWantedGone => 'Policie tě ztratila';
+
+  @override
+  String get msgArrested => 'Dopaden!';
+
+  @override
+  String msgSurrendered(String amount) {
+    return 'Pokuta $amount Kč zaplacena';
+  }
+
+  @override
+  String msgBribed(String amount) {
+    return 'Úplatek $amount Kč vzali, jsi čistý';
+  }
+
+  @override
+  String get msgBribeFailed => 'Úplatek nevzali! Hledanost stoupá';
+
+  @override
+  String get msgFled => 'Utíkáš! Hledanost stoupá';
+
+  @override
+  String msgSpeedFine(String amount) {
+    return 'Pokuta za rychlost $amount Kč';
+  }
+
+  @override
+  String msgCompensation(String amount) {
+    return 'Odškodné rodině $amount Kč';
+  }
+
+  @override
+  String msgDistrictHated(String district) {
+    return '$district tě nenávidí';
+  }
+
+  @override
+  String get msgMegaphoneCar => 'Policie! Zastavte vozidlo!';
+
+  @override
+  String get msgMegaphoneFoot => 'Policie! Stůj, ruce vzhůru!';
+
+  @override
+  String get msgWantedCleared => 'Policie po tobě nepátrá';
+
+  @override
+  String wantedLabel(String level) {
+    return 'Hledanost $level z 5';
+  }
+
+  @override
+  String get arrestTitle => 'Dopaden';
+
+  @override
+  String arrestBody(String level) {
+    return 'Policie tě má. Hledanost $level.';
+  }
+
+  @override
+  String arrestSurrender(String amount) {
+    return 'Vzdát se: pokuta $amount Kč';
+  }
+
+  @override
+  String arrestSurrenderAmmo(String amount) {
+    return 'Vzdát se: pokuta $amount Kč, zabaví náboje';
+  }
+
+  @override
+  String arrestBribe(String amount) {
+    return 'Uplatit: $amount Kč';
+  }
+
+  @override
+  String arrestBribeShort(String amount) {
+    return 'Na úplatek $amount Kč nemáš';
+  }
+
+  @override
+  String get arrestFlee => 'Utéct';
+
+  @override
+  String get arrestHint => 'Úplatek nemusí vyjít, útěk hledanost zvedne.';
+
+  @override
+  String get posterWanted => 'HLEDÁ SE';
+
+  @override
+  String get tipPolice =>
+      'Policie se dozví jen to, co někdo viděl nebo slyšel. Mimo její dohled hledanost klesá; dílna ji smaže přestříkáním nebo novou značkou.';
+
+  @override
+  String get tipHated => 'Čtvrť, kde zabíjíš lidi, tě začne nenávidět. Smířit se dá jen zakázkou Smír z dispečinku.';
 }

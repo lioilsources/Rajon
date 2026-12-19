@@ -190,7 +190,7 @@ class SettingsScreen extends StatelessWidget {
             const SizedBox(height: 24),
             Text(l.tipsTitle, style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 4),
-            for (final t in [l.tipOffroad, l.tipJerrycan, l.tipSpeed, l.weaponBarHint])
+            for (final t in [l.tipOffroad, l.tipJerrycan, l.tipSpeed, l.weaponBarHint, l.tipPolice, l.tipHated])
               Padding(
                 padding: const EdgeInsets.only(bottom: 4),
                 child: Text('• $t', style: const TextStyle(color: Palette.muted)),

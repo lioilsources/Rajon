@@ -1,3 +1,4 @@
+import 'law/law.dart';
 import 'places/jobs.dart';
 import 'places/shops.dart';
 import 'vec2.dart';
@@ -28,6 +29,7 @@ class PlayerIntent {
     this.steer,
     this.order,
     this.job,
+    this.arrest,
   });
 
   static const PlayerIntent idle = PlayerIntent();
@@ -73,4 +75,7 @@ class PlayerIntent {
 
   /// Taking a job at a dispatch, or dropping the running one.
   final JobCommand? job;
+
+  /// The answer to the police when caught (plan Z3).
+  final ArrestChoice? arrest;
 }

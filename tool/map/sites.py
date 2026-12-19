@@ -1,4 +1,5 @@
-"""Places with a role (plan §8.6): dispatch, fuel, workshop, bistro, bar, armoury, harbour, base (M9b).
+"""Places with a role (plan §8.6): dispatch, fuel, workshop, bistro, bar, armoury, harbour, base (M9b),
+police station (plan Z3).
 
 Candidates come from OSM tags and from `sites:` in overrides.yaml. Each role keeps
 a spread-out selection; every site gets a door on the main connected road network,
@@ -14,12 +15,12 @@ from collections import defaultdict
 from shapely.geometry import Point
 
 # Roles; keep in sync with SiteRole in lib/core/map/world_data.dart.
-DISPATCH, FUEL, WORKSHOP, BISTRO, BAR, ARMORY, HARBOUR, BASE = 1, 2, 3, 4, 5, 6, 7, 8
+DISPATCH, FUEL, WORKSHOP, BISTRO, BAR, ARMORY, HARBOUR, BASE, POLICE = 1, 2, 3, 4, 5, 6, 7, 8, 9
 ROLE_NAMES = {"dispatch": DISPATCH, "fuel": FUEL, "workshop": WORKSHOP, "bistro": BISTRO, "bar": BAR,
-              "armory": ARMORY, "harbour": HARBOUR, "base": BASE}
+              "armory": ARMORY, "harbour": HARBOUR, "base": BASE, "police": POLICE}
 
 # How many of each role to keep (the most spread-out ones); at least MIN_PER_ROLE must exist.
-TARGET = {DISPATCH: 3, FUEL: 8, WORKSHOP: 4, BISTRO: 6, BAR: 4, ARMORY: 3, HARBOUR: 4, BASE: 4}
+TARGET = {DISPATCH: 3, FUEL: 8, WORKSHOP: 4, BISTRO: 6, BAR: 4, ARMORY: 3, HARBOUR: 4, BASE: 4, POLICE: 4}
 MIN_PER_ROLE = 3
 DOOR_REACH = 90.0  # a site farther from the main road network is dropped
 # Berths lie out on the river, often down a footpath from the nearest road.
@@ -41,6 +42,8 @@ def _osm_role(tags: dict) -> int | None:
         return BISTRO
     if a in ("pub", "bar"):
         return BAR
+    if a == "police":
+        return POLICE
     return None
 
 
