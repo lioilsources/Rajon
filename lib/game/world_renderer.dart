@@ -8,10 +8,13 @@ import '../core/balance.dart';
 import '../core/combat/combat.dart';
 import '../core/combat/weapons.dart';
 import '../core/knock.dart';
+import 'figure/figure_look.dart';
+import 'figure/figure_moves.dart';
+import 'figure/figure_painter.dart';
+import 'figure_animator.dart';
 import '../core/map/tile_data.dart';
 import '../core/map/world_data.dart';
 import '../core/sim.dart';
-import '../core/traffic/pedestrians.dart';
 import '../core/traffic/road_net.dart';
 import '../core/vec2.dart';
 import 'combat_painter.dart';
@@ -167,6 +170,8 @@ class WorldRenderer {
     }
     _nearVehicles.sort((a, b) => b.$1.compareTo(a.$1));
     _time = sim.time;
+    _anim.begin(sim.time);
+    drawnFigures = 0;
     _vehicles
       ..time = sim.time
       ..siren = sim.law.wanted > 0;
@@ -177,29 +182,28 @@ class WorldRenderer {
     for (final w in sim.pedestrians.walkers) {
       if (w.dead) continue;
       if (w.pos.x < x0 - 1 || w.pos.x > x1 + 1 || w.pos.y < y0 - 1 || w.pos.y > y1 + 1) continue;
-      final colour = w.mode == WalkerMode.flee ? MapStyle.runner : MapStyle.walkers[w.id % MapStyle.walkers.length];
-      _drawPerson(canvas, v, w.pos.x, w.pos.y, w.heading, 0, colour: colour, scale: 0.85, body: w);
+      final s = _anim.state(FigureAnimator.walkerKey(w.id), w.pos, FigureAnimator.knocked(w));
+      _drawPerson(canvas, v, w.pos, w.heading, 0, s, _look(FigureAnimator.walkerKey(w.id), w.id), scale: 0.85, body: w);
     }
-    _combat.actors(
-      sim,
-      x0,
-      y0,
-      x1,
-      y1,
-      (a, colour, held) => _drawPerson(
+    _combat.actors(sim, x0, y0, x1, y1, (a, colour, held) {
+      final key = FigureAnimator.actorKey(a.id);
+      final move =
+          FigureAnimator.knocked(a) ??
+          FigureAnimator.blow(a.strike, a.strikeAge) ??
+          (held != null && a.cool > 0 ? FigureMove.aim : null);
+      _drawPerson(
         canvas,
         v,
-        a.pos.x,
-        a.pos.y,
+        a.pos,
         a.heading,
         0,
-        colour: colour,
+        _anim.state(key, a.pos, move),
+        _actorLook(key, a, colour),
         scale: 0.95,
-        held: held,
+        held: FigureAnimator.held(held),
         body: a,
-        strike: a.strikeAge < _strikeShown ? a.strike : null,
-      ),
-    );
+      );
+    });
     if (tint != null) canvas.restore();
     _drawLights(canvas, v, sim, x0, y0, x1, y1);
     _drawSignals(canvas, v, sim, x0, y0, x1, y1);
@@ -211,18 +215,7 @@ class WorldRenderer {
       if (inside || p.roof != null) continue;
       final z = p.vehicleId != null ? 1.4 : (p.jumping ? 0.8 * math.sin(math.pi * p.jumpLeft / Balance.jumpTime) : 0.0);
       if (p.rolling) _drawDust(canvas, v, p);
-      _drawPerson(
-        canvas,
-        v,
-        p.pos.x,
-        p.pos.y,
-        p.heading,
-        z,
-        held: p.vehicleId == null ? p.weapon : null,
-        body: p,
-        strike: p.strikeAge < _strikeShown ? p.strike : null,
-        squash: p.rolling ? 0.8 : 1,
-      );
+      _drawPlayer(canvas, v, sim, p, z);
     }
 
     // Buildings and crowns from tiles around the view (a building is stored in
@@ -262,7 +255,7 @@ class WorldRenderer {
     for (final p in sim.players) {
       final i = p.roof;
       if (i == null) continue;
-      _drawPerson(canvas, v, p.pos.x, p.pos.y, p.heading, _roofZ(v, w.roofs[i]), held: p.weapon);
+      _drawPlayer(canvas, v, sim, p, _roofZ(v, w.roofs[i]));
     }
     _combat.air(canvas, v, sim, x0, y0, x1, y1);
     _drawSiteSigns(canvas, v, x0, y0, x1, y1);
@@ -289,80 +282,84 @@ class WorldRenderer {
     }
   }
 
+  /// The player's figure: a jump, a roll, being knocked about, a blow, firing, or walking.
+  void _drawPlayer(Canvas canvas, ViewProjection v, Sim sim, PlayerState p, double z) {
+    final i = sim.players.indexOf(p);
+    final weapon = p.vehicleId == null ? p.weapon : null;
+    FigureMove? move;
+    if (p.vehicleId != null) {
+      move = FigureMove.stand;
+    } else if (p.jumping) {
+      move = FigureMove.jump;
+    } else if (p.rolling) {
+      move = FigureMove.roll;
+    } else {
+      move = FigureAnimator.knocked(p) ?? FigureAnimator.blow(p.strike, p.strikeAge);
+      if (move == null && weapon != null && weapon != WeaponKind.fists && p.fireCool > 0) {
+        final since = 1 / Balance.weapons[weapon]!.rate - p.fireCool;
+        move = since < recoilTime ? FigureMove.recoil : FigureMove.aim;
+      }
+    }
+    final key = FigureAnimator.playerKey(i < 0 ? 0 : i);
+    _drawPerson(
+      canvas,
+      v,
+      p.pos,
+      p.heading,
+      z,
+      _anim.state(key, p.pos, move),
+      playerLook,
+      held: FigureAnimator.held(weapon),
+      body: p,
+    );
+  }
+
+  /// The player's look until the wardrobe (Z4) lets one choose.
+  static const FigureLook playerLook = FigureLook(
+    top: Top.jacket,
+    topColour: Palette.accent,
+    hairColour: Color(0xFF2A1E18),
+    trousers: Color(0xFF2F3440),
+  );
+
+  final FigureAnimator _anim = FigureAnimator();
+  final Map<int, FigureLook> _looks = {};
+
+  /// Figures drawn in the last frame (the soak test reads it).
+  int drawnFigures = 0;
+
+  FigureLook _look(int key, int id) => _looks[key] ??= FigureLook.forId(id);
+
+  /// A hostile, crew member, officer or passenger: a look of its own in its side's colours.
+  FigureLook _actorLook(int key, Actor a, Color colour) => _looks[key] ??= switch (a.kind) {
+    ActorKind.cop => FigureLook.forId(
+      a.id,
+    ).copyWith(top: Top.jacket, topColour: colour, hat: Hat.cap, hatColour: const Color(0xFF1B2A5C)),
+    ActorKind.hostile => FigureLook.forId(a.id).copyWith(top: Top.jacket, topColour: colour),
+    _ => FigureLook.forId(a.id).copyWith(topColour: colour),
+  };
+
   void _drawPerson(
     Canvas canvas,
     ViewProjection v,
-    double x,
-    double y,
+    Vec2 pos,
     double heading,
-    double z, {
-    Color colour = Palette.accent,
+    double z,
+    FigureState state,
+    FigureLook look, {
     double scale = 1,
-    WeaponKind? held,
+    Held held = Held.none,
     Knock? body,
-    Strike? strike,
-    double squash = 1,
   }) {
-    final r = Balance.personRadius * Balance.spriteScale * scale * v.scale * v.k(z) * squash;
-    final c = Offset(v.sx(x, z), v.sy(y, z));
-    if (body != null && body.down) {
-      // Knocked down: lying along the facing.
-      canvas
-        ..save()
-        ..translate(c.dx, c.dy)
-        ..rotate(heading);
-      final oval = Rect.fromCenter(center: Offset.zero, width: r * 1.5, height: r * 2.6);
-      canvas
-        ..drawOval(oval.shift(Offset(r * 0.15, r * 0.2)), _fill..color = const Color(0x66000000))
-        ..drawOval(oval, _fill..color = colour)
-        ..drawCircle(Offset(0, -r * 1.05), r * 0.42, _fill..color = Palette.text)
-        ..restore();
-      return;
-    }
-    canvas.drawCircle(c.translate(r * 0.15, r * 0.2), r, _fill..color = const Color(0x66000000));
-    canvas.drawCircle(c, r, _fill..color = colour);
-    if (strike != null) _drawStrike(canvas, c, heading, r, strike, colour);
-    if (held != null && strike != Strike.butt) _drawHeld(canvas, c, heading, r, held);
-    final nose = Offset(c.dx + math.sin(heading) * r * 0.75, c.dy - math.cos(heading) * r * 0.75);
-    canvas.drawCircle(nose, r * 0.32, _fill..color = Palette.text);
-    if (body != null && body.stunned) _drawDazed(canvas, c, r);
+    final r = Balance.personRadius * Balance.spriteScale * scale * v.scale * v.k(z);
+    final c = Offset(v.sx(pos.x, z), v.sy(pos.y, z));
+    paintFigure(canvas, c, r, heading, poseFor(state, state.since), look, held: held);
+    drawnFigures++;
+    if (body != null && body.stunned && !body.down) _drawDazed(canvas, c, r);
   }
 
   /// The simulation's time this frame (dazed stars).
   double _time = 0;
-
-  /// How long a blow is drawn, seconds.
-  static const double _strikeShown = 0.16;
-
-  /// A fist or a foot thrown forward, or the gun swung butt first.
-  void _drawStrike(Canvas canvas, Offset c, double heading, double r, Strike s, Color colour) {
-    canvas
-      ..save()
-      ..translate(c.dx, c.dy)
-      ..rotate(heading);
-    switch (s) {
-      case Strike.left || Strike.right:
-        final side = s == Strike.left ? -0.45 : 0.45;
-        canvas
-          ..drawLine(Offset(side * r, -r * 0.2), Offset(side * r * 0.6, -r * 1.6), _limb(r * 0.36, colour))
-          ..drawCircle(Offset(side * r * 0.6, -r * 1.65), r * 0.3, _fill..color = Palette.text);
-      case Strike.kick:
-        canvas
-          ..drawLine(Offset(r * 0.25, 0), Offset(r * 0.2, -r * 2.0), _limb(r * 0.42, colour))
-          ..drawCircle(Offset(r * 0.2, -r * 2.05), r * 0.34, _fill..color = const Color(0xFF2B2B2E));
-      case Strike.butt:
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(Rect.fromLTRB(-r * 0.2, -r * 1.9, r * 0.2, -r * 0.6), Radius.circular(r * 0.08)),
-          _fill..color = const Color(0xFF6A4A2E),
-        );
-    }
-    canvas.restore();
-  }
-
-  Paint _limb(double width, Color colour) => Paint()
-    ..color = colour
-    ..strokeWidth = width
-    ..strokeCap = StrokeCap.round;
 
   /// Little stars circling over a stunned head.
   void _drawDazed(Canvas canvas, Offset c, double r) {
@@ -388,41 +385,6 @@ class WorldRenderer {
         _fill..color = Color.fromRGBO(190, 175, 150, (0.35 - 0.08 * k) * (1 - done * 0.5)),
       );
     }
-  }
-
-  /// The weapon in the right hand, pointing where the person faces (plan Z1). Sizes are
-  /// in body radii, so it scales with the person.
-  void _drawHeld(Canvas canvas, Offset c, double heading, double r, WeaponKind w) {
-    final (len, wide, back, colour) = switch (w) {
-      WeaponKind.fists => (0.0, 0.0, 0.0, Palette.text),
-      WeaponKind.pistol => (0.75, 0.22, 0.0, const Color(0xFF2B2B2E)),
-      WeaponKind.smg => (1.25, 0.26, 0.2, const Color(0xFF232326)),
-      WeaponKind.grenade => (0.0, 0.34, 0.0, const Color(0xFF4F6B3A)),
-      WeaponKind.rocket => (2.0, 0.42, 0.9, const Color(0xFF55603F)),
-      WeaponKind.flamer => (1.5, 0.3, 0.3, const Color(0xFF6A4A2E)),
-      WeaponKind.mg || WeaponKind.cannon => (1.6, 0.3, 0.3, const Color(0xFF232326)),
-    };
-    if (w == WeaponKind.fists) return;
-    canvas
-      ..save()
-      ..translate(c.dx, c.dy)
-      ..rotate(heading);
-    final hand = Offset(r * 0.45, -r * 0.55);
-    if (len == 0) {
-      canvas.drawCircle(hand.translate(0, -r * 0.2), r * wide, _fill..color = colour);
-    } else {
-      final rect = Rect.fromLTRB(hand.dx - r * wide / 2, hand.dy - r * len, hand.dx + r * wide / 2, hand.dy + r * back);
-      canvas
-        ..drawRRect(
-          RRect.fromRectAndRadius(rect.shift(Offset(r * 0.08, r * 0.1)), Radius.circular(r * 0.08)),
-          _fill..color = const Color(0x66000000),
-        )
-        ..drawRRect(RRect.fromRectAndRadius(rect, Radius.circular(r * 0.08)), _fill..color = colour);
-      if (w == WeaponKind.flamer) {
-        canvas.drawCircle(Offset(hand.dx, hand.dy - r * len), r * 0.16, _fill..color = const Color(0xFFE8842C));
-      }
-    }
-    canvas.restore();
   }
 
   /// Drawn roof height: the same cap as the buildings.

@@ -914,6 +914,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get padNone => '–';
 
   @override
+  String get figureLabTitle => 'Figure lab';
+
+  @override
+  String get figureLabHint => 'Every move of the figure, slow motion, looks and weapons (tuning)';
+
+  @override
+  String get figureLabSlow => 'Slow';
+
+  @override
+  String get figureLabLook => 'Another look';
+
+  @override
+  String get figureLabWeapon => 'Weapon';
+
+  @override
   String get padSprint => 'sprint';
 
   @override

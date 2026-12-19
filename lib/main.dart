@@ -8,6 +8,7 @@ import 'game/input_scheme.dart';
 import 'game/palette.dart';
 import 'l10n/app_localizations.dart';
 import 'ui/pad_navigator.dart';
+import 'ui/figure_lab_screen.dart';
 import 'ui/title_screen.dart';
 
 Future<void> main() async {
@@ -63,7 +64,7 @@ class RajonApp extends StatelessWidget {
         ),
         useMaterial3: true,
       ),
-      home: const TitleScreen(),
+      home: const bool.fromEnvironment('FIGURE_LAB') ? const FigureLabScreen() : const TitleScreen(),
     );
   }
 }

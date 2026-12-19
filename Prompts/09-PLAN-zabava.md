@@ -252,7 +252,7 @@ Loupež se nejdřív odehraje v panelu místa (časomíra, hluk, kořist), jako 
 | Z1 | lišta zbraní, hrany domů a zdí, tachometr, palivo | v0.8.1-alpha | hotovo |
 | Z3 | policie, svědci, dopadení, nenáviděná čtvrť, pokuty | v0.9.0-alpha | hotovo (`docs/policie.md`) |
 | Z2a | pohyb, úskok, rvačka, omráčení, tichý zásah | — | hotovo (`docs/boj.md`, Pohyb a rvačka) |
-| Z2b | figurka, dílna figurek, různí chodci | v0.10.0-alpha | |
+| Z2b | figurka, dílna figurek, různí chodci | v0.10.0-alpha | hotovo (`docs/figurka.md`) |
 | Z4 | šatna, gang, portréty, tagy | v0.11.0-alpha | |
 | Z5 | zásobníky, motor, rychlá auta, pokřiky | v0.11.x | |
 | Z6a | dva hráči na jednom zařízení | v0.12.0-alpha | |

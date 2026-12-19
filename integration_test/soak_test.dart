@@ -81,6 +81,7 @@ void main() {
         'peakDrawMs': double.parse(game.stats.peakDrawMs.toStringAsFixed(2)),
         'vehicles': sim.vehicles.length,
         'shots': sim.combat.shots.length,
+        'figures': game.renderer.drawnFigures,
       });
       // ignore: avoid_print
       print('soak ${report.last}');

@@ -914,6 +914,21 @@ class AppLocalizationsCs extends AppLocalizations {
   String get padNone => '–';
 
   @override
+  String get figureLabTitle => 'Dílna figurek';
+
+  @override
+  String get figureLabHint => 'Všechny pohyby figurky, zpomalení, vzhled a zbraň (ladění)';
+
+  @override
+  String get figureLabSlow => 'Zpomalit';
+
+  @override
+  String get figureLabLook => 'Jiný vzhled';
+
+  @override
+  String get figureLabWeapon => 'Zbraň';
+
+  @override
   String get padSprint => 'sprint';
 
   @override

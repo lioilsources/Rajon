@@ -20,6 +20,7 @@ flutter run --profile -d macos              # lokálně vždy --profile
 - `lib/core/traffic/` doprava a chodci (`docs/doprava.md`).
 - `lib/core/combat/` zbraně, poškození, nepřátelé, parta, nálezy (`docs/boj.md`).
 - `lib/core/law/` hledanost, svědci, policie, dopadení (`docs/policie.md`).
+- `lib/game/figure/` figurky shora, `lib/ui/figure_lab_screen.dart` dílna figurek (`docs/figurka.md`).
 - `tool/map/` stavba mapy z OSM (Python), `data/osm/` snímek a ruční doplňky, `assets/map/` výstup.
 - `lib/game/gamepad/` herní ovladač, `lib/ui/pad_navigator.dart` panely ovladačem (`docs/gamepad.md`).
 - `tool/audio/` výroba zvuků, hudby a hlášek do `assets/audio/` (`docs/zvuk.md`); `lib/game/feedback.dart` zvuk, hlášky a vibrace ze stavu hry, `radio.dart` rádio.
