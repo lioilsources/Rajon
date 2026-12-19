@@ -38,6 +38,10 @@ enum ShopItem {
 
   /// A jerrycan of fuel to carry (plan Z1).
   jerrycan,
+
+  /// The law (plan Z3): new number plates at the workshop, paying up at the police station.
+  newPlates,
+  payFine,
 }
 
 /// One purchase, carried in a [PlayerIntent] so it runs inside the fixed step.
@@ -60,7 +64,8 @@ SiteRole sellerOf(ShopItem item) => switch (item) {
   ShopItem.food => SiteRole.bistro,
   ShopItem.vest || ShopItem.ammo || ShopItem.upgrade => SiteRole.armory,
   ShopItem.refuel || ShopItem.jerrycan => SiteRole.fuel,
-  ShopItem.repair || ShopItem.plate || ShopItem.wash || ShopItem.paint => SiteRole.workshop,
+  ShopItem.repair || ShopItem.plate || ShopItem.wash || ShopItem.paint || ShopItem.newPlates => SiteRole.workshop,
+  ShopItem.payFine => SiteRole.police,
   ShopItem.recruit || ShopItem.train || ShopItem.arm || ShopItem.dismiss || ShopItem.rejoin => SiteRole.bar,
   ShopItem.buyBase ||
   ShopItem.stash ||
@@ -174,6 +179,9 @@ class Shops {
       },
       ShopItem.recall => _member(order.arg)?.guard == true ? 0 : null,
       ShopItem.jerrycan => p.jerrycan ? null : Balance.priceJerrycan,
+      ShopItem.newPlates =>
+        v == null || v.spec.boat || v.spec.rail || sim.law.wanted == 0 ? null : Balance.priceNewPlates,
+      ShopItem.payFine => sim.law.wanted == 0 ? null : sim.law.fine(),
     };
   }
 
@@ -253,6 +261,10 @@ class Shops {
         v!.dirt = 0;
       case ShopItem.paint:
         v!.paint = order.arg.clamp(0, Balance.paints.length - 1);
+        // A new colour and the police no longer knows the car (plan Z3).
+        _clearWanted();
+      case ShopItem.newPlates || ShopItem.payFine:
+        _clearWanted();
       case ShopItem.recruit:
         sim.combat.addCrew(sim.combat.freeName());
       case ShopItem.train:
@@ -290,6 +302,12 @@ class Shops {
     sim.events.add(SimEvent(SimEventKind.paid, item: order.item, amount: cost));
   }
 
+  void _clearWanted() {
+    if (sim.law.wanted == 0) return;
+    sim.law.clear();
+    sim.events.add(const SimEvent(SimEventKind.wantedCleared));
+  }
+
   ShopRefusal? _check(PlayerState p, ShopOrder order) {
     final site = siteAt(p);
     if (site == null || site.role != sellerOf(order.item)) return ShopRefusal.notHere;
@@ -298,7 +316,13 @@ class Shops {
       return ShopRefusal.notHere;
     }
     final needsVehicle = switch (order.item) {
-      ShopItem.refuel || ShopItem.repair || ShopItem.plate || ShopItem.wash || ShopItem.paint || ShopItem.park => true,
+      ShopItem.refuel ||
+      ShopItem.repair ||
+      ShopItem.plate ||
+      ShopItem.wash ||
+      ShopItem.paint ||
+      ShopItem.park ||
+      ShopItem.newPlates => true,
       _ => false,
     };
     final v = sim.vehicleById(p.vehicleId);

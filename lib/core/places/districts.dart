@@ -30,14 +30,26 @@ class Influence {
 
   bool ownedAt(Vec2 p) => owned(at(p));
 
+  /// Below [Balance.influenceHated] the district hates the player (plan Z3).
+  bool hated(int i) => i >= 0 && i < values.length && values[i] < Balance.influenceHated;
+
+  bool hatedAt(Vec2 p) => hated(at(p));
+
+  /// A district that hates the player comes back to rest ("make amends", plan Z3).
+  void restore(int i) {
+    if (i < 0 || i >= values.length || values[i] >= Balance.influenceRest) return;
+    values[i] = Balance.influenceRest;
+  }
+
   int get ownedCount => [for (var i = 0; i < values.length; i++) i].where(owned).length;
 
   /// Adds [amount] (may be negative) to the district at [p]; reports winning or losing it.
   void add(Vec2 p, double amount) {
     final i = at(p);
     if (i < 0 || i >= values.length) return;
-    final was = owned(i);
+    final was = owned(i), wasHated = hated(i);
     values[i] = (values[i] + amount).clamp(0, Balance.influenceMax);
+    if (hated(i) && !wasHated) sim.events.add(SimEvent(SimEventKind.districtHated, district: map.districts[i].id));
     if (owned(i) != was) {
       sim.events.add(
         SimEvent(was ? SimEventKind.districtLost : SimEventKind.districtWon, district: map.districts[i].id),
@@ -46,7 +58,11 @@ class Influence {
   }
 
   /// Price factor for shopping at [p].
-  double priceFactor(Vec2 p) => ownedAt(p) ? 1 - Balance.ownedDiscount : 1;
+  double priceFactor(Vec2 p) => ownedAt(p)
+      ? 1 - Balance.ownedDiscount
+      : hatedAt(p)
+      ? 1 + Balance.hatedMarkup
+      : 1;
 
   /// Once a second: drift back to rest; at a new game day the owned districts pay.
   void step() {
@@ -55,8 +71,11 @@ class Influence {
     for (var i = 0; i < values.length; i++) {
       final was = owned(i);
       final v = values[i];
+      // A district that hates the player does not forgive on its own.
       values[i] = v > Balance.influenceRest
           ? (v - drift).clamp(Balance.influenceRest, Balance.influenceMax)
+          : hated(i)
+          ? v
           : (v + drift).clamp(0, Balance.influenceRest);
       if (was && !owned(i)) sim.events.add(SimEvent(SimEventKind.districtLost, district: map.districts[i].id));
     }

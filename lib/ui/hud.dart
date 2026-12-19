@@ -22,6 +22,7 @@ import 'weapon_bar.dart';
 String vehicleName(AppLocalizations l, VehicleKind k) => switch (k) {
   VehicleKind.compact => l.vehCompact,
   VehicleKind.sedan => l.vehSedan,
+  VehicleKind.police => l.vehPolice,
   VehicleKind.taxi => l.vehTaxi,
   VehicleKind.van => l.vehVan,
   VehicleKind.bus => l.vehBus,
@@ -83,6 +84,18 @@ String eventText(AppLocalizations l, SimEvent e) => switch (e.kind) {
   SimEventKind.gangBeaten => l.msgGangBeaten(l.gangName, e.amount.round().toString()),
   SimEventKind.lowFuel => l.msgLowFuel,
   SimEventKind.jerrycan => l.msgJerrycan,
+  SimEventKind.wantedUp => l.msgWantedUp('${e.amount.round()}'),
+  SimEventKind.wantedDown => e.amount > 0 ? l.msgWantedDown('${e.amount.round()}') : l.msgWantedGone,
+  SimEventKind.arrested => l.msgArrested,
+  SimEventKind.surrendered => l.msgSurrendered(e.amount.round().toString()),
+  SimEventKind.bribed => l.msgBribed(e.amount.round().toString()),
+  SimEventKind.bribeFailed => l.msgBribeFailed,
+  SimEventKind.fled => l.msgFled,
+  SimEventKind.speedFine => l.msgSpeedFine(e.amount.round().toString()),
+  SimEventKind.compensation => l.msgCompensation(e.amount.round().toString()),
+  SimEventKind.districtHated => l.msgDistrictHated(districtName(l, e.district ?? '')),
+  SimEventKind.megaphone => e.vehicle != null ? l.msgMegaphoneCar : l.msgMegaphoneFoot,
+  SimEventKind.wantedCleared => l.msgWantedCleared,
 };
 
 String jobName(AppLocalizations l, JobKind k) => switch (k) {
@@ -92,6 +105,7 @@ String jobName(AppLocalizations l, JobKind k) => switch (k) {
   JobKind.protect => l.jobProtect,
   JobKind.bomb => l.jobBomb,
   JobKind.clear => l.jobClear,
+  JobKind.amends => l.jobAmends,
 };
 
 /// What to do now for the running job.
@@ -102,6 +116,7 @@ String jobObjective(AppLocalizations l, Job j) => switch (j.offer.kind) {
   JobKind.protect => j.stage == 0 ? l.objProtectGo : l.objProtectGuard(j.timer.ceil().toString()),
   JobKind.bomb => j.stage == 0 ? l.objBombGo : l.objBombRun(j.timer.ceil().toString()),
   JobKind.clear => l.objClear,
+  JobKind.amends => j.stage == 0 ? l.objAmendsGet : l.objAmendsDrop,
 };
 
 /// The running job's objective, under the top edge.
@@ -165,6 +180,10 @@ class PlayerHud extends StatelessWidget {
               _Bar(icon: Icons.shield, value: p.armor / Balance.vestMax, colour: const Color(0xFF6E8FA8)),
               const SizedBox(height: 4),
               Text(l.money(p.money.round().toString()), style: _style.copyWith(color: Palette.warm)),
+              if (game.sim.law.wanted > 0) ...[
+                const SizedBox(height: 4),
+                WantedStars(level: game.sim.law.wanted, seen: game.sim.law.unseen == 0),
+              ],
               if (game.sim.dayNight) ...[
                 const SizedBox(height: 4),
                 _Clock(
@@ -178,6 +197,35 @@ class PlayerHud extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+/// The wanted level as five badges (plan Z3); they blink while the police sees the player.
+class WantedStars extends StatelessWidget {
+  const WantedStars({super.key, required this.level, required this.seen});
+
+  final int level;
+  final bool seen;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final on = !seen || DateTime.now().millisecond < 600;
+    return Semantics(
+      label: l.wantedLabel('$level'),
+      child: Row(
+        key: const Key('wanted'),
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var i = 0; i < Balance.wantedMax; i++)
+            Icon(
+              i < level ? Icons.star : Icons.star_border,
+              size: 18,
+              color: i < level ? (on ? const Color(0xFF4F8DF5) : const Color(0xFFE5483B)) : Palette.muted,
+            ),
+        ],
+      ),
     );
   }
 }

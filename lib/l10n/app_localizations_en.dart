@@ -1134,4 +1134,143 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tipSpeed => 'The speedometer turns red above the street\'s speed limit.';
+
+  @override
+  String get vehPolice => 'Police car';
+
+  @override
+  String get rolePolice => 'Police station';
+
+  @override
+  String get sitePolice0 => 'Dejvice Police Station';
+
+  @override
+  String get sitePolice1 => 'City Police';
+
+  @override
+  String get sitePolice2 => 'Hanspaulka Precinct';
+
+  @override
+  String get sitePolice3 => 'Podbaba Precinct';
+
+  @override
+  String get itemNewPlates => 'New number plates';
+
+  @override
+  String get itemPayFine => 'Pay the fine';
+
+  @override
+  String get jobAmends => 'Amends';
+
+  @override
+  String get objAmendsGet => 'Pick up the gift for the district';
+
+  @override
+  String get objAmendsDrop => 'Deliver the gift so the district forgives you';
+
+  @override
+  String msgWantedUp(String level) {
+    return 'Wanted level $level';
+  }
+
+  @override
+  String msgWantedDown(String level) {
+    return 'The police is losing you, wanted level $level';
+  }
+
+  @override
+  String get msgWantedGone => 'The police has lost you';
+
+  @override
+  String get msgArrested => 'Caught!';
+
+  @override
+  String msgSurrendered(String amount) {
+    return 'Fine of $amount CZK paid';
+  }
+
+  @override
+  String msgBribed(String amount) {
+    return 'They took the $amount CZK bribe, you are clean';
+  }
+
+  @override
+  String get msgBribeFailed => 'They refused the bribe! Wanted level up';
+
+  @override
+  String get msgFled => 'You run! Wanted level up';
+
+  @override
+  String msgSpeedFine(String amount) {
+    return 'Speeding fine $amount CZK';
+  }
+
+  @override
+  String msgCompensation(String amount) {
+    return 'Compensation to the family $amount CZK';
+  }
+
+  @override
+  String msgDistrictHated(String district) {
+    return '$district hates you';
+  }
+
+  @override
+  String get msgMegaphoneCar => 'Police! Stop the vehicle!';
+
+  @override
+  String get msgMegaphoneFoot => 'Police! Stop, hands up!';
+
+  @override
+  String get msgWantedCleared => 'The police is not after you';
+
+  @override
+  String wantedLabel(String level) {
+    return 'Wanted level $level of 5';
+  }
+
+  @override
+  String get arrestTitle => 'Caught';
+
+  @override
+  String arrestBody(String level) {
+    return 'The police has you. Wanted level $level.';
+  }
+
+  @override
+  String arrestSurrender(String amount) {
+    return 'Give up: $amount CZK fine';
+  }
+
+  @override
+  String arrestSurrenderAmmo(String amount) {
+    return 'Give up: $amount CZK fine, ammunition taken';
+  }
+
+  @override
+  String arrestBribe(String amount) {
+    return 'Bribe: $amount CZK';
+  }
+
+  @override
+  String arrestBribeShort(String amount) {
+    return 'You lack the $amount CZK for a bribe';
+  }
+
+  @override
+  String get arrestFlee => 'Run';
+
+  @override
+  String get arrestHint => 'A bribe may fail, running raises the wanted level.';
+
+  @override
+  String get posterWanted => 'WANTED';
+
+  @override
+  String get tipPolice =>
+      'The police only learns what somebody saw or heard. Out of its sight the wanted level drops; the workshop clears it with a new colour or new plates.';
+
+  @override
+  String get tipHated =>
+      'A district where you kill people starts to hate you. Only an Amends job from a dispatch makes it right.';
 }

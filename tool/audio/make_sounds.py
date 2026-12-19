@@ -118,10 +118,15 @@ def sounds() -> dict[str, np.ndarray]:
     s["rain"] = seamless(rain * 0.5 + lowpass(drops.astype(float), 2500) * 6)
     wind = lowpass(lowpass(noise(np.random.default_rng(15), 4.0), 400), 400)
     s["wind"] = seamless(wind * (0.6 + 0.4 * np.sin(2 * np.pi * t(4.0) / 4.0)))
+    # Police siren (plan Z3): the two-tone horn, 0.5 s a tone, a seamless 2 s loop.
+    x = t(0.5)
+    hi = sum(np.sin(2 * np.pi * 585 * k * x) / k for k in (1, 3, 5))
+    lo = sum(np.sin(2 * np.pi * 440 * k * x) / k for k in (1, 3, 5))
+    s["siren"] = lowpass(np.concatenate([hi, lo, hi, lo]), 3500) * 0.6
     return s
 
 
-LOOPS = ("engine", "rain", "wind")
+LOOPS = ("engine", "rain", "wind", "siren")
 
 
 def seamless(x: np.ndarray, fade: float = 0.3) -> np.ndarray:
@@ -148,7 +153,7 @@ def write(name: str, x: np.ndarray, loop: bool = False) -> None:
 
 # Since the sound plan (Prompts/08-PLAN-zvuk.md) only the interface tones come from here; the
 # rest is generated on SPARK by gen_spark.py and must not be overwritten.
-TONES = ("click", "pickup", "cash", "refuse", "done", "fail", "beep")
+TONES = ("click", "pickup", "cash", "refuse", "done", "fail", "beep", "siren")
 
 
 def main() -> None:

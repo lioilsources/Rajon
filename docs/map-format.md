@@ -40,7 +40,7 @@ Místní metry kolem středu výřezu: x na východ, y na jih (na obrazovce dol�
 | úseky: počet; uzel A, uzel B, třída, příznaky, šířka (dm), chodník vlevo a vpravo (dm), počet bodů, body, počet přechodů; přechod: vzdálenost od A (dm), příznaky (1 semafor), rezerva | u32; u32, u32, u8, u8, u16, u8, u8, u16, i16 × 2n, u8; u16, u8, u8 |
 | názvy ulic: počet; název (u8 délka + UTF-8); pak pro každý úsek index názvu (0xFFFF bez názvu) | u16; …; u16 × počet úseků |
 | místa nálezů: počet; x, y, druh (1 lavička, 2 koš, 3 křoví), rezerva | u32; i16, i16, u8, u8 |
-| místa s rolí: počet; x, y, vchod x, y, role (1 dispečink, 2 benzín, 3 dílna, 4 bistro, 5 bar, 6 zbrojnice, 7 přístav), pořadí v roli | u16; i16 ×4, u8, u8 |
+| místa s rolí: počet; x, y, vchod x, y, role (1 dispečink, 2 benzín, 3 dílna, 4 bistro, 5 bar, 6 zbrojnice, 7 přístav, 8 základna, 9 služebna), pořadí v roli | u16; i16 ×4, u8, u8 |
 | střechy se schody: počet; výška dm, pata schodů x, y, horní konec x, y; počet bodů obrysu, body | u16; u16, i16 ×4; u8, (i16, i16)… |
 | kolejové uzly: počet; x, y | u16; i16, i16 |
 | koleje: počet; uzel A, uzel B, druh (1 tramvaj, 2 vlak), rezerva, počet bodů, body | u16; u16, u16, u8, u8, u16, i16 × 2n |
@@ -60,7 +60,7 @@ Silniční síť (`tool/map/graph.py`) obsahuje jen třídy, po kterých jezdí 
 
 Místa nálezů jsou lavičky a koše z OSM a body v parcích a lesích po zhruba 28 m (rozmístěné pevným semínkem, mimo vozovku). Které z nich jsou aktivní, rozhoduje semínko světa ve hře.
 
-Místa s rolí (plán §8.6) se berou z OSM (`amenity=fuel`, `shop=car_repair`, `fast_food` a `restaurant`, `pub` a `bar`, kotviště lodí) a z `sites:` v `overrides.yaml` (dispečinky, zbrojnice). Z každé role se vybere několik co nejvíc rozprostřených. Vchod je nejbližší bod hlavní souvislé silniční sítě: do 90 m, u přístavu do 360 m. Méně než tři místa jedné role jsou chyba stavby. Pumpy se berou všechny; kde má střed čtvrti (`districts:` v `overrides.yaml`) nejbližší pumpu dál než 1,2 km, přidá stavba vymyšlenou pumpu 8 m od nejbližší hlavní silnice (tertiary a výš).
+Místa s rolí (plán §8.6) se berou z OSM (`amenity=fuel`, `shop=car_repair`, `fast_food` a `restaurant`, `pub` a `bar`, `amenity=police`, kotviště lodí) a z `sites:` v `overrides.yaml` (dispečinky, zbrojnice, základny a dvě služebny). Z každé role se vybere několik co nejvíc rozprostřených. Vchod je nejbližší bod hlavní souvislé silniční sítě: do 90 m, u přístavu do 360 m. Méně než tři místa jedné role jsou chyba stavby. Pumpy se berou všechny; kde má střed čtvrti (`districts:` v `overrides.yaml`) nejbližší pumpu dál než 1,2 km, přidá stavba vymyšlenou pumpu 8 m od nejbližší hlavní silnice (tertiary a výš).
 
 Střechy se schody (plán §8.1) jsou všechny vily na Babě a zhruba 3 % plochých střech (podle stabilního hashe id budovy), s plochou 80–3000 m² a výškou do 20 m. Schody vedou u nejdelší stěny, kde je pata venku mimo jiné budovy.
 

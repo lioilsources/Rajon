@@ -2152,6 +2152,228 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The speedometer turns red above the street\'s speed limit.'**
   String get tipSpeed;
+
+  /// No description provided for @vehPolice.
+  ///
+  /// In en, this message translates to:
+  /// **'Police car'**
+  String get vehPolice;
+
+  /// No description provided for @rolePolice.
+  ///
+  /// In en, this message translates to:
+  /// **'Police station'**
+  String get rolePolice;
+
+  /// No description provided for @sitePolice0.
+  ///
+  /// In en, this message translates to:
+  /// **'Dejvice Police Station'**
+  String get sitePolice0;
+
+  /// No description provided for @sitePolice1.
+  ///
+  /// In en, this message translates to:
+  /// **'City Police'**
+  String get sitePolice1;
+
+  /// No description provided for @sitePolice2.
+  ///
+  /// In en, this message translates to:
+  /// **'Hanspaulka Precinct'**
+  String get sitePolice2;
+
+  /// No description provided for @sitePolice3.
+  ///
+  /// In en, this message translates to:
+  /// **'Podbaba Precinct'**
+  String get sitePolice3;
+
+  /// No description provided for @itemNewPlates.
+  ///
+  /// In en, this message translates to:
+  /// **'New number plates'**
+  String get itemNewPlates;
+
+  /// No description provided for @itemPayFine.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay the fine'**
+  String get itemPayFine;
+
+  /// No description provided for @jobAmends.
+  ///
+  /// In en, this message translates to:
+  /// **'Amends'**
+  String get jobAmends;
+
+  /// No description provided for @objAmendsGet.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick up the gift for the district'**
+  String get objAmendsGet;
+
+  /// No description provided for @objAmendsDrop.
+  ///
+  /// In en, this message translates to:
+  /// **'Deliver the gift so the district forgives you'**
+  String get objAmendsDrop;
+
+  /// No description provided for @msgWantedUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Wanted level {level}'**
+  String msgWantedUp(String level);
+
+  /// No description provided for @msgWantedDown.
+  ///
+  /// In en, this message translates to:
+  /// **'The police is losing you, wanted level {level}'**
+  String msgWantedDown(String level);
+
+  /// No description provided for @msgWantedGone.
+  ///
+  /// In en, this message translates to:
+  /// **'The police has lost you'**
+  String get msgWantedGone;
+
+  /// No description provided for @msgArrested.
+  ///
+  /// In en, this message translates to:
+  /// **'Caught!'**
+  String get msgArrested;
+
+  /// No description provided for @msgSurrendered.
+  ///
+  /// In en, this message translates to:
+  /// **'Fine of {amount} CZK paid'**
+  String msgSurrendered(String amount);
+
+  /// No description provided for @msgBribed.
+  ///
+  /// In en, this message translates to:
+  /// **'They took the {amount} CZK bribe, you are clean'**
+  String msgBribed(String amount);
+
+  /// No description provided for @msgBribeFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'They refused the bribe! Wanted level up'**
+  String get msgBribeFailed;
+
+  /// No description provided for @msgFled.
+  ///
+  /// In en, this message translates to:
+  /// **'You run! Wanted level up'**
+  String get msgFled;
+
+  /// No description provided for @msgSpeedFine.
+  ///
+  /// In en, this message translates to:
+  /// **'Speeding fine {amount} CZK'**
+  String msgSpeedFine(String amount);
+
+  /// No description provided for @msgCompensation.
+  ///
+  /// In en, this message translates to:
+  /// **'Compensation to the family {amount} CZK'**
+  String msgCompensation(String amount);
+
+  /// No description provided for @msgDistrictHated.
+  ///
+  /// In en, this message translates to:
+  /// **'{district} hates you'**
+  String msgDistrictHated(String district);
+
+  /// No description provided for @msgMegaphoneCar.
+  ///
+  /// In en, this message translates to:
+  /// **'Police! Stop the vehicle!'**
+  String get msgMegaphoneCar;
+
+  /// No description provided for @msgMegaphoneFoot.
+  ///
+  /// In en, this message translates to:
+  /// **'Police! Stop, hands up!'**
+  String get msgMegaphoneFoot;
+
+  /// No description provided for @msgWantedCleared.
+  ///
+  /// In en, this message translates to:
+  /// **'The police is not after you'**
+  String get msgWantedCleared;
+
+  /// No description provided for @wantedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Wanted level {level} of 5'**
+  String wantedLabel(String level);
+
+  /// No description provided for @arrestTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Caught'**
+  String get arrestTitle;
+
+  /// No description provided for @arrestBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The police has you. Wanted level {level}.'**
+  String arrestBody(String level);
+
+  /// No description provided for @arrestSurrender.
+  ///
+  /// In en, this message translates to:
+  /// **'Give up: {amount} CZK fine'**
+  String arrestSurrender(String amount);
+
+  /// No description provided for @arrestSurrenderAmmo.
+  ///
+  /// In en, this message translates to:
+  /// **'Give up: {amount} CZK fine, ammunition taken'**
+  String arrestSurrenderAmmo(String amount);
+
+  /// No description provided for @arrestBribe.
+  ///
+  /// In en, this message translates to:
+  /// **'Bribe: {amount} CZK'**
+  String arrestBribe(String amount);
+
+  /// No description provided for @arrestBribeShort.
+  ///
+  /// In en, this message translates to:
+  /// **'You lack the {amount} CZK for a bribe'**
+  String arrestBribeShort(String amount);
+
+  /// No description provided for @arrestFlee.
+  ///
+  /// In en, this message translates to:
+  /// **'Run'**
+  String get arrestFlee;
+
+  /// No description provided for @arrestHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A bribe may fail, running raises the wanted level.'**
+  String get arrestHint;
+
+  /// No description provided for @posterWanted.
+  ///
+  /// In en, this message translates to:
+  /// **'WANTED'**
+  String get posterWanted;
+
+  /// No description provided for @tipPolice.
+  ///
+  /// In en, this message translates to:
+  /// **'The police only learns what somebody saw or heard. Out of its sight the wanted level drops; the workshop clears it with a new colour or new plates.'**
+  String get tipPolice;
+
+  /// No description provided for @tipHated.
+  ///
+  /// In en, this message translates to:
+  /// **'A district where you kill people starts to hate you. Only an Amends job from a dispatch makes it right.'**
+  String get tipHated;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

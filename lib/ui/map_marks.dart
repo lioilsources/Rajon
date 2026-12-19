@@ -9,7 +9,7 @@ import '../game/map_style.dart';
 import '../game/palette.dart';
 
 /// Who a dot on the map stands for.
-enum MarkKind { walker, hostile, crew, fare, vip, mate }
+enum MarkKind { walker, hostile, crew, fare, vip, mate, cop }
 
 /// A dot on the minimap or the big map.
 typedef MapMark = ({Vec2 pos, MarkKind kind});
@@ -46,6 +46,7 @@ class MapMarks {
           ActorKind.crew => MarkKind.crew,
           ActorKind.fare => MarkKind.fare,
           ActorKind.vip => MarkKind.vip,
+          ActorKind.cop => MarkKind.cop,
         },
       ));
     }
@@ -63,6 +64,7 @@ class MapMarks {
     MarkKind.fare => CombatPainter.fare,
     MarkKind.vip => CombatPainter.vip,
     MarkKind.mate => Palette.accent,
+    MarkKind.cop => CombatPainter.cop,
   };
 
   /// Dot radius in logical pixels; walkers are faint and small.

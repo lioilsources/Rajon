@@ -11,6 +11,7 @@ import '../core/balance.dart';
 import '../core/combat/combat.dart';
 import '../core/fixed_step.dart';
 import '../core/intent.dart';
+import '../core/law/law.dart';
 import '../core/map/collision_map.dart';
 import '../core/map/world_data.dart';
 import '../core/places/jobs.dart';
@@ -89,6 +90,10 @@ class RajonGame extends FlameGame with KeyboardEvents {
   /// Controller presses for the screen: pause, the big map, place names, and A at a place's door.
   VoidCallback? onPadPause, onPadMap, onPadInfo;
   ValueChanged<Site>? onPadPlace;
+
+  /// The police has caught the player (plan Z3): the screen opens the arrest panel.
+  VoidCallback? onArrest;
+  bool _arrestOpen = false;
 
   /// The controller was used last (true) or touch / keyboard (false): touch controls and button
   /// letters follow it.
@@ -169,6 +174,29 @@ class RajonGame extends FlameGame with KeyboardEvents {
     }
     _out.play(_feel.frame(sim, sim.events, 0));
     sim.events.clear();
+    hudTick.value++;
+    return out;
+  }
+
+  /// Answers the police (one fixed step, like [buy]); returns what came of it.
+  SimEvent? answerArrest(ArrestChoice choice) {
+    sim.events.clear();
+    sim.step([PlayerIntent(arrest: choice)]);
+    SimEvent? out;
+    for (final e in sim.events) {
+      if (const {
+        SimEventKind.surrendered,
+        SimEventKind.bribed,
+        SimEventKind.bribeFailed,
+        SimEventKind.fled,
+      }.contains(e.kind)) {
+        out = e;
+      }
+    }
+    _out.play(_feel.frame(sim, sim.events, 0));
+    if (out != null) lastEvent.value = out;
+    sim.events.clear();
+    _arrestOpen = sim.law.arrest != null;
     hudTick.value++;
     return out;
   }
@@ -423,6 +451,10 @@ class RajonGame extends FlameGame with KeyboardEvents {
       );
       if (shown.isNotEmpty) lastEvent.value = shown.last;
       sim.events.clear();
+    }
+    if (sim.law.arrest != null && !_arrestOpen) {
+      _arrestOpen = true;
+      onArrest?.call();
     }
     final p = sim.players.first;
     final car = sim.vehicleById(p.vehicleId);

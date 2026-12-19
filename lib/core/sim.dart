@@ -5,6 +5,7 @@ import 'balance.dart';
 import 'combat/combat.dart';
 import 'combat/weapons.dart';
 import 'intent.dart';
+import 'law/law.dart';
 import 'map/collision_map.dart';
 import 'map/world_data.dart';
 import 'places/base.dart';
@@ -130,6 +131,20 @@ enum SimEventKind {
   jerrycan,
   gangBeaten,
   horn,
+
+  /// The law (plan Z3).
+  wantedUp,
+  wantedDown,
+  arrested,
+  surrendered,
+  bribed,
+  bribeFailed,
+  fled,
+  speedFine,
+  compensation,
+  districtHated,
+  megaphone,
+  wantedCleared,
 }
 
 class SimEvent {
@@ -211,7 +226,11 @@ class Sim implements TrafficHost, RailHost {
     influence = Influence(this);
     base = Base(this);
     gang = Gang(this);
+    law = Law(this);
   }
+
+  /// Wanted level, witnesses, the police and arrests (plan Z3).
+  late final Law law;
 
   /// The rival gang: raids and its seat (M9c).
   late final Gang gang;
@@ -464,6 +483,8 @@ class Sim implements TrafficHost, RailHost {
     }
     combat.step(intents);
     for (var i = 0; i < players.length; i++) {
+      final answer = intents[i].arrest;
+      if (answer != null) law.answer(players[i], answer);
       final order = intents[i].order;
       if (order != null) shops.buy(players[i], order);
       final job = intents[i].job;
@@ -473,6 +494,7 @@ class Sim implements TrafficHost, RailHost {
     influence.step();
     base.step();
     gang.step();
+    law.step();
     if (tick % Balance.ticksPerSecond == 0) _clearAbandoned();
     tick++;
     clock += _dt;
@@ -486,6 +508,9 @@ class Sim implements TrafficHost, RailHost {
     final keep = <int>{
       for (final p in players) ...[?p.vehicleId, ?p.lastVehicle],
       for (final a in combat.actors) ?a.vehicleId,
+      // Roadblocks stand far off on purpose; chase cars are driven by the law, not the traffic.
+      for (final b in law.blocks) b.vehicleId,
+      for (final c in law.chases) c.vehicleId,
     };
     final far = Balance.bubbleRadius + Balance.abandonedMargin;
     vehicles.removeWhere(
@@ -738,6 +763,7 @@ class Sim implements TrafficHost, RailHost {
       // Taking a car from its driver: the driver gets out and runs.
       if (traffic.release(best.id) != null) {
         pedestrians.addRunner(best.local(0, -(best.spec.width / 2 + 0.6)), p.pos, collision);
+        law.crime(Crime.carjack, best.pos);
         p.vehicleId = best.id;
         p.atHelm = true;
         p.pos = best.pos;
@@ -964,6 +990,7 @@ class Sim implements TrafficHost, RailHost {
     influence.fingerprint(h.addInt, h.addDouble);
     base.fingerprint(h.addInt);
     gang.fingerprint(h.addInt);
+    law.fingerprint(h.addInt, h.addDouble);
     for (final t in rail.trains) {
       h.addInt(t.line);
       h.addDouble(t.s);
@@ -993,8 +1020,8 @@ class Sim implements TrafficHost, RailHost {
 
   /// Version of [toJson]; a save of another version starts a new game.
   /// Versions 3 (before M7) and 4 (before M9) still load: what they lack starts from scratch.
-  static const int saveVersion = 6;
-  static const Set<int> _readable = {3, 4, 5, 6};
+  static const int saveVersion = 7;
+  static const Set<int> _readable = {3, 4, 5, 6, 7};
 
   /// Versioned, JSON-ready snapshot of the state.
   Map<String, Object> toJson() => {
@@ -1053,6 +1080,7 @@ class Sim implements TrafficHost, RailHost {
     'districts': influence.toJson(),
     'base': base.toJson(),
     'gang': gang.toJson(),
+    'law': law.toJson(),
   };
 
   /// Restores a snapshot made by [toJson]. Ferry routes come from [world].
@@ -1147,6 +1175,7 @@ class Sim implements TrafficHost, RailHost {
     sim.influence.loadJson((json['districts'] as Map?)?.cast<String, Object?>());
     sim.base.loadJson((json['base'] as Map?)?.cast<String, Object?>());
     sim.gang.loadJson((json['gang'] as Map?)?.cast<String, Object?>());
+    sim.law.loadJson((json['law'] as Map?)?.cast<String, Object?>());
     sim.combat.loadJson((json['combat'] as Map?)?.cast<String, Object?>() ?? const {});
     return sim;
   }

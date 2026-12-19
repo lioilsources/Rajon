@@ -10,7 +10,7 @@ Plán a rozhodnutí: `Prompts/08-PLAN-zvuk.md`.
 - **Řeč** dělá TTS:
   - česky Piper Kasandra (CC BY 4.0, autor je uvedený v O hře). Je to prozatímní hlas: 37 hlášek hrdiny později namluví Olin a nahrávky nahradí soubory v `assets/audio/voice/cs/` (rozhodnutí 17. 12. 2026);
   - anglicky Kokoro (Apache-2.0).
-- **Tóny rozhraní** (sebrání, peníze, odmítnutí, splněno, nesplněno, pípnutí) dál syntetizuje `tool/audio/make_sounds.py`.
+- **Tóny rozhraní** (sebrání, peníze, odmítnutí, splněno, nesplněno, pípnutí) a policejní siréna (dvoutónová smyčka, plán Z3) dál syntetizuje `tool/audio/make_sounds.py`.
 - Každý vygenerovaný soubor má řádek v `assets/audio/CREDITS.md`: model, licence a seed.
 
 ## Jak přegenerovat

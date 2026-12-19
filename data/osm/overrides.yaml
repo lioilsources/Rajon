@@ -32,6 +32,9 @@ sites:
   - {role: base, at: [50.1128, 14.3972], note: Podbaba}
   - {role: base, at: [50.0985, 14.3870], note: Dejvice}
   - {role: base, at: [50.1035, 14.4045], note: Bubeneč}
+  # Police stations (plan Z3): OSM has them only in Dejvice and Bubeneč.
+  - {role: police, at: [50.1095, 14.3845], note: Hanspaulka}
+  - {role: police, at: [50.1140, 14.3945], note: Podbaba}
 
 # Villas of the Baba estate: flat white roofs and stable ids.
 baba_area: [[50.1130, 14.3820], [50.1180, 14.3890]]

@@ -9,6 +9,7 @@ import '../core/balance.dart';
 import '../core/sim.dart';
 import '../core/map/world_data.dart';
 import '../core/vec2.dart';
+import '../core/law/law.dart';
 import '../game/debug_stats.dart';
 import '../game/desktop_window.dart';
 import '../game/feedback.dart';
@@ -20,6 +21,7 @@ import '../game/rajon_game.dart';
 import '../game/save_store.dart';
 import '../game/touch_input.dart';
 import '../l10n/app_localizations.dart';
+import 'arrest_panel.dart';
 import 'hud.dart';
 import 'map_marks.dart';
 import 'map_view.dart';
@@ -126,7 +128,8 @@ class _GameViewState extends State<_GameView> {
       ..onPadPause = _pause
       ..onPadMap = _openMap
       ..onPadInfo = (() => unawaited(Settings.setInfo(!Settings.info.value)))
-      ..onPadPlace = _openPlace;
+      ..onPadPlace = _openPlace
+      ..onArrest = (() => unawaited(_openArrest()));
     _game.radio.onTuned = (s) {
       final l = AppLocalizations.of(context);
       _game.note.value = switch (s) {
@@ -215,6 +218,22 @@ class _GameViewState extends State<_GameView> {
     if (mounted) _game.resumeEngine();
   }
 
+  /// Caught (plan Z3): the game stops until the player answers the police.
+  Future<void> _openArrest() async {
+    _game.pauseEngine();
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Palette.surface,
+      isDismissible: false,
+      enableDrag: false,
+      isScrollControlled: true,
+      builder: (_) => ArrestPanel(game: _game),
+    );
+    // Closed some other way (a system back): the player runs.
+    if (_game.sim.law.arrest != null) _game.answerArrest(ArrestChoice.flee);
+    if (mounted) _game.resumeEngine();
+  }
+
   /// Pause (plan §7): the game stops; Info and leaving are here.
   Future<void> _pause() async {
     _game.pauseEngine();
@@ -294,6 +313,7 @@ class _GameViewState extends State<_GameView> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     _game.renderer.siteLabel = (s) => siteName(l, s);
+    _game.renderer.posterText = l.posterWanted;
     _game.sound.lang = _game.radio.lang = l.localeName.startsWith('cs') ? 'cs' : 'en';
     // Landscape (with a controller): messages go up between the pause button and the minimap.
     final wide = MediaQuery.orientationOf(context) == Orientation.landscape;

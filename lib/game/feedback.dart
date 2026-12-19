@@ -83,7 +83,10 @@ enum Loop {
   rain('rain.wav'),
   wind('wind.wav'),
   birds('birds.wav'),
-  crickets('crickets.wav');
+  crickets('crickets.wav'),
+
+  /// A police car's two-tone horn while the police is after the player (plan Z3).
+  siren('siren.wav');
 
   const Loop(this.file);
   final String file;
@@ -221,6 +224,10 @@ class FeedbackWatcher {
     SimEventKind.railWait => Cue.refuse,
     SimEventKind.thunder => Cue.thunder,
     SimEventKind.horn => Cue.horn,
+    SimEventKind.surrendered || SimEventKind.bribed || SimEventKind.speedFine || SimEventKind.compensation => Cue.cash,
+    SimEventKind.arrested || SimEventKind.districtHated => Cue.fail,
+    SimEventKind.wantedUp || SimEventKind.bribeFailed || SimEventKind.fled => Cue.refuse,
+    SimEventKind.wantedCleared => Cue.done,
     _ => null,
   };
 
@@ -443,9 +450,13 @@ class FeedbackWatcher {
       }
     }
     _honkAt.removeWhere((id, _) => !honking.contains(id));
-    // Burning vehicles crackle.
+    // Burning vehicles crackle; police cars wail while the player is wanted.
+    final siren = sim.law.wanted > 0;
     for (final v in sim.vehicles) {
       if (v.burning) out.loop(Loop.fire, loudness(v.pos, ear, Balance.fireHearing) * 0.8);
+      if (siren && v.kind == VehicleKind.police && !v.wreck) {
+        out.loop(Loop.siren, loudness(v.pos, ear, Balance.sirenHearing) * 0.6);
+      }
     }
   }
 

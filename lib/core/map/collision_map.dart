@@ -143,6 +143,22 @@ class CollisionMap {
     return free;
   }
 
+  /// True when the segment from [a] to [b] crosses no barrier (except kinds in [ignore]).
+  bool clearLine(Vec2 a, Vec2 b, {int ignore = 0}) {
+    var clear = true;
+    final ax = a.x, ay = a.y, bx = b.x, by = b.y;
+    double cross(double ox, double oy, double px, double py, double qx, double qy) =>
+        (px - ox) * (qy - oy) - (py - oy) * (qx - ox);
+    _near(math.min(ax, bx), math.min(ay, by), math.max(ax, bx), math.max(ay, by), (s) {
+      if (!clear || (ignore != 0 && ignore & (1 << _kind[s]) != 0)) return;
+      final x0 = _seg[s * 4], y0 = _seg[s * 4 + 1], x1 = _seg[s * 4 + 2], y1 = _seg[s * 4 + 3];
+      final d1 = cross(x0, y0, x1, y1, ax, ay), d2 = cross(x0, y0, x1, y1, bx, by);
+      final d3 = cross(ax, ay, bx, by, x0, y0), d4 = cross(ax, ay, bx, by, x1, y1);
+      if (((d1 > 0) != (d2 > 0)) && ((d3 > 0) != (d4 > 0))) clear = false;
+    });
+    return clear;
+  }
+
   /// Moves a circle from [from] towards [to] and returns where it can be.
   ///
   /// The circle slides along walls. Steps must be shorter than [r], which the
