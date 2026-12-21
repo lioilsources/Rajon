@@ -23,3 +23,13 @@ Rozpočet 150 figurek do 2 ms. Nahrání 150 figurek trvá v testu na Macu asi 1
 
 ## Testy
 `test/game/figure_test.dart` (póza je funkcí stavu a času, chůze podle dráhy, přechody, vzhledy), zlaté obrázky `test/game/figure_golden_test.dart` (obnovit `flutter test --update-goldens test/game/figure_golden_test.dart`; povolený rozdíl 2 % pixelů kvůli vyhlazování na jiných strojích), průchod `integration_test/movement_tour_test.dart`.
+
+## Šatna a recept (plán Z4a)
+
+- Vzhled je **recept** jako v Avataru: `{"v": 2, "attrs": {…}}` s klíči a volbami z `data/attributes.yaml` repa Avatar. Rajón bere jen podmnožinu čitelnou shora, seznam je v `tool/avatar/rajon_attrs.yaml` (první volba je výchozí).
+- `tool/avatar/sync_attrs.py` ověří každý klíč a volbu proti Avataru (repo z `AVATAR_REPO`, jinak `../Avatar`) a zapíše `lib/core/look/attributes.dart`, který se commituje. `--check` jen ověří, že je soubor aktuální. Odchylka od plánu: místo `assets/avatar/attributes.json` vzniká Dart, aby jádro nemuselo číst assety.
+- Jádro (`lib/core/look/`): `Recipe` (neznámé klíče a volby zahodí, chybějící doplní výchozí; čte i `rajon.json` z herního balíčku Avataru) a `Wardrobe` (recept hráče, recepty členů party podle jména, gang: jméno, dvě barvy, znak). Šatna se ukládá od verze uložení 9; starší uložení dostane výchozí vzhled. Simulace šatnu nečte, průběh hry na ní nezávisí (test).
+- Kreslení: `FigureLook.fromAttrs` převede recept na figurku (pleť podle původu, stavba a výška, účes do osmi siluet, vousy a brýle na přední straně hlavy, oblečení na typ svršku a barvu kalhot). Parta nosí barvy gangu: svršek v hlavní, kalhoty v druhé (`lib/game/gang_style.dart`, tam i osm znaků).
+- Šatna (`lib/ui/wardrobe_screen.dart`): záložky Postava, Gang a Parta, živý náhled (stání, chůze, míření). Otevře se po „Nová hra“ (tlačítko „Do ulic“), na vlastní základně („Šatna“) a v baru („Převléct partu“).
+- Popisky voleb jsou v ARB jako seznam oddělený čárkou ve stejném pořadí jako `lookAttributes` (hlídá `test/game/look_test.dart`).
+- Portréty, import `.rajon`, tagy gangu a soupeřův gang přijdou v Z4b; čekají na export a obsazení portrétů v repu Avatar (`Prompts/rajon-balicek.md` tam).

@@ -7,6 +7,7 @@ import 'combat/weapons.dart';
 import 'intent.dart';
 import 'knock.dart';
 import 'law/law.dart';
+import 'look/wardrobe.dart';
 import 'map/collision_map.dart';
 import 'map/world_data.dart';
 import 'places/base.dart';
@@ -266,6 +267,9 @@ class Sim implements TrafficHost, RailHost {
 
   /// The rival gang: raids and its seat (M9c).
   late final Gang gang;
+
+  /// How the player, the gang and the crew look (plan Z4). Only drawn.
+  final Wardrobe wardrobe = Wardrobe();
 
   /// The player's base (M9b).
   late final Base base;
@@ -1131,8 +1135,9 @@ class Sim implements TrafficHost, RailHost {
   /// Version of [toJson]; a save of another version starts a new game.
   /// Versions 3 (before M7) and 4 (before M9) still load: what they lack starts from scratch.
   /// Version 8 put the fists in slot 0 of the weapon bar (plan Z2a): older slots move up one.
-  static const int saveVersion = 8;
-  static const Set<int> _readable = {3, 4, 5, 6, 7, 8};
+  /// Version 9 added the wardrobe (plan Z4); older saves get the default looks.
+  static const int saveVersion = 9;
+  static const Set<int> _readable = {3, 4, 5, 6, 7, 8, 9};
 
   /// Versioned, JSON-ready snapshot of the state.
   Map<String, Object> toJson() => {
@@ -1192,6 +1197,7 @@ class Sim implements TrafficHost, RailHost {
     'base': base.toJson(),
     'gang': gang.toJson(),
     'law': law.toJson(),
+    'look': wardrobe.toJson(),
   };
 
   /// Restores a snapshot made by [toJson]. Ferry routes come from [world].
@@ -1288,6 +1294,7 @@ class Sim implements TrafficHost, RailHost {
     sim.base.loadJson((json['base'] as Map?)?.cast<String, Object?>());
     sim.gang.loadJson((json['gang'] as Map?)?.cast<String, Object?>());
     sim.law.loadJson((json['law'] as Map?)?.cast<String, Object?>());
+    sim.wardrobe.load(json['look']);
     sim.combat.loadJson((json['combat'] as Map?)?.cast<String, Object?>() ?? const {});
     return sim;
   }

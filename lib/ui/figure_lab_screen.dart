@@ -5,7 +5,7 @@ import '../game/figure/figure_look.dart';
 import '../game/figure/figure_moves.dart';
 import '../game/figure/figure_painter.dart';
 import '../game/palette.dart';
-import '../game/world_renderer.dart';
+import '../core/look/wardrobe.dart';
 import '../l10n/app_localizations.dart';
 
 /// The figure lab (plan Z2b): every move side by side, looping, with slow motion, another
@@ -45,7 +45,7 @@ class _FigureLabScreenState extends State<FigureLabScreen> with SingleTickerProv
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final look = _look < 0 ? WorldRenderer.playerLook : FigureLook.forId(_look);
+    final look = _look < 0 ? FigureLook.fromAttrs(Wardrobe.defaultPlayer.full) : FigureLook.forId(_look);
     return Scaffold(
       appBar: AppBar(
         title: Text(l.figureLabTitle),
@@ -88,12 +88,15 @@ class _FigureLabScreenState extends State<FigureLabScreen> with SingleTickerProv
 
 /// One move looping at [t] seconds: moves that play once restart after a short pause.
 class LabPainter extends CustomPainter {
-  const LabPainter(this.move, this.t, this.look, this.held);
+  const LabPainter(this.move, this.t, this.look, this.held, {this.scale = 0.16});
 
   final FigureMove move;
   final double t;
   final FigureLook look;
   final Held held;
+
+  /// Body radius as a share of the box's shorter side.
+  final double scale;
 
   /// The time into [move] for a loop clock [t].
   static double loopTime(FigureMove move, double t) {
@@ -119,7 +122,7 @@ class LabPainter extends CustomPainter {
     paintFigure(
       canvas,
       size.center(Offset.zero),
-      size.shortestSide * 0.16,
+      size.shortestSide * scale,
       0,
       pose,
       look,

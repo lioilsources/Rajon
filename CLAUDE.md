@@ -8,7 +8,7 @@ Mobilní akční hra shora (iOS, Android, na výšku) na skutečné mapě Hanspa
 flutter analyze && flutter test            # gate před pushem
 flutter test integration_test -d <device>   # start appky na zařízení
 flutter run --profile -d macos              # lokálně vždy --profile
-.venv/bin/python -m pytest -q tool/map/tests # stavba mapy (docs/map-format.md)
+.venv/bin/python -m pytest -q tool/map/tests tool/avatar/tests # mapa (docs/map-format.md), atributy
 ```
 
 ## Mapa
@@ -20,7 +20,7 @@ flutter run --profile -d macos              # lokálně vždy --profile
 - `lib/core/traffic/` doprava a chodci (`docs/doprava.md`).
 - `lib/core/combat/` zbraně, poškození, nepřátelé, parta, nálezy (`docs/boj.md`).
 - `lib/core/law/` hledanost, svědci, policie, dopadení (`docs/policie.md`).
-- `lib/game/figure/` figurky shora, `lib/ui/figure_lab_screen.dart` dílna figurek (`docs/figurka.md`).
+- `lib/game/figure/` figurky shora, `lib/ui/figure_lab_screen.dart` dílna figurek, `lib/core/look/` recept a šatna, `tool/avatar/` atributy z Avataru (`docs/figurka.md`).
 - `tool/map/` stavba mapy z OSM (Python), `data/osm/` snímek a ruční doplňky, `assets/map/` výstup.
 - `lib/game/gamepad/` herní ovladač, `lib/ui/pad_navigator.dart` panely ovladačem (`docs/gamepad.md`).
 - `tool/audio/` výroba zvuků, hudby a hlášek do `assets/audio/` (`docs/zvuk.md`); `lib/game/feedback.dart` zvuk, hlášky a vibrace ze stavu hry, `radio.dart` rádio.

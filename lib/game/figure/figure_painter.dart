@@ -31,6 +31,7 @@ void paintFigure(
   FigureLook look, {
   Held held = Held.none,
 }) {
+  r *= look.size;
   final rig = Rig(look.shoulder);
   final root = pose[Joint.root];
   final up = 1 + 0.15 * pose.lift;
@@ -141,10 +142,12 @@ Color _darker(Color c) => Color.lerp(c, const Color(0xFF000000), 0.3)!;
 
 void _head(Canvas canvas, Offset c, double r, FigureLook look) {
   final hr = r * 0.46;
-  if (look.hat == Hat.hood) {
+  if (look.hat == Hat.hood || look.hat == Hat.scarf) {
+    final cloth = look.hat == Hat.hood ? _darker(look.topColour) : look.hatColour;
     canvas
-      ..drawCircle(c.translate(0, r * 0.06), hr * 1.3, _fill..color = _darker(look.topColour))
+      ..drawCircle(c.translate(0, r * 0.06), hr * (look.hat == Hat.hood ? 1.3 : 1.12), _fill..color = cloth)
       ..drawCircle(c.translate(0, -r * 0.08), hr * 0.8, _fill..color = look.skin);
+    _face(canvas, c, hr, look);
     return;
   }
   if (look.hair == Hair.long) {
@@ -165,7 +168,8 @@ void _head(Canvas canvas, Offset c, double r, FigureLook look) {
     case Hair.mohawk:
       canvas.drawRRect(
         RRect.fromRectAndRadius(
-          Rect.fromCenter(center: c.translate(0, hr * 0.1), width: hr * 0.4, height: hr * 2),
+          // From behind the forehead over the crown to the nape.
+          Rect.fromLTRB(c.dx - hr * 0.2, c.dy - hr * 0.5, c.dx + hr * 0.2, c.dy + hr * 1.1),
           Radius.circular(hr * 0.2),
         ),
         _fill..color = look.hairColour,
@@ -174,7 +178,14 @@ void _head(Canvas canvas, Offset c, double r, FigureLook look) {
       canvas.drawCircle(c.translate(0, hr * 0.25), hr * 0.9, _fill..color = look.hairColour);
     case Hair.bald:
       canvas.drawCircle(c.translate(-hr * 0.3, -hr * 0.1), hr * 0.25, _fill..color = const Color(0x33FFFFFF));
+    case Hair.buzz:
+      canvas.drawCircle(c.translate(0, hr * 0.2), hr * 0.88, _fill..color = look.hairColour.withValues(alpha: 0.6));
+    case Hair.bun:
+      canvas
+        ..drawCircle(c.translate(0, hr * 0.28), hr * 0.92, _fill..color = look.hairColour)
+        ..drawCircle(c.translate(0, hr * 0.55), hr * 0.42, _fill..color = _darker(look.hairColour));
   }
+  _face(canvas, c, hr, look);
   switch (look.hat) {
     case Hat.cap:
       canvas
@@ -185,7 +196,54 @@ void _head(Canvas canvas, Offset c, double r, FigureLook look) {
         ..drawCircle(c.translate(0, hr * 0.1), hr * 0.95, _fill..color = look.hatColour);
     case Hat.beanie:
       canvas.drawCircle(c.translate(0, hr * 0.15), hr * 1.02, _fill..color = look.hatColour);
-    case Hat.none || Hat.hood:
+    case Hat.hat:
+      canvas
+        ..drawCircle(c.translate(0, hr * 0.1), hr * 1.55, _fill..color = _darker(look.hatColour))
+        ..drawCircle(c.translate(0, hr * 0.1), hr * 0.95, _fill..color = look.hatColour);
+    case Hat.beret:
+      canvas.drawOval(
+        Rect.fromCenter(center: c.translate(hr * 0.25, hr * 0.2), width: hr * 2.1, height: hr * 1.8),
+        _fill..color = look.hatColour,
+      );
+    case Hat.none || Hat.hood || Hat.scarf:
+  }
+}
+
+/// A beard and glasses: what shows of the face at the front of the head.
+void _face(Canvas canvas, Offset c, double hr, FigureLook look) {
+  if (look.beard != Beard.none) {
+    final beard = look.beard == Beard.stubble ? look.hairColour.withValues(alpha: 0.45) : look.hairColour;
+    final (width, depth) = switch (look.beard) {
+      Beard.full => (1.5, 0.5),
+      Beard.short || Beard.stubble => (1.3, 0.34),
+      Beard.goatee => (0.55, 0.4),
+      Beard.moustache || Beard.none => (0.9, 0.18),
+    };
+    canvas.drawOval(
+      Rect.fromCenter(center: c.translate(0, -hr * 0.82), width: hr * width, height: hr * depth),
+      _fill..color = beard,
+    );
+  }
+  if (look.glasses != Glasses.none) {
+    final lens = look.glasses == Glasses.sun ? const Color(0xFF15161A) : const Color(0xFF3A3A40);
+    final y = c.dy - hr * 0.62;
+    if (look.glasses == Glasses.round) {
+      canvas
+        ..drawCircle(Offset(c.dx - hr * 0.38, y), hr * 0.22, _fill..color = lens)
+        ..drawCircle(Offset(c.dx + hr * 0.38, y), hr * 0.22, _fill..color = lens);
+    } else {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromCenter(
+            center: Offset(c.dx, y),
+            width: hr * 1.5,
+            height: hr * (look.glasses == Glasses.sun ? 0.36 : 0.2),
+          ),
+          Radius.circular(hr * 0.1),
+        ),
+        _fill..color = lens,
+      );
+    }
   }
 }
 

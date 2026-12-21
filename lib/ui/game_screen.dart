@@ -6,6 +6,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
 import '../core/balance.dart';
+import '../core/look/wardrobe.dart';
 import '../core/sim.dart';
 import '../core/map/world_data.dart';
 import '../core/vec2.dart';
@@ -40,10 +41,13 @@ final ValueNotifier<RajonGame?> debugCurrentGame = ValueNotifier(null);
 const bool _storeShots = bool.fromEnvironment('STORE_SHOTS');
 
 class GameScreen extends StatefulWidget {
-  const GameScreen({super.key, this.fresh = false});
+  const GameScreen({super.key, this.fresh = false, this.wardrobe});
 
   /// Start a new game instead of the saved one.
   final bool fresh;
+
+  /// The looks chosen for the new game (plan Z4).
+  final Wardrobe? wardrobe;
 
   @override
   State<GameScreen> createState() => _GameScreenState();
@@ -81,7 +85,7 @@ class _GameScreenState extends State<GameScreen> {
             );
           }
           final (map, saved) = snap.data!;
-          return _GameView(map: map, saved: saved);
+          return _GameView(map: map, saved: saved, wardrobe: widget.wardrobe);
         },
       ),
     );
@@ -89,7 +93,9 @@ class _GameScreenState extends State<GameScreen> {
 }
 
 class _GameView extends StatefulWidget {
-  const _GameView({required this.map, this.saved});
+  const _GameView({required this.map, this.saved, this.wardrobe});
+
+  final Wardrobe? wardrobe;
 
   final MapAssets map;
 
@@ -120,6 +126,7 @@ class _GameViewState extends State<_GameView> {
   @override
   void initState() {
     super.initState();
+    if (widget.wardrobe case final w?) _game.sim.wardrobe.copyFrom(w);
     debugCurrentGame.value = _game;
     // Saved every 30 s, when the app goes to the background and on leaving (plan §8.8).
     _autosave = Timer.periodic(const Duration(seconds: Balance.autosaveSeconds), (_) => _save());

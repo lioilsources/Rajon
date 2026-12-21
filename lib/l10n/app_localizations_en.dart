@@ -1308,4 +1308,121 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get tipRoll =>
       'Roll: for a moment nothing hits you. At a fence or a boat the button jumps. Sprint: the stick to its edge, Ctrl, or L3 on a controller; L2 locks onto a foe.';
+
+  @override
+  String get wardrobeTitle => 'Wardrobe';
+
+  @override
+  String get wardrobeTabLook => 'Look';
+
+  @override
+  String get wardrobeTabGang => 'Gang';
+
+  @override
+  String get wardrobeTabCrew => 'Crew';
+
+  @override
+  String get wardrobeStart => 'Hit the streets';
+
+  @override
+  String get wardrobeDone => 'Done';
+
+  @override
+  String get wardrobeShuffle => 'Shuffle';
+
+  @override
+  String get wardrobeGangName => 'Gang name';
+
+  @override
+  String get wardrobeGangDefault => 'Hanspaulka Boys';
+
+  @override
+  String get wardrobeColourA => 'Main colour';
+
+  @override
+  String get wardrobeColourB => 'Second colour';
+
+  @override
+  String get wardrobeEmblem => 'Emblem';
+
+  @override
+  String get wardrobeCrewEmpty => 'No crew yet. Hire them at the bar.';
+
+  @override
+  String get wardrobeCrewHint => 'The crew wears the gang\'s colours.';
+
+  @override
+  String get itemWardrobe => 'Wardrobe';
+
+  @override
+  String get itemDressCrew => 'Dress the crew';
+
+  @override
+  String get lookGender => 'Gender';
+
+  @override
+  String get lookGenderOptions => 'Man,Woman,Androgynous';
+
+  @override
+  String get lookEthnicity => 'Origin';
+
+  @override
+  String get lookEthnicityOptions =>
+      'Mediterranean,Nordic,Latin American,Middle Eastern,South Asian,East Asian,Southeast Asian,African';
+
+  @override
+  String get lookBuild => 'Build';
+
+  @override
+  String get lookBuildOptions => 'Average,Slim,Athletic,Muscular,Plus size';
+
+  @override
+  String get lookHeight => 'Height';
+
+  @override
+  String get lookHeightOptions => 'Average,Petite,Tall';
+
+  @override
+  String get lookHairStyle => 'Hair';
+
+  @override
+  String get lookHairStyleOptions =>
+      'Short,Buzz,Bald,Undercut,Mohawk,Bob,Long straight,Curly,Afro,Dreadlocks,Ponytail,Bun';
+
+  @override
+  String get lookHairColor => 'Hair colour';
+
+  @override
+  String get lookHairColorOptions => 'Dark brown,Black,Brown,Blonde,Platinum,Red,Grey,White,Blue,Pink,Green';
+
+  @override
+  String get lookBeard => 'Beard';
+
+  @override
+  String get lookBeardOptions => 'Shaved,Stubble,Short,Full beard,Goatee,Moustache';
+
+  @override
+  String get lookOutfit => 'Outfit';
+
+  @override
+  String get lookOutfitOptions =>
+      'Streetwear,Casual,Shirt and jeans,Tank top,Leather,Suit,Knitwear,Sportswear,Punk,Gangsta';
+
+  @override
+  String get lookOutfitColor => 'Outfit colour';
+
+  @override
+  String get lookOutfitColorOptions => 'Grey,Black,White,Red,Blue,Green,Pink,Purple,Gold,Beige';
+
+  @override
+  String get lookHeadwear => 'Headwear';
+
+  @override
+  String get lookHeadwearOptions => 'None,Cap,Beanie,Hat,Beret,Headscarf';
+
+  @override
+  String get lookGlasses => 'Glasses';
+
+  @override
+  String get lookGlassesOptions => 'None,Glasses,Round,Sunglasses';
 }

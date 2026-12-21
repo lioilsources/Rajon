@@ -3,8 +3,10 @@ import 'package:flutter/material.dart';
 import '../game/palette.dart';
 import '../game/radio.dart';
 import '../l10n/app_localizations.dart';
+import '../core/look/wardrobe.dart';
 import 'game_screen.dart';
 import 'settings_screen.dart';
+import 'wardrobe_screen.dart';
 
 class TitleScreen extends StatefulWidget {
   const TitleScreen({super.key});
@@ -27,9 +29,21 @@ class _TitleScreenState extends State<TitleScreen> {
   }
 
   /// Into the game: the title music stops and starts again on the way back.
+  /// A new game starts in the wardrobe (plan Z4): the look and the gang, then the streets.
   Future<void> _play({bool fresh = false}) async {
+    Wardrobe? wardrobe;
+    if (fresh) {
+      wardrobe = Wardrobe();
+      final go = await Navigator.of(context)
+          .push<bool>(MaterialPageRoute(builder: (_) => WardrobeScreen(wardrobe: wardrobe!, fresh: true)));
+      if (go != true || !mounted) return;
+    }
     TitleMusic.stop();
-    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => GameScreen(fresh: fresh)));
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => GameScreen(fresh: fresh, wardrobe: wardrobe),
+      ),
+    );
     if (mounted) TitleMusic.start();
   }
 

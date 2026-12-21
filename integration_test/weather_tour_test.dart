@@ -24,6 +24,11 @@ void main() {
     await Settings.setDayNight(true);
     await Settings.setWeather(true);
     await tester.tap(find.byKey(const Key('newGame')));
+    // A new game starts in the wardrobe (plan Z4).
+    for (var i = 0; i < 40 && find.byKey(const Key('wardrobeStart')).evaluate().isEmpty; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    await tester.tap(find.byKey(const Key('wardrobeStart')));
     for (var i = 0; i < 200 && debugCurrentGame.value == null; i++) {
       await tester.pump(const Duration(milliseconds: 50));
     }

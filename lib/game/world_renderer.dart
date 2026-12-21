@@ -8,7 +8,10 @@ import '../core/balance.dart';
 import '../core/combat/combat.dart';
 import '../core/combat/weapons.dart';
 import '../core/knock.dart';
+import '../core/look/recipe.dart';
+import '../core/look/wardrobe.dart';
 import 'figure/figure_look.dart';
+import 'gang_style.dart';
 import 'figure/figure_moves.dart';
 import 'figure/figure_painter.dart';
 import 'figure_animator.dart';
@@ -171,6 +174,7 @@ class WorldRenderer {
     _nearVehicles.sort((a, b) => b.$1.compareTo(a.$1));
     _time = sim.time;
     _anim.begin(sim.time);
+    _wardrobe = sim.wardrobe;
     drawnFigures = 0;
     _vehicles
       ..time = sim.time
@@ -308,19 +312,27 @@ class WorldRenderer {
       p.heading,
       z,
       _anim.state(key, p.pos, move),
-      playerLook,
+      playerLook(i < 0 ? 0 : i),
       held: FigureAnimator.held(weapon),
       body: p,
     );
   }
 
-  /// The player's look until the wardrobe (Z4) lets one choose.
-  static const FigureLook playerLook = FigureLook(
-    top: Top.jacket,
-    topColour: Palette.accent,
-    hairColour: Color(0xFF2A1E18),
-    trousers: Color(0xFF2F3440),
-  );
+  /// Player [i] as dressed in the wardrobe (plan Z4).
+  FigureLook playerLook(int i) {
+    final r = _wardrobe.player(i);
+    return _recipeLooks[r] ??= FigureLook.fromAttrs(r.full);
+  }
+
+  /// A crew member in their own look and the gang's colours.
+  FigureLook _crewLook(Actor a) {
+    final r = _wardrobe.crewMember(a.name);
+    return _crewLooks[(r, _wardrobe.gang)] ??= GangLook.crew(r, _wardrobe.gang);
+  }
+
+  Wardrobe _wardrobe = Wardrobe();
+  final Map<Recipe, FigureLook> _recipeLooks = {};
+  final Map<(Recipe, GangStyle), FigureLook> _crewLooks = {};
 
   final FigureAnimator _anim = FigureAnimator();
   final Map<int, FigureLook> _looks = {};
@@ -331,13 +343,15 @@ class WorldRenderer {
   FigureLook _look(int key, int id) => _looks[key] ??= FigureLook.forId(id);
 
   /// A hostile, crew member, officer or passenger: a look of its own in its side's colours.
-  FigureLook _actorLook(int key, Actor a, Color colour) => _looks[key] ??= switch (a.kind) {
-    ActorKind.cop => FigureLook.forId(
-      a.id,
-    ).copyWith(top: Top.jacket, topColour: colour, hat: Hat.cap, hatColour: const Color(0xFF1B2A5C)),
-    ActorKind.hostile => FigureLook.forId(a.id).copyWith(top: Top.jacket, topColour: colour),
-    _ => FigureLook.forId(a.id).copyWith(topColour: colour),
-  };
+  FigureLook _actorLook(int key, Actor a, Color colour) => a.kind == ActorKind.crew
+      ? _crewLook(a)
+      : _looks[key] ??= switch (a.kind) {
+          ActorKind.cop => FigureLook.forId(
+            a.id,
+          ).copyWith(top: Top.jacket, topColour: colour, hat: Hat.cap, hatColour: const Color(0xFF1B2A5C)),
+          ActorKind.hostile => FigureLook.forId(a.id).copyWith(top: Top.jacket, topColour: colour),
+          _ => FigureLook.forId(a.id).copyWith(topColour: colour),
+        };
 
   void _drawPerson(
     Canvas canvas,
