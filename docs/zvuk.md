@@ -61,6 +61,13 @@ Pasti:
 - České texty jsou rodově neutrální.
 - Titulek se ukáže nad ovládáním; v Nastavení jde vypnout.
 
+## Pokřiky nepřátel (plán Z5c)
+
+- Nepřítel zavolá, když hráče spatří, občas při střelbě a když s méně než 30 % HP na chvíli uteče (`Shout` v `lib/core/combat/combat.dart`). Po dvou zásazích od hráče je naštvaný a volá ostřejší věty.
+- Jeden nepřítel volá nejvýš jednou za 4 s, zvuk hraje nejvýš jeden pokřik za 2,5 s a jen do 40 m; hlasitost klesá se vzdáleností. Pokřik má vlastní přehrávač, takže hlášku hrdiny nepřeruší. Titulek se ukáže jako u hlášek.
+- Texty jsou v ARB pod klíči `shout<Druh><1–3>` (druhy spot, spotAngry, fire, fireAngry, flee).
+- Hlas: česky jediný čistý hlas Kasandra snížený na 72 % výšky, anglicky Kokoro `am_fenrir` na 90 %; tempo zůstává (`THUG_PITCH` v `tool/audio/gen_spark.py`). Další barvy hlasů může později někdo namluvit.
+
 ## Rádio
 
 - Ve voze hrají tři smyšlené stanice: Hanspaulka FM (funk a pop), Podbaba Rock a Baba Lounge (jazz). Každá má 3 skladby a 2 znělky.

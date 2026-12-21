@@ -434,5 +434,20 @@
   "itemMagazine": "Větší zásobník: {weapon} → {tier}",
   "itemFastReload": "Rychlejší přebíjení: {weapon} → {tier}",
   "hudReloading": "přebíjím",
-  "tipReload": "Zásobník se po vystřílení přebije sám. Přebít dřív: R, na ovladači X, nebo klepni na zbraň v liště."
+  "tipReload": "Zásobník se po vystřílení přebije sám. Přebít dřív: R, na ovladači X, nebo klepni na zbraň v liště.",
+  "shoutSpot1": "Hej, ty!",
+  "shoutSpot2": "Tamhle je!",
+  "shoutSpot3": "Co tu čumíš?",
+  "shoutSpotAngry1": "Teď tě dostanem!",
+  "shoutSpotAngry2": "Už neutečeš!",
+  "shoutSpotAngry3": "Tak zas ty, jo?",
+  "shoutFire1": "Pal!",
+  "shoutFire2": "Střílej!",
+  "shoutFire3": "Kryjte mě!",
+  "shoutFireAngry1": "Výpal!",
+  "shoutFireAngry2": "Rozstřílejte to!",
+  "shoutFireAngry3": "Žádný slitování!",
+  "shoutFlee1": "Padáme!",
+  "shoutFlee2": "Mizíme odsud!",
+  "shoutFlee3": "Tohle nestojí za to!"
 }

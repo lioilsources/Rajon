@@ -39,6 +39,7 @@ import 'world_renderer.dart';
 /// steps and draws. It reads the simulation and never changes it directly.
 /// Events that bring no message to the screen.
 const Set<SimEventKind> _silentEvents = {
+  SimEventKind.shout,
   SimEventKind.tramBell,
   SimEventKind.thunder,
   SimEventKind.horn,

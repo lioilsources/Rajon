@@ -154,6 +154,21 @@ Soubory, které tu nejsou, syntetizuje `tool/audio/make_sounds.py` (vlastní dí
 | voice/cs/radioHost22.wav | piper-cs-kasandra-medium | CC-BY-4.0 | 235895297 |
 | voice/cs/radioHost31.wav | piper-cs-kasandra-medium | CC-BY-4.0 | 202579456 |
 | voice/cs/radioHost32.wav | piper-cs-kasandra-medium | CC-BY-4.0 | 246736778 |
+| voice/cs/shoutFire1.wav | piper-cs-kasandra-medium | CC-BY-4.0 | 38382149 |
+| voice/cs/shoutFire2.wav | piper-cs-kasandra-medium | CC-BY-4.0 | 180977477 |
+| voice/cs/shoutFire3.wav | piper-cs-kasandra-medium | CC-BY-4.0 | 244159858 |
+| voice/cs/shoutFireAngry1.wav | piper-cs-kasandra-medium | CC-BY-4.0 | 97135704 |
+| voice/cs/shoutFireAngry2.wav | piper-cs-kasandra-medium | CC-BY-4.0 | 60418434 |
+| voice/cs/shoutFireAngry3.wav | piper-cs-kasandra-medium | CC-BY-4.0 | 121039284 |
+| voice/cs/shoutFlee1.wav | piper-cs-kasandra-medium | CC-BY-4.0 | 121761050 |
+| voice/cs/shoutFlee2.wav | piper-cs-kasandra-medium | CC-BY-4.0 | 167870676 |
+| voice/cs/shoutFlee3.wav | piper-cs-kasandra-medium | CC-BY-4.0 | 260711562 |
+| voice/cs/shoutSpot1.wav | piper-cs-kasandra-medium | CC-BY-4.0 | 154312917 |
+| voice/cs/shoutSpot2.wav | piper-cs-kasandra-medium | CC-BY-4.0 | 148302987 |
+| voice/cs/shoutSpot3.wav | piper-cs-kasandra-medium | CC-BY-4.0 | 252816907 |
+| voice/cs/shoutSpotAngry1.wav | piper-cs-kasandra-medium | CC-BY-4.0 | 164314819 |
+| voice/cs/shoutSpotAngry2.wav | piper-cs-kasandra-medium | CC-BY-4.0 | 224017617 |
+| voice/cs/shoutSpotAngry3.wav | piper-cs-kasandra-medium | CC-BY-4.0 | 63974934 |
 | voice/en/quipCarjack1.wav | kokoro-82m | Apache-2.0 | 256666621 |
 | voice/en/quipCarjack2.wav | kokoro-82m | Apache-2.0 | 208681905 |
 | voice/en/quipCarjack3.wav | kokoro-82m | Apache-2.0 | 145711814 |
@@ -197,6 +212,21 @@ Soubory, které tu nejsou, syntetizuje `tool/audio/make_sounds.py` (vlastní dí
 | voice/en/radioHost22.wav | kokoro-82m | Apache-2.0 | 2176531 |
 | voice/en/radioHost31.wav | kokoro-82m | Apache-2.0 | 7376881 |
 | voice/en/radioHost32.wav | kokoro-82m | Apache-2.0 | 70633521 |
+| voice/en/shoutFire1.wav | kokoro-82m | Apache-2.0 | 243210786 |
+| voice/en/shoutFire2.wav | kokoro-82m | Apache-2.0 | 207353817 |
+| voice/en/shoutFire3.wav | kokoro-82m | Apache-2.0 | 64171989 |
+| voice/en/shoutFireAngry1.wav | kokoro-82m | Apache-2.0 | 47601124 |
+| voice/en/shoutFireAngry2.wav | kokoro-82m | Apache-2.0 | 34956246 |
+| voice/en/shoutFireAngry3.wav | kokoro-82m | Apache-2.0 | 69077594 |
+| voice/en/shoutFlee1.wav | kokoro-82m | Apache-2.0 | 173769331 |
+| voice/en/shoutFlee2.wav | kokoro-82m | Apache-2.0 | 215563309 |
+| voice/en/shoutFlee3.wav | kokoro-82m | Apache-2.0 | 181757729 |
+| voice/en/shoutSpot1.wav | kokoro-82m | Apache-2.0 | 92707761 |
+| voice/en/shoutSpot2.wav | kokoro-82m | Apache-2.0 | 179619973 |
+| voice/en/shoutSpot3.wav | kokoro-82m | Apache-2.0 | 116080360 |
+| voice/en/shoutSpotAngry1.wav | kokoro-82m | Apache-2.0 | 160177609 |
+| voice/en/shoutSpotAngry2.wav | kokoro-82m | Apache-2.0 | 3751633 |
+| voice/en/shoutSpotAngry3.wav | kokoro-82m | Apache-2.0 | 7351097 |
 
 ## Uvedení autorů
 

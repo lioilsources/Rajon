@@ -242,7 +242,7 @@ Loupež se nejdřív odehraje v panelu místa (časomíra, hluk, kořist), jako 
 | Jádro není mezi platformami bitově stejné | Z6b krok 0 před jakoukoli sítí |
 | Avatar nemá ověřenou celou postavu na GPU | Z4 stojí na receptech a vestavěném obsazení; vlastní tvář je oddělený pozdější krok |
 | Portrét se skutečnou tváří | zůstává v zařízení, do sítě jen recept; platí pravidla repa Avatar (jen dospělí, žádný explicitní obsah) |
-| Hlasy: jediný licenčně čistý český hlas | úprava výšky hlasu nebo vlastní nahrávky; rozhodnout v Z5 |
+| Hlasy: jediný licenčně čistý český hlas | v Z5c snížená výška hlasu Kasandra; vlastní nahrávky později |
 | Velikost appky s větší mapou a portréty | oblasti mapy, portréty 256 px ve hře, kontrola velikosti v CI |
 
 ## 10. Pořadí a vydání
@@ -257,7 +257,7 @@ Loupež se nejdřív odehraje v panelu místa (časomíra, hluk, kořist), jako 
 | Z4b | portréty, import `.rajon`, tagy, soupeřův gang | v0.11.1-alpha | čeká na obsazení portrétů z Avataru |
 | Z5a | zásobníky a přebíjení | v0.12.0-alpha | hotovo (`docs/boj.md`) |
 | Z5b | motor, rachotina, sporťák, řazení | v0.12.x | |
-| Z5c | pokřiky nepřátel | v0.12.x | |
+| Z5c | pokřiky nepřátel | v0.12.2-alpha | hotovo (`docs/zvuk.md`) |
 | Z6a | dva hráči na jednom zařízení | v0.12.0-alpha | |
 | Z6b | test shody platforem, síť, volná jízda a co-op | v0.13.0-alpha | |
 | Z6c | režimy po jednom, první „Na špiona“ | průběžně | |

@@ -1445,4 +1445,49 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get tipReload =>
       'An empty magazine reloads by itself. To reload sooner: R, X on a controller, or tap the weapon in the bar.';
+
+  @override
+  String get shoutSpot1 => 'Hey, you!';
+
+  @override
+  String get shoutSpot2 => 'Over there!';
+
+  @override
+  String get shoutSpot3 => 'What are you looking at?';
+
+  @override
+  String get shoutSpotAngry1 => 'Now we\'ve got you!';
+
+  @override
+  String get shoutSpotAngry2 => 'No way out now!';
+
+  @override
+  String get shoutSpotAngry3 => 'You again?';
+
+  @override
+  String get shoutFire1 => 'Fire!';
+
+  @override
+  String get shoutFire2 => 'Shoot!';
+
+  @override
+  String get shoutFire3 => 'Cover me!';
+
+  @override
+  String get shoutFireAngry1 => 'Light it up!';
+
+  @override
+  String get shoutFireAngry2 => 'Take them down!';
+
+  @override
+  String get shoutFireAngry3 => 'No mercy!';
+
+  @override
+  String get shoutFlee1 => 'Fall back!';
+
+  @override
+  String get shoutFlee2 => 'We\'re out of here!';
+
+  @override
+  String get shoutFlee3 => 'Not worth it!';
 }

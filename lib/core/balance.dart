@@ -133,6 +133,16 @@ abstract final class Balance {
   /// Hostiles not yet alerted see only ahead (half-angle 70°); alerted, all round for [alertTime] s.
   static const double hostileFront = 1.2217, alertTime = 6;
 
+  /// Shouts (plan Z5c): a hostile shouts at most every [shoutEvery] s, while shooting with
+  /// [shoutChance] a shot; [shoutAngryHits] hits make it angry. Badly hurt (below
+  /// [hostileFleeHp] of its HP) it runs away for [hostileFleeTime] s, once.
+  static const double shoutEvery = 4, shoutChance = 0.12;
+  static const int shoutAngryHits = 2;
+  static const double hostileFleeHp = 0.3, hostileFleeTime = 3.5;
+
+  /// Shouts are heard this far, and one plays at most every [shoutGap] s (feedback).
+  static const double shoutHearing = 40, shoutGap = 2.5;
+
   /// Walking into a walker shoves them aside.
   static const double shoveReach = 0.8, shovePush = 3, shoveStun = 0.25;
 

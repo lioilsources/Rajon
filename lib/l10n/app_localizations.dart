@@ -2698,6 +2698,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'An empty magazine reloads by itself. To reload sooner: R, X on a controller, or tap the weapon in the bar.'**
   String get tipReload;
+
+  /// No description provided for @shoutSpot1.
+  ///
+  /// In en, this message translates to:
+  /// **'Hey, you!'**
+  String get shoutSpot1;
+
+  /// No description provided for @shoutSpot2.
+  ///
+  /// In en, this message translates to:
+  /// **'Over there!'**
+  String get shoutSpot2;
+
+  /// No description provided for @shoutSpot3.
+  ///
+  /// In en, this message translates to:
+  /// **'What are you looking at?'**
+  String get shoutSpot3;
+
+  /// No description provided for @shoutSpotAngry1.
+  ///
+  /// In en, this message translates to:
+  /// **'Now we\'ve got you!'**
+  String get shoutSpotAngry1;
+
+  /// No description provided for @shoutSpotAngry2.
+  ///
+  /// In en, this message translates to:
+  /// **'No way out now!'**
+  String get shoutSpotAngry2;
+
+  /// No description provided for @shoutSpotAngry3.
+  ///
+  /// In en, this message translates to:
+  /// **'You again?'**
+  String get shoutSpotAngry3;
+
+  /// No description provided for @shoutFire1.
+  ///
+  /// In en, this message translates to:
+  /// **'Fire!'**
+  String get shoutFire1;
+
+  /// No description provided for @shoutFire2.
+  ///
+  /// In en, this message translates to:
+  /// **'Shoot!'**
+  String get shoutFire2;
+
+  /// No description provided for @shoutFire3.
+  ///
+  /// In en, this message translates to:
+  /// **'Cover me!'**
+  String get shoutFire3;
+
+  /// No description provided for @shoutFireAngry1.
+  ///
+  /// In en, this message translates to:
+  /// **'Light it up!'**
+  String get shoutFireAngry1;
+
+  /// No description provided for @shoutFireAngry2.
+  ///
+  /// In en, this message translates to:
+  /// **'Take them down!'**
+  String get shoutFireAngry2;
+
+  /// No description provided for @shoutFireAngry3.
+  ///
+  /// In en, this message translates to:
+  /// **'No mercy!'**
+  String get shoutFireAngry3;
+
+  /// No description provided for @shoutFlee1.
+  ///
+  /// In en, this message translates to:
+  /// **'Fall back!'**
+  String get shoutFlee1;
+
+  /// No description provided for @shoutFlee2.
+  ///
+  /// In en, this message translates to:
+  /// **'We\'re out of here!'**
+  String get shoutFlee2;
+
+  /// No description provided for @shoutFlee3.
+  ///
+  /// In en, this message translates to:
+  /// **'Not worth it!'**
+  String get shoutFlee3;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

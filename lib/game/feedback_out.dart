@@ -23,7 +23,7 @@ class FeedbackOut {
 
   final Map<Loop, _Loop> _loops = {for (final l in Loop.values) l: _Loop(l.file)};
   final math.Random _rng = math.Random();
-  AudioPlayer? _voice;
+  AudioPlayer? _voice, _shoutVoice;
 
   Future<void> load() async {
     if (_silent) return;
@@ -55,6 +55,21 @@ class FeedbackOut {
     final q = f.quip;
     if (q != null) quip.value = q;
     if (q != null && on && Settings.voiceVolume.value > 0) _say(q);
+    final s = f.shout;
+    if (s != null) {
+      // A hostile's shout: its own player, so it does not cut the hero off (plan Z5c).
+      if (q == null) quip.value = s.$1;
+      if (on && Settings.voiceVolume.value > 0) {
+        final old = _shoutVoice;
+        _shoutVoice = AudioPlayer();
+        if (old != null) unawaited(old.dispose().catchError((_) {}));
+        unawaited(
+          _shoutVoice!
+              .play(AssetSource('audio/voice/$lang/${s.$1}.wav'), volume: Settings.voiceVolume.value * s.$2)
+              .catchError((_) {}),
+        );
+      }
+    }
     if (Settings.vibration.value) {
       switch (f.haptic) {
         case Haptic.light:
@@ -106,6 +121,8 @@ class FeedbackOut {
     }
     final q = f.quip;
     if (q != null) debugPrint('CUE $now voice/$lang/$q.wav 1.00');
+    final s = f.shout;
+    if (s != null) debugPrint('CUE $now voice/$lang/${s.$1}.wav ${s.$2.toStringAsFixed(2)}');
   }
 
   /// Silence (pause, leaving the game).
@@ -119,9 +136,10 @@ class FeedbackOut {
     for (final l in _loops.values) {
       l.dispose();
     }
-    final v = _voice;
-    _voice = null;
-    if (v != null) unawaited(v.dispose().catchError((_) {}));
+    for (final v in [_voice, _shoutVoice]) {
+      if (v != null) unawaited(v.dispose().catchError((_) {}));
+    }
+    _voice = _shoutVoice = null;
   }
 }
 

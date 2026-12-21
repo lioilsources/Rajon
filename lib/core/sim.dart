@@ -151,6 +151,8 @@ class PlayerState with Knock {
 
 /// Things the player should hear about; the game turns them into messages.
 enum SimEventKind {
+  /// A hostile shouted (plan Z5c): [SimEvent.shout] and where.
+  shout,
   carjacked,
   boarded,
   leftVehicle,
@@ -234,10 +236,14 @@ class SimEvent {
     this.district,
     this.atBase = false,
     this.at,
+    this.shout,
   });
 
   final SimEventKind kind;
   final VehicleKind? vehicle;
+
+  /// What a hostile shouted ([SimEventKind.shout], plan Z5c).
+  final Shout? shout;
 
   /// The weapon (no ammunition, ammunition picked up); null with [pickedUp] means a vest.
   final WeaponKind? weapon;
