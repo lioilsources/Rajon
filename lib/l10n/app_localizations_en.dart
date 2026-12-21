@@ -1447,6 +1447,15 @@ class AppLocalizationsEn extends AppLocalizations {
       'An empty magazine reloads by itself. To reload sooner: R, X on a controller, or tap the weapon in the bar.';
 
   @override
+  String get vehRattler => 'Banger';
+
+  @override
+  String get vehSports => 'Sports car';
+
+  @override
+  String get msgStall => 'The engine died';
+
+  @override
   String get shoutSpot1 => 'Hey, you!';
 
   @override

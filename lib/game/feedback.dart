@@ -216,6 +216,7 @@ class FeedbackWatcher {
     SimEventKind.noVehicle ||
     SimEventKind.lowFuel ||
     SimEventKind.emptyTank => Cue.refuse,
+    SimEventKind.stall => Cue.refuse,
     SimEventKind.jerrycan => Cue.pickup,
     SimEventKind.noAmmo => Cue.empty,
     SimEventKind.boarded || SimEventKind.leftVehicle || SimEventKind.carjacked || SimEventKind.fareIn => Cue.doorCar,
@@ -256,6 +257,22 @@ class FeedbackWatcher {
     SimEventKind.tramBell => QuipKind.tram,
     _ => null,
   };
+
+  /// Engine pitch of a road car at [speed] (share of top speed): it climbs through each gear
+  /// and drops at the shift, like a gearbox heard from outside (plan Z5b). The gearbox itself
+  /// stays automatic.
+  static double gearRate(double speed, VehicleKind k) {
+    final heavy = engineLoop(k) == Loop.engineHeavy;
+    final gears = heavy ? 4 : 5;
+    final f = speed.clamp(0.0, 0.999) * gears;
+    final gear = f.floor();
+    final base = switch (k) {
+      VehicleKind.sports => 0.9,
+      VehicleKind.rattler => 0.72,
+      _ => 0.8,
+    };
+    return base + 0.1 * gear + 0.7 * (f - gear);
+  }
 
   /// The engine loop of a vehicle kind.
   static Loop engineLoop(VehicleKind k) => switch (k) {
@@ -423,8 +440,8 @@ class FeedbackWatcher {
       _vehicleHp = v.hp;
       if (atHelm && !v.spec.rail) {
         final speed = v.speed.abs() / v.spec.maxSpeed;
-        if (!v.wreck && v.fuel > 0) out.loop(engineLoop(v.kind), 0.3 + 0.4 * speed);
-        out.engineRate = 0.8 + 1.0 * speed;
+        if (!v.wreck && v.fuel > 0 && v.stall == 0) out.loop(engineLoop(v.kind), 0.3 + 0.4 * speed);
+        out.engineRate = road && !v.spec.tank ? gearRate(speed, v.kind) : 0.8 + 1.0 * speed;
         final slide = v.slide.abs();
         if (road && !v.spec.tank && slide > Balance.squealSlide && v.speed.abs() > Balance.squealSpeed) {
           final k = (slide - Balance.squealSlide) / (Balance.squealFull - Balance.squealSlide);

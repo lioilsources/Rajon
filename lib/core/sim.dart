@@ -160,6 +160,9 @@ enum SimEventKind {
   dockFirst,
   splash,
   emptyTank,
+
+  /// A rattler's engine died for a moment (plan Z5b).
+  stall,
   onDeck,
   atHelm,
   noAmmo,
@@ -689,6 +692,10 @@ class Sim implements TrafficHost, RailHost {
       events.add(const SimEvent(SimEventKind.emptyTank));
     }
     final fuelBefore = v.fuel;
+    if (v.spec.stalls && v.stall == 0 && throttle > 0.3 && v.fuel > 0 && rng.nextDouble() < Balance.stallChance * _dt) {
+      v.stall = Balance.stallTime;
+      events.add(SimEvent(SimEventKind.stall, vehicle: v.kind, at: v.pos));
+    }
     physics.drive(v, throttle, steer, _near(v), _dt, handbrake: intent.handbrake);
     if (fuelBefore >= Balance.lowFuel && v.fuel < Balance.lowFuel && !v.spec.rail) {
       events.add(const SimEvent(SimEventKind.lowFuel));

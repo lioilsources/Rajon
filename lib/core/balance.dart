@@ -238,8 +238,8 @@ abstract final class Balance {
       length: 3.6,
       width: 1.8,
       height: 1.4,
-      accel: 46,
-      maxSpeed: 37,
+      accel: 48,
+      maxSpeed: 40,
       turn: 2.5,
       hp: 300,
       fuelUse: 0.32,
@@ -249,8 +249,8 @@ abstract final class Balance {
       length: 4.4,
       width: 2.0,
       height: 1.5,
-      accel: 34,
-      maxSpeed: 31,
+      accel: 36,
+      maxSpeed: 34,
       turn: 2.2,
       hp: 450,
       fuelUse: 0.35,
@@ -406,6 +406,30 @@ abstract final class Balance {
       seats: 80,
       rail: true,
     ),
+    VehicleKind.rattler: VehicleSpec(
+      length: 3.8,
+      width: 1.7,
+      height: 1.5,
+      accel: 26,
+      maxSpeed: 26,
+      turn: 2.1,
+      hp: 200,
+      fuelUse: 0.42,
+      seats: 4,
+      stalls: true,
+    ),
+    VehicleKind.sports: VehicleSpec(
+      length: 4.3,
+      width: 1.9,
+      height: 1.2,
+      accel: 62,
+      maxSpeed: 48,
+      turn: 2.6,
+      hp: 340,
+      fuelUse: 0.5,
+      seats: 2,
+      wetSlip: 1.7,
+    ),
   };
 
   /// Kinds a world seed parks at the kerb, with weights.
@@ -416,6 +440,8 @@ abstract final class Balance {
     VehicleKind.van: 15,
     VehicleKind.truck: 5,
     VehicleKind.lorry: 2,
+    VehicleKind.rattler: 8,
+    VehicleKind.sports: 3,
   };
 
   /// Showcase near the start, so testers can try every kind (nearest free slots).
@@ -429,6 +455,8 @@ abstract final class Balance {
     VehicleKind.lorry,
     VehicleKind.tankSmall,
     VehicleKind.tankLarge,
+    VehicleKind.sports,
+    VehicleKind.rattler,
   ];
 
   // ---------------------------------------------------------------- traffic (plan §8.4)
@@ -462,6 +490,8 @@ abstract final class Balance {
     VehicleKind.taxi: 10,
     VehicleKind.van: 16,
     VehicleKind.truck: 6,
+    VehicleKind.rattler: 7,
+    VehicleKind.sports: 3,
   };
 
   /// Speeds through a junction: straight, turning, turning back.
@@ -609,6 +639,15 @@ abstract final class Balance {
 
   /// Both front corners broken: top speed falls to this fraction.
   static const double brokenFrontSpeed = 0.8;
+
+  /// A worn engine (plan Z5b): below this share of HP the car loses top speed down to
+  /// [engineWeakSpeed] at no HP, coughs (the throttle cuts out for [engineCoughCut] s every
+  /// [engineCoughEvery] s) and smokes. The workshop's repair mends it.
+  static const double engineWeakHp = 0.4, engineWeakSpeed = 0.6;
+  static const double engineCoughEvery = 1.4, engineCoughCut = 0.22;
+
+  /// A rattler's engine dies about this often per second under throttle, for [stallTime] s.
+  static const double stallChance = 0.06, stallTime = 1.4;
 
   /// Armour plating slows acceleration (plan §8.2).
   static const double armoredAccel = 0.85;

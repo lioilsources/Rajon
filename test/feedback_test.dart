@@ -25,6 +25,15 @@ void main() {
     return sim;
   }
 
+  test('the engine climbs through each gear and drops at the shift (plan Z5b)', () {
+    double r(double s) => FeedbackWatcher.gearRate(s, VehicleKind.sedan);
+    expect(r(0.19), greaterThan(r(0.05)), reason: 'climbs in first');
+    expect(r(0.21), lessThan(r(0.19)), reason: 'drops into second');
+    expect(r(0.21), greaterThan(r(0.01)), reason: 'each gear starts a bit higher');
+    expect(FeedbackWatcher.gearRate(0.5, VehicleKind.sports), greaterThan(r(0.5)));
+    expect(FeedbackWatcher.gearRate(0.5, VehicleKind.rattler), lessThan(r(0.5)));
+  });
+
   test('a shot sounds once, a grenade blast booms and shakes', () {
     final sim = fresh();
     final p = sim.players.first;

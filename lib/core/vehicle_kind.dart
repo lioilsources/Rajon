@@ -15,6 +15,12 @@ enum VehicleKind {
   tram,
   locomotive,
   carriage,
+
+  /// A cheap old banger: little HP, the engine dies now and then (plan Z5b).
+  rattler,
+
+  /// A sports car: fast, loose on a wet road (plan Z5b).
+  sports,
 }
 
 /// Fixed properties of a vehicle type. Metres, seconds, radians.
@@ -32,6 +38,8 @@ class VehicleSpec {
     this.tank = false,
     this.boat = false,
     this.rail = false,
+    this.wetSlip = 1,
+    this.stalls = false,
   });
 
   final double length, width, height;
@@ -47,4 +55,10 @@ class VehicleSpec {
 
   /// Runs on rails on its own (M7b): never driven, never burns.
   final bool rail;
+
+  /// How much of the weather's lost grip this car loses: above 1 slides sooner (plan Z5b).
+  final double wetSlip;
+
+  /// The engine dies now and then under throttle (plan Z5b).
+  final bool stalls;
 }

@@ -33,6 +33,8 @@ class VehiclePainter {
     VehicleKind.tram: Color(0xFFB8322B),
     VehicleKind.locomotive: Color(0xFF4F6656),
     VehicleKind.carriage: Color(0xFF66756B),
+    VehicleKind.rattler: Color(0xFF8A7A5C),
+    VehicleKind.sports: Color(0xFFD9462B),
   };
 
   /// The cream band of a tram (generic colours, no operator's livery).
@@ -108,6 +110,16 @@ class VehiclePainter {
         final r0 = van ? -l + 0.1 : -l * 0.42, r1 = van ? l * 0.55 : l * 0.3;
         _quad(canvas, v, car, r0, r1, -w * 0.82, w * 0.82, h, _glass);
         _quad(canvas, v, car, r0 + 0.25, r1 - 0.45, -w * 0.68, w * 0.68, h, _shade(body, 1.12));
+        if (car.kind == VehicleKind.sports && !car.wreck) {
+          // Twin racing stripes over the bonnet, the roof and the boot.
+          _quad(canvas, v, car, -l, l, -w * 0.3, -w * 0.12, mid + 0.01, const Color(0xFFF2EEE4));
+          _quad(canvas, v, car, -l, l, w * 0.12, w * 0.3, mid + 0.01, const Color(0xFFF2EEE4));
+        }
+        if (car.kind == VehicleKind.rattler && !car.wreck) {
+          // A primer-grey door and a rust patch on the bonnet.
+          _quad(canvas, v, car, -l * 0.2, l * 0.25, -w, -w * 0.55, mid + 0.01, const Color(0xFF8E8F8A));
+          _quad(canvas, v, car, l * 0.45, l * 0.8, w * 0.1, w * 0.6, mid + 0.01, const Color(0xFF7A4A2A));
+        }
         if (car.kind == VehicleKind.taxi) {
           _quad(canvas, v, car, -0.25, 0.25, -w * 0.3, w * 0.3, h + 0.1, const Color(0xFFFFF6D8));
         }
