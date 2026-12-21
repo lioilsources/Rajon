@@ -2440,6 +2440,234 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Roll: for a moment nothing hits you. At a fence or a boat the button jumps. Sprint: the stick to its edge, Ctrl, or L3 on a controller; L2 locks onto a foe.'**
   String get tipRoll;
+
+  /// No description provided for @wardrobeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Wardrobe'**
+  String get wardrobeTitle;
+
+  /// No description provided for @wardrobeTabLook.
+  ///
+  /// In en, this message translates to:
+  /// **'Look'**
+  String get wardrobeTabLook;
+
+  /// No description provided for @wardrobeTabGang.
+  ///
+  /// In en, this message translates to:
+  /// **'Gang'**
+  String get wardrobeTabGang;
+
+  /// No description provided for @wardrobeTabCrew.
+  ///
+  /// In en, this message translates to:
+  /// **'Crew'**
+  String get wardrobeTabCrew;
+
+  /// No description provided for @wardrobeStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Hit the streets'**
+  String get wardrobeStart;
+
+  /// No description provided for @wardrobeDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get wardrobeDone;
+
+  /// No description provided for @wardrobeShuffle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shuffle'**
+  String get wardrobeShuffle;
+
+  /// No description provided for @wardrobeGangName.
+  ///
+  /// In en, this message translates to:
+  /// **'Gang name'**
+  String get wardrobeGangName;
+
+  /// No description provided for @wardrobeGangDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Hanspaulka Boys'**
+  String get wardrobeGangDefault;
+
+  /// No description provided for @wardrobeColourA.
+  ///
+  /// In en, this message translates to:
+  /// **'Main colour'**
+  String get wardrobeColourA;
+
+  /// No description provided for @wardrobeColourB.
+  ///
+  /// In en, this message translates to:
+  /// **'Second colour'**
+  String get wardrobeColourB;
+
+  /// No description provided for @wardrobeEmblem.
+  ///
+  /// In en, this message translates to:
+  /// **'Emblem'**
+  String get wardrobeEmblem;
+
+  /// No description provided for @wardrobeCrewEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No crew yet. Hire them at the bar.'**
+  String get wardrobeCrewEmpty;
+
+  /// No description provided for @wardrobeCrewHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The crew wears the gang\'s colours.'**
+  String get wardrobeCrewHint;
+
+  /// No description provided for @itemWardrobe.
+  ///
+  /// In en, this message translates to:
+  /// **'Wardrobe'**
+  String get itemWardrobe;
+
+  /// No description provided for @itemDressCrew.
+  ///
+  /// In en, this message translates to:
+  /// **'Dress the crew'**
+  String get itemDressCrew;
+
+  /// No description provided for @lookGender.
+  ///
+  /// In en, this message translates to:
+  /// **'Gender'**
+  String get lookGender;
+
+  /// Comma-separated labels, in the order of lookAttributes in lib/core/look/attributes.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Man,Woman,Androgynous'**
+  String get lookGenderOptions;
+
+  /// No description provided for @lookEthnicity.
+  ///
+  /// In en, this message translates to:
+  /// **'Origin'**
+  String get lookEthnicity;
+
+  /// Comma-separated labels, in the order of lookAttributes in lib/core/look/attributes.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Mediterranean,Nordic,Latin American,Middle Eastern,South Asian,East Asian,Southeast Asian,African'**
+  String get lookEthnicityOptions;
+
+  /// No description provided for @lookBuild.
+  ///
+  /// In en, this message translates to:
+  /// **'Build'**
+  String get lookBuild;
+
+  /// Comma-separated labels, in the order of lookAttributes in lib/core/look/attributes.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Average,Slim,Athletic,Muscular,Plus size'**
+  String get lookBuildOptions;
+
+  /// No description provided for @lookHeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Height'**
+  String get lookHeight;
+
+  /// Comma-separated labels, in the order of lookAttributes in lib/core/look/attributes.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Average,Petite,Tall'**
+  String get lookHeightOptions;
+
+  /// No description provided for @lookHairStyle.
+  ///
+  /// In en, this message translates to:
+  /// **'Hair'**
+  String get lookHairStyle;
+
+  /// Comma-separated labels, in the order of lookAttributes in lib/core/look/attributes.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Short,Buzz,Bald,Undercut,Mohawk,Bob,Long straight,Curly,Afro,Dreadlocks,Ponytail,Bun'**
+  String get lookHairStyleOptions;
+
+  /// No description provided for @lookHairColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Hair colour'**
+  String get lookHairColor;
+
+  /// Comma-separated labels, in the order of lookAttributes in lib/core/look/attributes.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark brown,Black,Brown,Blonde,Platinum,Red,Grey,White,Blue,Pink,Green'**
+  String get lookHairColorOptions;
+
+  /// No description provided for @lookBeard.
+  ///
+  /// In en, this message translates to:
+  /// **'Beard'**
+  String get lookBeard;
+
+  /// Comma-separated labels, in the order of lookAttributes in lib/core/look/attributes.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Shaved,Stubble,Short,Full beard,Goatee,Moustache'**
+  String get lookBeardOptions;
+
+  /// No description provided for @lookOutfit.
+  ///
+  /// In en, this message translates to:
+  /// **'Outfit'**
+  String get lookOutfit;
+
+  /// Comma-separated labels, in the order of lookAttributes in lib/core/look/attributes.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Streetwear,Casual,Shirt and jeans,Tank top,Leather,Suit,Knitwear,Sportswear,Punk,Gangsta'**
+  String get lookOutfitOptions;
+
+  /// No description provided for @lookOutfitColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Outfit colour'**
+  String get lookOutfitColor;
+
+  /// Comma-separated labels, in the order of lookAttributes in lib/core/look/attributes.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Grey,Black,White,Red,Blue,Green,Pink,Purple,Gold,Beige'**
+  String get lookOutfitColorOptions;
+
+  /// No description provided for @lookHeadwear.
+  ///
+  /// In en, this message translates to:
+  /// **'Headwear'**
+  String get lookHeadwear;
+
+  /// Comma-separated labels, in the order of lookAttributes in lib/core/look/attributes.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'None,Cap,Beanie,Hat,Beret,Headscarf'**
+  String get lookHeadwearOptions;
+
+  /// No description provided for @lookGlasses.
+  ///
+  /// In en, this message translates to:
+  /// **'Glasses'**
+  String get lookGlasses;
+
+  /// Comma-separated labels, in the order of lookAttributes in lib/core/look/attributes.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'None,Glasses,Round,Sunglasses'**
+  String get lookGlassesOptions;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

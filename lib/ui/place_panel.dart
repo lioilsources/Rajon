@@ -15,6 +15,7 @@ import '../game/site_style.dart';
 import '../l10n/app_localizations.dart';
 import 'hud.dart';
 import 'site_names.dart';
+import 'wardrobe_screen.dart';
 
 /// What each role sells, in panel order. The bar lists per member of the
 /// [crew] and per fallen member waiting there ([back], indices into the records).
@@ -291,6 +292,21 @@ class _PlacePanelState extends State<PlacePanel> {
                   key: const Key('placeNote'),
                   style: const TextStyle(color: Palette.text),
                 ),
+              ),
+            if (widget.site.role == SiteRole.bar ||
+                (widget.site.role == SiteRole.base && sim.base.site == siteIndex && sim.base.site != null))
+              TextButton(
+                key: const Key('openWardrobe'),
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<bool>(
+                    builder: (_) => WardrobeScreen(
+                      wardrobe: sim.wardrobe,
+                      crew: [for (final a in sim.combat.crew) a.name],
+                      tab: widget.site.role == SiteRole.bar ? 2 : 0,
+                    ),
+                  ),
+                ),
+                child: Text(widget.site.role == SiteRole.bar ? l.itemDressCrew : l.itemWardrobe),
               ),
             const SizedBox(height: 8),
             TextButton(

@@ -1306,4 +1306,120 @@ class AppLocalizationsCs extends AppLocalizations {
   @override
   String get tipRoll =>
       'Úskok je kotoul: na chvíli tě nic nezasáhne. U plotu nebo u lodi tlačítko skočí. Sprint: stick až na okraj, Ctrl, na ovladači L3; L2 zamkne soupeře.';
+
+  @override
+  String get wardrobeTitle => 'Šatna';
+
+  @override
+  String get wardrobeTabLook => 'Postava';
+
+  @override
+  String get wardrobeTabGang => 'Gang';
+
+  @override
+  String get wardrobeTabCrew => 'Parta';
+
+  @override
+  String get wardrobeStart => 'Do ulic';
+
+  @override
+  String get wardrobeDone => 'Hotovo';
+
+  @override
+  String get wardrobeShuffle => 'Náhodně';
+
+  @override
+  String get wardrobeGangName => 'Jméno gangu';
+
+  @override
+  String get wardrobeGangDefault => 'Hanspaulští';
+
+  @override
+  String get wardrobeColourA => 'Hlavní barva';
+
+  @override
+  String get wardrobeColourB => 'Druhá barva';
+
+  @override
+  String get wardrobeEmblem => 'Znak';
+
+  @override
+  String get wardrobeCrewEmpty => 'Zatím nemáš partu. Najmi ji v baru.';
+
+  @override
+  String get wardrobeCrewHint => 'Parta nosí barvy gangu.';
+
+  @override
+  String get itemWardrobe => 'Šatna';
+
+  @override
+  String get itemDressCrew => 'Převléct partu';
+
+  @override
+  String get lookGender => 'Pohlaví';
+
+  @override
+  String get lookGenderOptions => 'Muž,Žena,Androgynní';
+
+  @override
+  String get lookEthnicity => 'Původ';
+
+  @override
+  String get lookEthnicityOptions =>
+      'Středomořský,Severský,Latinskoamerický,Blízkovýchodní,Jihoasijský,Východoasijský,Jihovýchodoasijský,Africký';
+
+  @override
+  String get lookBuild => 'Stavba těla';
+
+  @override
+  String get lookBuildOptions => 'Běžná,Štíhlá,Atletická,Svalnatá,Plnoštíhlá';
+
+  @override
+  String get lookHeight => 'Výška';
+
+  @override
+  String get lookHeightOptions => 'Běžná,Drobná,Vysoká';
+
+  @override
+  String get lookHairStyle => 'Účes';
+
+  @override
+  String get lookHairStyleOptions =>
+      'Krátké,Ježek,Holá hlava,Undercut,Čírka,Mikádo,Dlouhé rovné,Kudrnaté,Afro,Dready,Culík,Drdol';
+
+  @override
+  String get lookHairColor => 'Barva vlasů';
+
+  @override
+  String get lookHairColorOptions => 'Tmavě hnědá,Černá,Hnědá,Blond,Platinová,Zrzavá,Šedá,Bílá,Modrá,Růžová,Zelená';
+
+  @override
+  String get lookBeard => 'Vousy';
+
+  @override
+  String get lookBeardOptions => 'Oholený,Strniště,Krátké,Plnovous,Bradka,Knír';
+
+  @override
+  String get lookOutfit => 'Oblečení';
+
+  @override
+  String get lookOutfitOptions => 'Streetwear,Ležérní,Košile a džíny,Tílko,Kůže,Oblek,Svetr,Sportovní,Punk,Gangsta';
+
+  @override
+  String get lookOutfitColor => 'Barva oblečení';
+
+  @override
+  String get lookOutfitColorOptions => 'Šedá,Černá,Bílá,Červená,Modrá,Zelená,Růžová,Fialová,Zlatá,Béžová';
+
+  @override
+  String get lookHeadwear => 'Pokrývka hlavy';
+
+  @override
+  String get lookHeadwearOptions => 'Žádná,Kšiltovka,Čepice,Klobouk,Baret,Šátek';
+
+  @override
+  String get lookGlasses => 'Brýle';
+
+  @override
+  String get lookGlassesOptions => 'Žádné,Dioptrické,Kulaté,Sluneční';
 }

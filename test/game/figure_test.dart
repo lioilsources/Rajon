@@ -46,14 +46,16 @@ void main() {
     final kinds = {for (final l in looks) (l.hair, l.top, l.topColour, l.skin)};
     expect(kinds.length, greaterThan(30));
     expect(FigureLook.forId(17).topColour, FigureLook.forId(17).topColour);
-    expect({for (final l in looks) l.hair}.length, Hair.values.length);
+    expect({for (var i = 0; i < 120; i++) FigureLook.forId(i).hair}.length, Hair.values.length);
   });
 
   test('the figure module needs nothing of the game', () {
     for (final f in Directory('lib/game/figure').listSync().whereType<File>()) {
       for (final line in f.readAsLinesSync().where((l) => l.startsWith('import '))) {
         expect(
-          line.contains("'dart:math'") || line.contains("'dart:ui'") || RegExp(r"^import '[a-z_]+\.dart';").hasMatch(line),
+          line.contains("'dart:math'") ||
+              line.contains("'dart:ui'") ||
+              RegExp(r"^import '[a-z_]+\.dart';").hasMatch(line),
           isTrue,
           reason: '${f.path}: $line',
         );
