@@ -138,6 +138,9 @@ class FeedbackFrame {
   /// A quip to say now (its ARB key), if any.
   String? quip;
 
+  /// A hostile's shout to play now: its ARB key and volume (plan Z5c).
+  (String, double)? shout;
+
   void play(Cue c, double volume) {
     if (volume < 0.05 || sounds.any((s) => s.$1 == c)) return;
     sounds.add((c, math.min(1, volume)));
@@ -178,7 +181,7 @@ class FeedbackWatcher {
   bool _wet = false;
 
   /// Quips: seconds until one may be said again, seconds since anything happened.
-  double _quipCool = 10, _idle = 0;
+  double _quipCool = 10, _idle = 0, _shoutCool = 0;
 
   /// Short sounds that may repeat fast are throttled to this many seconds.
   static const double _repeat = 0.07;
@@ -292,6 +295,20 @@ class FeedbackWatcher {
     _quipCool = Balance.quipCooldown;
   }
 
+  /// A hostile's shout, heard from where it stands; one at a time, the nearest gets through.
+  void _shout(FeedbackFrame out, Shout s, double volume) {
+    if (_shoutCool > 0 || volume < 0.15) return;
+    out.shout = (shoutKey(s, _rng.nextInt(shoutVariants)), volume);
+    _shoutCool = Balance.shoutGap;
+  }
+
+  /// Lines per shout (ARB keys shout<Kind><1..n>).
+  static const int shoutVariants = 3;
+
+  /// The ARB key of variant [k] (0-based) of [s], e.g. shoutSpotAngry2.
+  static String shoutKey(Shout s, int k) =>
+      'shout${s.name[0].toUpperCase()}${s.name.substring(1)}${k % shoutVariants + 1}';
+
   /// Plays [c] unless it played less than [gap] seconds ago.
   void _once(FeedbackFrame out, Cue c, double volume, [double gap = _repeat]) {
     if ((_cool[c] ?? 0) > 0 || volume < 0.05) return;
@@ -305,6 +322,7 @@ class FeedbackWatcher {
       _cool[k] = _cool[k]! - dt;
     }
     _quipCool -= dt;
+    _shoutCool -= dt;
     _idle += dt;
     final p = sim.players.first;
     final ear = p.pos;
@@ -332,6 +350,7 @@ class FeedbackWatcher {
       if (e.kind == SimEventKind.punch) out.feel(Haptic.light);
       final q = eventQuip(e.kind);
       if (q != null) _say(out, q, sure: e.kind == SimEventKind.died);
+      if ((e.shout, at) case (final s?, final where?)) _shout(out, s, loudness(where, ear, Balance.shoutHearing));
       if (e.kind != SimEventKind.thunder && e.kind != SimEventKind.tramBell) _idle = 0;
     }
 

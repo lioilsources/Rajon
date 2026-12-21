@@ -35,9 +35,18 @@ RATE = 22050
 
 # Voice of the player character per language, and of the radio hosts.
 VOICES = {
-    "cs": {"hero": "piper:cs_CZ-kasandra-medium", "host": "piper:cs_CZ-kasandra-medium"},
-    "en": {"hero": "kokoro:am_puck", "host": "kokoro:bf_emma"},
+    "cs": {"hero": "piper:cs_CZ-kasandra-medium", "host": "piper:cs_CZ-kasandra-medium", "thug": "piper:cs_CZ-kasandra-medium"},
+    "en": {"hero": "kokoro:am_puck", "host": "kokoro:bf_emma", "thug": "kokoro:am_fenrir"},
 }
+
+# Hostiles' shouts (plan Z5c): the one clean Czech voice, pitched down to a rougher timbre;
+# a share of the pitch per language (tempo kept).
+THUG_PITCH = {"cs": 0.72, "en": 0.9}
+
+
+def thug_filter(lang: str) -> str:
+    k = THUG_PITCH[lang]
+    return f"aresample=44100,asetrate={44100 * k:.0f},aresample=44100,atempo={1 / k:.4f},"
 
 
 def base() -> str:
@@ -174,7 +183,7 @@ def voice_lines() -> dict[str, dict[str, str]]:
     out = {}
     for lang in VOICES:
         arb = json.loads((ROOT / "lib" / "l10n" / f"app_{lang}.arb").read_text())
-        out[lang] = {k: v for k, v in arb.items() if k.startswith(("quip", "radioHost")) and isinstance(v, str)}
+        out[lang] = {k: v for k, v in arb.items() if k.startswith(("quip", "radioHost", "shout")) and isinstance(v, str)}
     return out
 
 
@@ -189,7 +198,7 @@ def cmd_voice(keys: list[str]) -> None:
             meta = raw.with_suffix(".json")
             if not keys and raw.exists() and json.loads(meta.read_text()).get("prompt") == text:
                 continue
-            who = "host" if key.startswith("radioHost") else "hero"
+            who = "host" if key.startswith("radioHost") else "thug" if key.startswith("shout") else "hero"
             body = {"text": text, "language": lang, "voice": VOICES[lang][who], "format": "wav", "seed": seed_of(name)}
             jobs.append(("/v1/audio/tts", body, [name]))
     submit_and_fetch("voice", jobs)
@@ -227,10 +236,13 @@ TRIM = (
 )
 
 
-def process_clip(src: pathlib.Path, dst: pathlib.Path, lufs: float, loop: bool, length: float | None = None) -> None:
-    """Trim silence, normalise loudness; a one-shot is cut to [length] seconds with a short fade."""
+def process_clip(
+    src: pathlib.Path, dst: pathlib.Path, lufs: float, loop: bool, length: float | None = None, pre: str = ""
+) -> None:
+    """Trim silence, normalise loudness; a one-shot is cut to [length] seconds with a short fade.
+    [pre] is an ffmpeg filter chain (ending in a comma) run first, e.g. a pitch shift."""
     tmp = RAW / "tmp.wav"
-    af = f"loudnorm=I={lufs}:TP=-1.5:LRA=11" if loop else f"{TRIM},loudnorm=I={lufs}:TP=-1.5:LRA=11"
+    af = f"{pre}loudnorm=I={lufs}:TP=-1.5:LRA=11" if loop else f"{pre}{TRIM},loudnorm=I={lufs}:TP=-1.5:LRA=11"
     ffmpeg(src, tmp, af, ["-ac", "1", "-ar", str(RATE)])
     x = read_wav(tmp)
     if loop:
@@ -264,7 +276,8 @@ def cmd_process() -> None:
         credits.append((f"music/{it['id']}.mp3", json.loads(src.with_suffix(".json").read_text())))
     for lang in VOICES:
         for src in sorted((RAW / "voice" / lang).glob("*.wav")):
-            process_clip(src, OUT / "voice" / lang / src.name, -16, False)
+            pre = thug_filter(lang) if src.name.startswith("shout") else ""
+            process_clip(src, OUT / "voice" / lang / src.name, -16, False, pre=pre)
             credits.append((f"voice/{lang}/{src.name}", json.loads(src.with_suffix(".json").read_text())))
     write_credits(credits)
 

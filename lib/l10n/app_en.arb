@@ -866,5 +866,20 @@
   "tipReload": "An empty magazine reloads by itself. To reload sooner: R, X on a controller, or tap the weapon in the bar.",
   "vehRattler": "Banger",
   "vehSports": "Sports car",
-  "msgStall": "The engine died"
+  "msgStall": "The engine died",
+  "shoutSpot1": "Hey, you!",
+  "shoutSpot2": "Over there!",
+  "shoutSpot3": "What are you looking at?",
+  "shoutSpotAngry1": "Now we've got you!",
+  "shoutSpotAngry2": "No way out now!",
+  "shoutSpotAngry3": "You again?",
+  "shoutFire1": "Fire!",
+  "shoutFire2": "Shoot!",
+  "shoutFire3": "Cover me!",
+  "shoutFireAngry1": "Light it up!",
+  "shoutFireAngry2": "Take them down!",
+  "shoutFireAngry3": "No mercy!",
+  "shoutFlee1": "Fall back!",
+  "shoutFlee2": "We're out of here!",
+  "shoutFlee3": "Not worth it!"
 }

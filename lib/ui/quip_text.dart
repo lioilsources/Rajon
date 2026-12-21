@@ -1,4 +1,4 @@
-// Generated from the ARB keys quip* and radioHost* (sound plan Z2); keep in step with lib/l10n.
+// Generated from the ARB keys quip*, radioHost* and shout* (sound plan Z2, Z5c); keep in step with lib/l10n.
 
 import '../l10n/app_localizations.dart';
 
@@ -47,5 +47,20 @@ String? quipText(AppLocalizations l, String key) => switch (key) {
   'radioHost22' => l.radioHost22,
   'radioHost31' => l.radioHost31,
   'radioHost32' => l.radioHost32,
+  'shoutSpot1' => l.shoutSpot1,
+  'shoutSpot2' => l.shoutSpot2,
+  'shoutSpot3' => l.shoutSpot3,
+  'shoutSpotAngry1' => l.shoutSpotAngry1,
+  'shoutSpotAngry2' => l.shoutSpotAngry2,
+  'shoutSpotAngry3' => l.shoutSpotAngry3,
+  'shoutFire1' => l.shoutFire1,
+  'shoutFire2' => l.shoutFire2,
+  'shoutFire3' => l.shoutFire3,
+  'shoutFireAngry1' => l.shoutFireAngry1,
+  'shoutFireAngry2' => l.shoutFireAngry2,
+  'shoutFireAngry3' => l.shoutFireAngry3,
+  'shoutFlee1' => l.shoutFlee1,
+  'shoutFlee2' => l.shoutFlee2,
+  'shoutFlee3' => l.shoutFlee3,
   _ => null,
 };

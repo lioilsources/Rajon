@@ -24,6 +24,10 @@ enum ShotKind { bullet, shell, rocket, grenade, flame }
 /// a police officer runs after a wanted player (plan Z3).
 enum ActorKind { hostile, crew, fare, vip, cop }
 
+/// What a hostile shouts (plan Z5c): on seeing the player, while shooting, when it runs.
+/// An angry hostile (hit [Balance.shoutAngryHits] times) has sharper lines.
+enum Shout { spot, spotAngry, fire, fireAngry, flee }
+
 /// A blow (plan Z2a): the fists' combo, and the butt of a gun.
 enum Strike { left, right, kick, butt }
 
@@ -38,6 +42,12 @@ class Actor with Knock {
 
   /// Seconds a hostile stays alert: it then sees all round, not only ahead (plan Z2a).
   double alert = 0;
+
+  /// Shouts (plan Z5c): hits taken, seconds to the next shout, seconds left running away.
+  int hits = 0;
+  double shoutCool = 0, fleeing = 0;
+  bool fled = false;
+  bool get angry => hits >= Balance.shoutAngryHits;
 
   /// The last blow it dealt and its age (drawing).
   Strike? strike;
@@ -693,6 +703,14 @@ class Combat {
     if (a.dead || amount <= 0) return;
     a.hp -= amount;
     a.alert = Balance.alertTime;
+    if (by == Team.player) a.hits++;
+    if (a.kind == ActorKind.hostile && a.hp > 0 && !a.fled && a.hp < a.maxHp * Balance.hostileFleeHp) {
+      // Badly hurt: it runs for a while, once.
+      a
+        ..fled = true
+        ..fleeing = Balance.hostileFleeTime;
+      _shout(a, Shout.flee, sure: true);
+    }
     if (a.kind == ActorKind.cop && by == Team.player) {
       sim.law.crime(a.hp > 0 ? Crime.copHit : Crime.copKilled, a.pos, seen: a.hp > 0);
     }
@@ -1050,7 +1068,15 @@ class Combat {
 
   Vec2 _bodyPos(PlayerState p) => sim.vehicleById(p.vehicleId)?.pos ?? p.pos;
 
+  /// A hostile shouts [s], unless it shouted a moment ago; a shout only sometimes, unless [sure].
+  void _shout(Actor a, Shout s, {bool sure = false}) {
+    if (a.shoutCool > 0 || (!sure && rng.nextDouble() > Balance.shoutChance)) return;
+    a.shoutCool = Balance.shoutEvery;
+    sim.events.add(SimEvent(SimEventKind.shout, shout: s, at: a.pos));
+  }
+
   void _hostileThink(Actor a) {
+    if (a.shoutCool > 0) a.shoutCool -= _dt;
     Vec2? target;
     PlayerState? player;
     var best = Balance.hostileSight * sim.sightScale;
@@ -1072,11 +1098,19 @@ class Combat {
       }
     }
     if (target == null) {
+      a.fleeing = 0;
       _strollAbout(a);
       return;
     }
+    if (a.alert <= 0) _shout(a, a.angry ? Shout.spotAngry : Shout.spot, sure: true);
     a.alert = Balance.alertTime;
     final dir = _unit(target - a.pos);
+    if (a.fleeing > 0) {
+      a.fleeing -= _dt;
+      a.heading = Sim.headingOf(dir * -1);
+      a.pos = _collision.move(a.pos, a.pos - dir * (Balance.hostileSpeed * _dt), Balance.personRadius);
+      return;
+    }
     a.heading = Sim.headingOf(dir);
     // Close in, it fights with fists (plan Z2a).
     if (best < Balance.fistsRange) {
@@ -1098,6 +1132,7 @@ class Combat {
     if (best < Balance.hostileShootRange && a.cool <= 0 && lineOfSight(a.pos, target)) {
       _fire(a.weapon, Team.enemy, a.pos + dir * 0.6, dir);
       a.cool = Balance.hostileCooldown;
+      _shout(a, a.angry ? Shout.fireAngry : Shout.fire);
     }
   }
 

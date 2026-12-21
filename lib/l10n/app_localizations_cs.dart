@@ -1451,4 +1451,49 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get msgStall => 'Motor chcípl';
+
+  @override
+  String get shoutSpot1 => 'Hej, ty!';
+
+  @override
+  String get shoutSpot2 => 'Tamhle je!';
+
+  @override
+  String get shoutSpot3 => 'Co tu čumíš?';
+
+  @override
+  String get shoutSpotAngry1 => 'Teď tě dostanem!';
+
+  @override
+  String get shoutSpotAngry2 => 'Už neutečeš!';
+
+  @override
+  String get shoutSpotAngry3 => 'Tak zas ty, jo?';
+
+  @override
+  String get shoutFire1 => 'Pal!';
+
+  @override
+  String get shoutFire2 => 'Střílej!';
+
+  @override
+  String get shoutFire3 => 'Kryjte mě!';
+
+  @override
+  String get shoutFireAngry1 => 'Výpal!';
+
+  @override
+  String get shoutFireAngry2 => 'Rozstřílejte to!';
+
+  @override
+  String get shoutFireAngry3 => 'Žádný slitování!';
+
+  @override
+  String get shoutFlee1 => 'Padáme!';
+
+  @override
+  String get shoutFlee2 => 'Mizíme odsud!';
+
+  @override
+  String get shoutFlee3 => 'Tohle nestojí za to!';
 }
