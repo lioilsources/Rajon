@@ -74,6 +74,7 @@ String eventText(AppLocalizations l, SimEvent e) => switch (e.kind) {
   SimEventKind.thunder => '',
   SimEventKind.horn => '',
   SimEventKind.punch || SimEventKind.swing || SimEventKind.roll => '',
+  SimEventKind.reload || SimEventKind.reloaded => '',
   SimEventKind.takedown => l.msgTakedown,
   SimEventKind.districtWon => l.msgDistrictWon(districtName(l, e.district ?? '')),
   SimEventKind.districtLost => l.msgDistrictLost(districtName(l, e.district ?? '')),
@@ -301,7 +302,9 @@ String _weaponLine(AppLocalizations l, PlayerState p, VehicleState? car) {
   if (p.weapon == WeaponKind.fists) return weaponName(l, p.weapon);
   final tier = p.tierOf(p.weapon);
   final name = tier > 0 ? '${weaponName(l, p.weapon)} ${tierMark(tier)}' : weaponName(l, p.weapon);
-  return '$name  ${p.ammo[p.weapon] ?? 0}';
+  if (p.magazineOf(p.weapon) == 0) return '$name  ${p.ammo[p.weapon] ?? 0}';
+  final (loaded, reserve) = p.roundsOf(p.weapon);
+  return p.reloading == p.weapon ? '$name  ${l.hudReloading}' : '$name  $loaded / $reserve';
 }
 
 /// Short messages under the top edge; each fades after a moment.

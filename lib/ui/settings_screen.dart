@@ -209,6 +209,7 @@ class SettingsScreen extends StatelessWidget {
               l.tipHated,
               l.tipMelee,
               l.tipRoll,
+              l.tipReload,
             ])
               Padding(
                 padding: const EdgeInsets.only(bottom: 4),
@@ -238,7 +239,7 @@ class KeyTable extends StatelessWidget {
         (l.kbSpace, l.btnJump, l.btnHandbrake),
         ('E', l.btnVehicle, l.btnVehicle),
         ('F', l.btnAct, l.btnAct),
-        ('R', l.padNone, l.btnDeck),
+        ('R', l.btnReload, l.btnDeck),
         ('G', l.btnMine, l.btnMine),
         ('H · N', l.padNone, '${l.btnHorn} · ${l.btnRadio}'),
         ('X', l.padCrew, l.btnDrop),
@@ -266,7 +267,7 @@ class PadTable extends StatelessWidget {
       ('A', l.btnAct, l.btnAct),
       ('B', l.btnJump, '${l.btnHorn} (${l.btnDeck})'),
       ('Y', l.btnVehicle, l.btnVehicle),
-      ('X', l.btnMine, l.btnMine),
+      ('X', l.btnReload, l.btnMine),
       ('R1', l.padNextWeapon, l.padCarGun),
       ('L1', l.padCrew, l.btnDrop),
       (l.padDpad, l.padPrevNext, '${l.padMapInfo} · ← → ${l.btnRadio}'),

@@ -33,12 +33,19 @@ class WeaponBar extends StatelessWidget {
             child: GestureDetector(
               key: Key('weaponSlot$i'),
               behavior: HitTestBehavior.opaque,
-              onTap: () => game.touch.weaponSlot = i,
+              onTap: () => player.weaponSlot == i ? game.touch.reload = true : game.touch.weaponSlot = i,
               child: _Slot(
                 kind: weaponSlots[i],
-                ammo: weaponSlots[i] == WeaponKind.fists ? null : player.ammo[weaponSlots[i]] ?? 0,
+                ammo: weaponSlots[i] == WeaponKind.fists
+                    ? null
+                    : switch (player.roundsOf(weaponSlots[i])) {
+                        (final l, final r) => l + r,
+                      },
                 tier: player.tierOf(weaponSlots[i]),
                 selected: player.weaponSlot == i,
+                reload: player.reloading == weaponSlots[i]
+                    ? 1 - player.reloadLeft / player.reloadTimeOf(weaponSlots[i])
+                    : null,
               ),
             ),
           ),
@@ -48,7 +55,7 @@ class WeaponBar extends StatelessWidget {
 }
 
 class _Slot extends StatelessWidget {
-  const _Slot({required this.kind, required this.ammo, required this.tier, required this.selected});
+  const _Slot({required this.kind, required this.ammo, required this.tier, required this.selected, this.reload});
 
   final WeaponKind kind;
 
@@ -56,6 +63,9 @@ class _Slot extends StatelessWidget {
   final int? ammo;
   final int tier;
   final bool selected;
+
+  /// A reload under way, 0..1 (plan Z5).
+  final double? reload;
 
   @override
   Widget build(BuildContext context) {
@@ -94,6 +104,17 @@ class _Slot extends StatelessWidget {
                 ),
             ],
           ),
+          if (reload case final r?)
+            Padding(
+              padding: const EdgeInsets.only(top: 1),
+              child: LinearProgressIndicator(
+                key: const Key('reloadBar'),
+                value: r.clamp(0.0, 1.0),
+                minHeight: 3,
+                color: Palette.warm,
+                backgroundColor: const Color(0x33000000),
+              ),
+            ),
         ],
       ),
     );

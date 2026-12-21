@@ -2668,6 +2668,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'None,Glasses,Round,Sunglasses'**
   String get lookGlassesOptions;
+
+  /// No description provided for @btnReload.
+  ///
+  /// In en, this message translates to:
+  /// **'Reload'**
+  String get btnReload;
+
+  /// No description provided for @itemMagazine.
+  ///
+  /// In en, this message translates to:
+  /// **'Bigger magazine: {weapon} → {tier}'**
+  String itemMagazine(String weapon, String tier);
+
+  /// No description provided for @itemFastReload.
+  ///
+  /// In en, this message translates to:
+  /// **'Faster reload: {weapon} → {tier}'**
+  String itemFastReload(String weapon, String tier);
+
+  /// HUD weapon line while the magazine reloads.
+  ///
+  /// In en, this message translates to:
+  /// **'reloading'**
+  String get hudReloading;
+
+  /// No description provided for @tipReload.
+  ///
+  /// In en, this message translates to:
+  /// **'An empty magazine reloads by itself. To reload sooner: R, X on a controller, or tap the weapon in the bar.'**
+  String get tipReload;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

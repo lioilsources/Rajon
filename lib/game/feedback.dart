@@ -234,6 +234,7 @@ class FeedbackWatcher {
     SimEventKind.wantedCleared => Cue.done,
     SimEventKind.punch || SimEventKind.takedown => Cue.punch,
     SimEventKind.swing || SimEventKind.roll => Cue.whoosh,
+    SimEventKind.reload => Cue.reload,
     _ => null,
   };
 

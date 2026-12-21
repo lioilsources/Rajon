@@ -25,6 +25,8 @@ List<ShopOrder> ordersFor(SiteRole role, {int crew = 0, Iterable<int> back = con
     const ShopOrder(ShopItem.vest),
     for (var i = 0; i < handWeapons.length; i++) ShopOrder(ShopItem.ammo, i),
     for (var i = 0; i < handWeapons.length; i++) ShopOrder(ShopItem.upgrade, i),
+    for (var i = 0; i < handWeapons.length; i++)
+      if (Balance.priceMagazine[i] > 0) ...[ShopOrder(ShopItem.magazine, i), ShopOrder(ShopItem.fastReload, i)],
   ],
   SiteRole.fuel => const [ShopOrder(ShopItem.refuel), ShopOrder(ShopItem.jerrycan)],
   SiteRole.workshop => [
@@ -91,6 +93,14 @@ String itemName(AppLocalizations l, ShopOrder o, Sim sim) {
       weaponName(l, handWeapons[o.arg]),
       tierMark(math.min(Balance.weaponTierMax, p.tierOf(handWeapons[o.arg]) + 1)),
     ),
+    ShopItem.magazine => l.itemMagazine(
+      weaponName(l, handWeapons[o.arg]),
+      tierMark(math.min(Balance.weaponTierMax, (p.magTier[handWeapons[o.arg]] ?? 0) + 1)),
+    ),
+    ShopItem.fastReload => l.itemFastReload(
+      weaponName(l, handWeapons[o.arg]),
+      tierMark(math.min(Balance.weaponTierMax, (p.reloadTier[handWeapons[o.arg]] ?? 0) + 1)),
+    ),
     ShopItem.unstash => l.itemUnstash('${sim.base.stashed}'),
     ShopItem.fetch => l.itemFetch(o.arg < sim.base.garage.length ? vehicleName(l, sim.base.garage[o.arg].kind) : ''),
     ShopItem.build => switch (BaseUpgrade.values[o.arg]) {
@@ -126,6 +136,8 @@ String _plainItemName(AppLocalizations l, ShopOrder o) => switch (o.item) {
   ShopItem.dismiss ||
   ShopItem.rejoin ||
   ShopItem.upgrade ||
+  ShopItem.magazine ||
+  ShopItem.fastReload ||
   ShopItem.unstash ||
   ShopItem.fetch ||
   ShopItem.build ||

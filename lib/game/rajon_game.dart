@@ -45,6 +45,8 @@ const Set<SimEventKind> _silentEvents = {
   SimEventKind.punch,
   SimEventKind.swing,
   SimEventKind.roll,
+  SimEventKind.reload,
+  SimEventKind.reloaded,
 };
 
 class RajonGame extends FlameGame with KeyboardEvents {
@@ -401,6 +403,8 @@ class RajonGame extends FlameGame with KeyboardEvents {
     touch.wheel = 0;
     final slot = touch.weaponSlot ?? k.weaponSlot;
     touch.weaponSlot = null;
+    final reload = touch.reload;
+    touch.reload = false;
     return PlayerIntent(
       move: move,
       throttle: padDrives ? g.throttle : k.throttle,
@@ -411,6 +415,8 @@ class RajonGame extends FlameGame with KeyboardEvents {
       fire: touch.fire || touch.mouseDown || stickFire || g.fire,
       fireAt: _fireAt,
       jump: (k.jump && !_driving) || touch.jump || g.jump,
+      // R is the deck on a boat and a reload on foot (plan Z5).
+      reload: (k.deck && !_driving) || reload || g.reload,
       sprint: k.sprint || g.sprint || (!keyMove && touch.move.length >= Balance.sprintDeflection),
       vehicle: k.vehicle || touch.vehicle || g.vehicle,
       deck: k.deck || touch.deck || g.deck,

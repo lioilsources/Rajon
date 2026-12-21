@@ -42,6 +42,10 @@ enum ShopItem {
   /// The law (plan Z3): new number plates at the workshop, paying up at the police station.
   newPlates,
   payFine,
+
+  /// Magazines (plan Z5): a bigger magazine and a faster reload, per hand weapon.
+  magazine,
+  fastReload,
 }
 
 /// One purchase, carried in a [PlayerIntent] so it runs inside the fixed step.
@@ -62,7 +66,7 @@ enum ShopRefusal { notHere, noMoney, notNeeded, needVehicle, cannot }
 /// The role that sells [item].
 SiteRole sellerOf(ShopItem item) => switch (item) {
   ShopItem.food => SiteRole.bistro,
-  ShopItem.vest || ShopItem.ammo || ShopItem.upgrade => SiteRole.armory,
+  ShopItem.vest || ShopItem.ammo || ShopItem.upgrade || ShopItem.magazine || ShopItem.fastReload => SiteRole.armory,
   ShopItem.refuel || ShopItem.jerrycan => SiteRole.fuel,
   ShopItem.repair || ShopItem.plate || ShopItem.wash || ShopItem.paint || ShopItem.newPlates => SiteRole.workshop,
   ShopItem.payFine => SiteRole.police,
@@ -160,6 +164,8 @@ class Shops {
         _ => null,
       },
       ShopItem.upgrade => _upgradePrice(p, order.arg),
+      ShopItem.magazine => _tierPrice(p, order.arg, p.magTier, Balance.priceMagazine),
+      ShopItem.fastReload => _tierPrice(p, order.arg, p.reloadTier, Balance.priceReload),
       ShopItem.buyBase => sim.base.site == null ? Balance.basePrice : null,
       ShopItem.stash => p.ammo.values.any((n) => n > 0) ? 0 : null,
       ShopItem.unstash =>
@@ -192,6 +198,11 @@ class Shops {
         if (order.arg < 0 || order.arg >= handWeapons.length) return null;
         final t = p.tierOf(handWeapons[order.arg]);
         return t + 1 == Balance.weaponTierMax && p.reputation < Balance.repTopTier ? Balance.repTopTier : null;
+      case ShopItem.magazine || ShopItem.fastReload:
+        if (order.arg < 0 || order.arg >= handWeapons.length) return null;
+        final tiers = order.item == ShopItem.magazine ? p.magTier : p.reloadTier;
+        final t = tiers[handWeapons[order.arg]] ?? 0;
+        return t + 1 == Balance.weaponTierMax && p.reputation < Balance.repTopTier ? Balance.repTopTier : null;
       case ShopItem.recruit:
         final n = sim.combat.crew.length;
         if (n >= Balance.crewMax || n < p.crewSlots) return null;
@@ -218,6 +229,16 @@ class Shops {
     if (t >= Balance.weaponTierMax) return null;
     if (t + 1 == Balance.weaponTierMax && p.reputation < Balance.repTopTier) return null;
     return (Balance.priceUpgrade[i] * math.pow(Balance.tierPriceGrowth, t)).roundToDouble();
+  }
+
+  /// The next magazine or reload tier of hand weapon [i] (plan Z5), on the same terms as
+  /// [_upgradePrice]; a weapon without a magazine has none.
+  static double? _tierPrice(PlayerState p, int i, Map<WeaponKind, int> tiers, List<double> prices) {
+    if (i < 0 || i >= handWeapons.length || prices[i] <= 0) return null;
+    final t = tiers[handWeapons[i]] ?? 0;
+    if (t >= Balance.weaponTierMax) return null;
+    if (t + 1 == Balance.weaponTierMax && p.reputation < Balance.repTopTier) return null;
+    return (prices[i] * math.pow(Balance.tierPriceGrowth, t)).roundToDouble();
   }
 
   static bool _damaged(VehicleState v) => v.hp < v.spec.hp || v.burning || v.wear.any((w) => w > 0);
@@ -281,6 +302,12 @@ class Shops {
       case ShopItem.upgrade:
         final w = handWeapons[order.arg];
         p.tier[w] = p.tierOf(w) + 1;
+      case ShopItem.magazine:
+        final w = handWeapons[order.arg];
+        p.magTier[w] = (p.magTier[w] ?? 0) + 1;
+      case ShopItem.fastReload:
+        final w = handWeapons[order.arg];
+        p.reloadTier[w] = (p.reloadTier[w] ?? 0) + 1;
       case ShopItem.buyBase:
         sim.base.buy(sites.indexOf(siteAt(p)!));
       case ShopItem.stash:
