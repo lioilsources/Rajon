@@ -863,5 +863,8 @@
   "@itemFastReload": {"placeholders": {"weapon": {"type": "String"}, "tier": {"type": "String"}}},
   "hudReloading": "reloading",
   "@hudReloading": {"description": "HUD weapon line while the magazine reloads."},
-  "tipReload": "An empty magazine reloads by itself. To reload sooner: R, X on a controller, or tap the weapon in the bar."
+  "tipReload": "An empty magazine reloads by itself. To reload sooner: R, X on a controller, or tap the weapon in the bar.",
+  "vehRattler": "Banger",
+  "vehSports": "Sports car",
+  "msgStall": "The engine died"
 }

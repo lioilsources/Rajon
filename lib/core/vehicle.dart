@@ -56,6 +56,9 @@ class VehicleState {
 
   bool burning = false;
 
+  /// Seconds left of a dead engine (a rattler, plan Z5b) and the cough clock of a worn one.
+  double stall = 0, cough = 0;
+
   /// Seconds to the blast once HP is gone (negative: no fuse running).
   double fuse = -1;
 
@@ -93,14 +96,27 @@ class VehicleState {
 
   /// Top speed and acceleration factors from damage and plating.
   double get speedFactor =>
-      zone(VehicleZone.frontLeft) == ZoneState.broken && zone(VehicleZone.frontRight) == ZoneState.broken
-      ? Balance.brokenFrontSpeed
-      : 1;
+      (zone(VehicleZone.frontLeft) == ZoneState.broken && zone(VehicleZone.frontRight) == ZoneState.broken
+          ? Balance.brokenFrontSpeed
+          : 1) *
+      engineFactor;
+
+  /// A worn engine (plan Z5b): under [Balance.engineWeakHp] of HP, not for boats, trains or tanks.
+  bool get engineWeak => !spec.boat && !spec.rail && !spec.tank && !wreck && hp < spec.hp * Balance.engineWeakHp;
+
+  /// Top speed left by the engine: 1 when sound, down to [Balance.engineWeakSpeed] at no HP.
+  double get engineFactor {
+    if (!engineWeak) return 1;
+    final r = (hp / (spec.hp * Balance.engineWeakHp)).clamp(0.0, 1.0);
+    return Balance.engineWeakSpeed + (1 - Balance.engineWeakSpeed) * r;
+  }
+
   double get accelFactor => armored ? Balance.armoredAccel : 1;
 
-  /// Workshop repair: HP, zones and fire.
+  /// Workshop repair: HP, zones, the engine and fire.
   void repair() {
     hp = spec.hp;
+    stall = 0;
     wear.fillRange(0, wear.length, 0);
     burning = false;
     fuse = -1;
@@ -204,7 +220,16 @@ class VehiclePhysics {
     final s = v.spec;
     if (v.fuel <= 0 && throttle > 0) throttle = 0;
     final paved = s.boat || surface.cells.isEmpty || surface.at(v.pos.x, v.pos.y) & (Surface.road | Surface.foot) != 0;
-    final g = s.boat ? 1.0 : grip;
+    if (v.stall > 0) {
+      v.stall = math.max(0, v.stall - dt);
+      if (throttle > 0) throttle = 0;
+    }
+    if (v.engineWeak && throttle != 0) {
+      // A worn engine coughs: the throttle cuts out for a moment, again and again.
+      v.cough += dt;
+      if (v.cough % Balance.engineCoughEvery < Balance.engineCoughCut) throttle *= 0.1;
+    }
+    final g = s.boat ? 1.0 : math.max(0.05, 1 - (1 - grip) * s.wetSlip);
     final hb = handbrake && !s.boat && !s.tank && !s.rail;
     final accel = s.accel * (paved || s.tank ? 1 : Balance.offRoadAccel) * v.accelFactor * g;
     final max = s.maxSpeed * (paved ? 1 : (s.tank ? Balance.offRoadMaxTank : Balance.offRoadMax)) * v.speedFactor;

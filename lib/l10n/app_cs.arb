@@ -434,5 +434,8 @@
   "itemMagazine": "Větší zásobník: {weapon} → {tier}",
   "itemFastReload": "Rychlejší přebíjení: {weapon} → {tier}",
   "hudReloading": "přebíjím",
-  "tipReload": "Zásobník se po vystřílení přebije sám. Přebít dřív: R, na ovladači X, nebo klepni na zbraň v liště."
+  "tipReload": "Zásobník se po vystřílení přebije sám. Přebít dřív: R, na ovladači X, nebo klepni na zbraň v liště.",
+  "vehRattler": "Rachotina",
+  "vehSports": "Sporťák",
+  "msgStall": "Motor chcípl"
 }
