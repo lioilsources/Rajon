@@ -20,6 +20,14 @@ Jádro je v `lib/core/combat/`, čísla v `lib/core/balance.dart`, kreslení v `
 - Lišta ukazuje součet nábojů a pruh přebíjení, řádek zbraně „v zásobníku / v zásobě“. Parta a nepřátelé zásobníky nemají.
 - Uložení nese `mag`, `mt`, `rt` a probíhající přebíjení `rl`; verze se nemění, chybějící pole mají výchozí hodnoty.
 
+## Motory a auta (plán Z5b)
+
+- Pod 40 % HP má auto opotřebovaný motor (`VehicleState.engineWeak`): nejvyšší rychlost klesá až na 60 % při nule HP, plyn každých 1,4 s na chvíli vypadne a z kapoty se kouří. Lodě, vlaky a tanky to nemají. Oprava v dílně motor spraví.
+- **Rachotina** (`VehicleKind.rattler`): levná, 200 HP, pomalá; pod plynem jí občas chcípne motor (asi jednou za 17 s na 1,4 s, náhoda z `Rng`, událost `stall`).
+- **Sporťák** (`VehicleKind.sports`): nejrychlejší auto (48 m/s), na mokru ztrácí přilnavost 1,7× víc než ostatní (`VehicleSpec.wetSlip`).
+- Malé a osobní auto jsou o něco rychlejší (40 a 34 m/s). Obě nové auta jezdí v dopravě, parkují u chodníku a stojí v ukázce u startu.
+- Zvuk motoru stoupá po stupních (`FeedbackWatcher.gearRate`): pět stupňů, u těžkých vozů čtyři; převodovka zůstává automatická.
+
 ## Pohyb a rvačka (plán Z2a)
 Logika v `lib/core/sim.dart` (pohyb), `lib/core/combat/melee.dart` (rány) a `lib/core/knock.dart` (odhození, omráčení); čísla v sekci `movement` v `balance.dart`.
 

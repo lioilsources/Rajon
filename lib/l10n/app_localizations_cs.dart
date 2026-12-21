@@ -1442,4 +1442,13 @@ class AppLocalizationsCs extends AppLocalizations {
   @override
   String get tipReload =>
       'Zásobník se po vystřílení přebije sám. Přebít dřív: R, na ovladači X, nebo klepni na zbraň v liště.';
+
+  @override
+  String get vehRattler => 'Rachotina';
+
+  @override
+  String get vehSports => 'Sporťák';
+
+  @override
+  String get msgStall => 'Motor chcípl';
 }

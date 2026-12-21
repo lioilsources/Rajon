@@ -2698,6 +2698,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'An empty magazine reloads by itself. To reload sooner: R, X on a controller, or tap the weapon in the bar.'**
   String get tipReload;
+
+  /// No description provided for @vehRattler.
+  ///
+  /// In en, this message translates to:
+  /// **'Banger'**
+  String get vehRattler;
+
+  /// No description provided for @vehSports.
+  ///
+  /// In en, this message translates to:
+  /// **'Sports car'**
+  String get vehSports;
+
+  /// No description provided for @msgStall.
+  ///
+  /// In en, this message translates to:
+  /// **'The engine died'**
+  String get msgStall;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

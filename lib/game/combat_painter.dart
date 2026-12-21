@@ -29,6 +29,7 @@ class CombatPainter {
   static const Color fireCore = Color(0xFFFFD25A);
   static const Color blastOuter = Color(0xFFFF6A1F);
   static const Color warning = Color(0xFFE8412C);
+  static const Color smoke = Color(0xFF3E3B38);
 
   bool _in(Vec2 p, double x0, double y0, double x1, double y1, [double m = 2]) =>
       p.x > x0 - m && p.x < x1 + m && p.y > y0 - m && p.y < y1 + m;
@@ -107,6 +108,22 @@ class CombatPainter {
         canvas
           ..drawCircle(o, r, _fill..color = flame.withValues(alpha: 0.8))
           ..drawCircle(o, r * 0.5, _fill..color = fireCore);
+      }
+    }
+    // A worn engine smokes from the bonnet; the puffs drift back and fade (plan Z5b).
+    for (final car in sim.vehicles) {
+      if (!car.engineWeak || car.burning || !_in(car.pos, x0, y0, x1, y1, 10)) continue;
+      final z = car.spec.height;
+      final thick = 1 - car.engineFactor;
+      for (var k = 0; k < 4; k++) {
+        final age = (sim.time * 0.9 + k / 4) % 1;
+        final o = _at(
+          v,
+          car.local(car.spec.length * (0.35 - age * 0.9), (k.isEven ? 0.15 : -0.15) * car.spec.width),
+          z + age,
+        );
+        final r = (0.6 + 1.1 * age) * v.scale * v.k(z);
+        canvas.drawCircle(o, r, _fill..color = smoke.withValues(alpha: (0.5 + thick).clamp(0.0, 0.9) * (1 - age)));
       }
     }
     // Stand clear: a circle around a burning car near a player on foot.

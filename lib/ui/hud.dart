@@ -21,6 +21,8 @@ import 'weapon_bar.dart';
 /// Player-facing name of a vehicle kind (plan §8.2).
 String vehicleName(AppLocalizations l, VehicleKind k) => switch (k) {
   VehicleKind.compact => l.vehCompact,
+  VehicleKind.rattler => l.vehRattler,
+  VehicleKind.sports => l.vehSports,
   VehicleKind.sedan => l.vehSedan,
   VehicleKind.police => l.vehPolice,
   VehicleKind.taxi => l.vehTaxi,
@@ -45,6 +47,7 @@ String eventText(AppLocalizations l, SimEvent e) => switch (e.kind) {
   SimEventKind.dockFirst => l.msgDockFirst,
   SimEventKind.splash => l.msgSplash,
   SimEventKind.emptyTank => l.msgEmptyTank,
+  SimEventKind.stall => l.msgStall,
   SimEventKind.onDeck => l.msgOnDeck,
   SimEventKind.atHelm => l.msgAtHelm,
   SimEventKind.noAmmo => l.msgNoAmmo(weaponName(l, e.weapon)),

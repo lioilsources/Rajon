@@ -27,7 +27,9 @@ void main() {
       }
       counts.add(sim.vehicles.length);
     }
-    bool abandoned(v) => v.fromTraffic && !v.wreck && sim.traffic.carOf(v.id) == null;
+    // Roadblocks and chase cars are kept on purpose while the law is on.
+    bool lawCar(v) => sim.law.blocks.any((b) => b.vehicleId == v.id) || sim.law.chases.any((c) => c.vehicleId == v.id);
+    bool abandoned(v) => v.fromTraffic && !v.wreck && sim.traffic.carOf(v.id) == null && !lawCar(v);
     final left = sim.vehicles.where(abandoned).map((v) => v.id).toSet();
     expect(left, isNotEmpty, reason: 'gunfire should make some drivers run');
     // Walk away (put the player far off) and let a few seconds pass.
