@@ -429,5 +429,10 @@
   "lookHeadwear": "Pokrývka hlavy",
   "lookHeadwearOptions": "Žádná,Kšiltovka,Čepice,Klobouk,Baret,Šátek",
   "lookGlasses": "Brýle",
-  "lookGlassesOptions": "Žádné,Dioptrické,Kulaté,Sluneční"
+  "lookGlassesOptions": "Žádné,Dioptrické,Kulaté,Sluneční",
+  "btnReload": "Přebít",
+  "itemMagazine": "Větší zásobník: {weapon} → {tier}",
+  "itemFastReload": "Rychlejší přebíjení: {weapon} → {tier}",
+  "hudReloading": "přebíjím",
+  "tipReload": "Zásobník se po vystřílení přebije sám. Přebít dřív: R, na ovladači X, nebo klepni na zbraň v liště."
 }

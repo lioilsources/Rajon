@@ -11,6 +11,15 @@ Jádro je v `lib/core/combat/`, čísla v `lib/core/balance.dart`, kreslení v `
 - Nárazy nad 4 m/s poškodí oba vozy. Vůz řízený hráčem srazí lidi.
 - Miny: nejvýš 5 najednou, kladou se za vůz, odjistí se po 1,2 s.
 
+## Zásobníky (plán Z5a)
+
+- Pistole, samopal, raketomet a plamenomet mají zásobník (`WeaponSpec.magazine`) a čas přebití (`reload`); granát se hází ze zásoby. `PlayerState.ammo` je zásoba mimo zásobník, `loaded` náboje v zásobníku.
+- Výstřel bere ze zásobníku. Prázdný zásobník se přebije sám, dřív hráč přebije tlačítkem: R, na ovladači X (pěšky), dotykem klepnutím na zbraň v ruce v liště. Při přebíjení se nestřílí; jiná zbraň přebíjení zruší.
+- Zbraň, která ještě nebyla nabitá (nová hra, starší uložení), se nabije ze zásoby hned.
+- Zbrojnice prodává dvě řady vylepšení na zbraň: větší zásobník (+25 % za stupeň) a rychlejší přebíjení (−20 % za stupeň), ceny `Balance.priceMagazine` a `priceReload`, poslední stupeň chce pověst jako ostatní vylepšení.
+- Lišta ukazuje součet nábojů a pruh přebíjení, řádek zbraně „v zásobníku / v zásobě“. Parta a nepřátelé zásobníky nemají.
+- Uložení nese `mag`, `mt`, `rt` a probíhající přebíjení `rl`; verze se nemění, chybějící pole mají výchozí hodnoty.
+
 ## Pohyb a rvačka (plán Z2a)
 Logika v `lib/core/sim.dart` (pohyb), `lib/core/combat/melee.dart` (rány) a `lib/core/knock.dart` (odhození, omráčení); čísla v sekci `movement` v `balance.dart`.
 

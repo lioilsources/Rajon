@@ -98,6 +98,43 @@ class PlayerState with Knock {
 
   int tierOf(WeaponKind w) => tier[w] ?? 0;
 
+  /// Magazines (plan Z5): rounds loaded per weapon (the rest of [ammo] is the reserve), the
+  /// magazine and reload tiers, and a reload under way.
+  final Map<WeaponKind, int> loaded = {};
+  final Map<WeaponKind, int> magTier = {}, reloadTier = {};
+  double reloadLeft = 0;
+  WeaponKind? reloading;
+
+  /// Rounds a full magazine of [w] holds (0: no magazine).
+  int magazineOf(WeaponKind w) =>
+      (Balance.weapons[w]!.magazine * (1 + Balance.magTierGain * (magTier[w] ?? 0))).round();
+
+  /// Seconds to reload [w].
+  double reloadTimeOf(WeaponKind w) =>
+      Balance.weapons[w]!.reload * (1 - Balance.reloadTierCut * (reloadTier[w] ?? 0));
+
+  /// Rounds in the magazine and in the reserve as drawn: reading only, a weapon never
+  /// loaded shows as loaded from the reserve.
+  (int loaded, int reserve) roundsOf(WeaponKind w) {
+    final all = ammo[w] ?? 0;
+    final l = loaded[w];
+    if (l != null) return (l, all);
+    final n = math.min(magazineOf(w), all);
+    return (n, all - n);
+  }
+
+  /// Rounds in [w]'s magazine. A weapon never loaded yet (a new game, an older save) is
+  /// loaded from the reserve at once.
+  int loadedOf(WeaponKind w) {
+    final mag = magazineOf(w);
+    if (mag == 0) return 0;
+    return loaded[w] ??= () {
+      final n = math.min(mag, ammo[w] ?? 0);
+      ammo[w] = (ammo[w] ?? 0) - n;
+      return n;
+    }();
+  }
+
   /// How many crew members the reputation allows.
   int get crewSlots => Balance.repCrewSlot.where((r) => reputation >= r).length;
 
@@ -109,7 +146,7 @@ class PlayerState with Knock {
 
   // Previous button states, to act on presses only.
   bool _prevVehicle = false, _prevJump = false, _prevDeck = false, _prevInteract = false, _prevHorn = false;
-  bool prevNext = false, prevPrev = false, prevMine = false, prevDrop = false;
+  bool prevNext = false, prevPrev = false, prevMine = false, prevDrop = false, prevReload = false;
 }
 
 /// Things the player should hear about; the game turns them into messages.
@@ -164,6 +201,10 @@ enum SimEventKind {
   swing,
   takedown,
   roll,
+
+  /// A reload begun, and one finished (plan Z5).
+  reload,
+  reloaded,
 
   /// The law (plan Z3).
   wantedUp,
@@ -1116,6 +1157,10 @@ class Sim implements TrafficHost, RailHost {
       h.addDouble(p.rollLeft);
       h.addDouble(p.stunLeft);
       h.addDouble(p.stamina);
+      h.addDouble(p.reloadLeft);
+      for (final w in handWeapons) {
+        h.addInt(p.loaded[w] ?? -1);
+      }
     }
     traffic.fingerprint(h.addInt, h.addDouble);
     pedestrians.fingerprint(h.addInt, h.addDouble);
@@ -1165,6 +1210,10 @@ class Sim implements TrafficHost, RailHost {
           'da': p.deckAlong,
           'roof': ?p.roof,
           'tier': {for (final e in p.tier.entries) e.key.name: e.value},
+          'mag': {for (final e in p.loaded.entries) e.key.name: e.value},
+          'mt': {for (final e in p.magTier.entries) e.key.name: e.value},
+          'rt': {for (final e in p.reloadTier.entries) e.key.name: e.value},
+          if (p.reloading != null) 'rl': [p.reloading!.name, p.reloadLeft],
           'rep': p.reputation,
           'dc': p.deckAcross,
         },
@@ -1283,7 +1332,8 @@ class Sim implements TrafficHost, RailHost {
               for (final e in ((p['tier'] as Map?) ?? const {}).entries)
                 ?WeaponKind.values.asNameMap()[e.key]: (e.value as num).toInt().clamp(0, Balance.weaponTierMax),
             })
-            ..reputation = (p['rep'] as num?)?.toDouble() ?? 0,
+            ..reputation = (p['rep'] as num?)?.toDouble() ?? 0
+            .._loadMagazines(p),
       ]);
     for (final p in sim.players) {
       p.lastVehicle = p.vehicleId;
@@ -1320,5 +1370,22 @@ class _Fnv32 {
   void addDouble(double v) {
     _buf.setFloat64(0, v);
     _bytes(8);
+  }
+}
+
+extension on PlayerState {
+  /// Magazines from a save (plan Z5); an older save has none, and weapons load on first use.
+  void _loadMagazines(Map<String, Object?> j) {
+    Map<WeaponKind, int> ints(Object? m, int max) => {
+      for (final e in ((m as Map?) ?? const {}).entries)
+        ?WeaponKind.values.asNameMap()[e.key]: (e.value as num).toInt().clamp(0, max),
+    };
+    loaded.addAll(ints(j['mag'], 1 << 20));
+    magTier.addAll(ints(j['mt'], Balance.weaponTierMax));
+    reloadTier.addAll(ints(j['rt'], Balance.weaponTierMax));
+    if (j['rl'] case [final String w, final num left]) {
+      reloading = WeaponKind.values.asNameMap()[w];
+      reloadLeft = reloading == null ? 0 : left.toDouble();
+    }
   }
 }

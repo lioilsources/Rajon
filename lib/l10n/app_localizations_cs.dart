@@ -1422,4 +1422,24 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get lookGlassesOptions => 'Žádné,Dioptrické,Kulaté,Sluneční';
+
+  @override
+  String get btnReload => 'Přebít';
+
+  @override
+  String itemMagazine(String weapon, String tier) {
+    return 'Větší zásobník: $weapon → $tier';
+  }
+
+  @override
+  String itemFastReload(String weapon, String tier) {
+    return 'Rychlejší přebíjení: $weapon → $tier';
+  }
+
+  @override
+  String get hudReloading => 'přebíjím';
+
+  @override
+  String get tipReload =>
+      'Zásobník se po vystřílení přebije sám. Přebít dřív: R, na ovladači X, nebo klepni na zbraň v liště.';
 }

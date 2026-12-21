@@ -855,5 +855,13 @@
   "@lookHeadwearOptions": {"description": "Comma-separated labels, in the order of lookAttributes in lib/core/look/attributes.dart."},
   "lookGlasses": "Glasses",
   "lookGlassesOptions": "None,Glasses,Round,Sunglasses",
-  "@lookGlassesOptions": {"description": "Comma-separated labels, in the order of lookAttributes in lib/core/look/attributes.dart."}
+  "@lookGlassesOptions": {"description": "Comma-separated labels, in the order of lookAttributes in lib/core/look/attributes.dart."},
+  "btnReload": "Reload",
+  "itemMagazine": "Bigger magazine: {weapon} → {tier}",
+  "@itemMagazine": {"placeholders": {"weapon": {"type": "String"}, "tier": {"type": "String"}}},
+  "itemFastReload": "Faster reload: {weapon} → {tier}",
+  "@itemFastReload": {"placeholders": {"weapon": {"type": "String"}, "tier": {"type": "String"}}},
+  "hudReloading": "reloading",
+  "@hudReloading": {"description": "HUD weapon line while the magazine reloads."},
+  "tipReload": "An empty magazine reloads by itself. To reload sooner: R, X on a controller, or tap the weapon in the bar."
 }

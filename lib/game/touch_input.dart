@@ -11,6 +11,9 @@ class TouchInput {
   bool vehicle = false;
   bool jump = false;
   bool deck = false;
+
+  /// Reload, set by tapping the weapon in hand; cleared once read.
+  bool reload = false;
   bool fire = false;
   bool nextWeapon = false;
   bool mine = false;

@@ -24,6 +24,8 @@ class WeaponSpec {
     this.ammoCap = 0,
     this.spread = 0,
     this.pack = 0,
+    this.magazine = 0,
+    this.reload = 0,
   });
 
   final DamageKind damageKind;
@@ -48,6 +50,10 @@ class WeaponSpec {
 
   /// Ammunition in a pickup.
   final int pack;
+
+  /// Rounds in a magazine (0: none, every shot from the reserve) and seconds to reload it (plan Z5).
+  final int magazine;
+  final double reload;
 
   bool get unlimited => ammoCap == 0;
 }

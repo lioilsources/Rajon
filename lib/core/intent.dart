@@ -18,6 +18,7 @@ class PlayerIntent {
     this.vehicle = false,
     this.jump = false,
     this.sprint = false,
+    this.reload = false,
     this.nextWeapon = false,
     this.prevWeapon = false,
     this.weaponSlot,
@@ -56,6 +57,9 @@ class PlayerIntent {
 
   /// Held sprint on foot.
   final bool sprint;
+
+  /// Reload the weapon in hand (plan Z5).
+  final bool reload;
   final bool nextWeapon;
   final bool prevWeapon;
 

@@ -33,6 +33,7 @@ class PadFrame {
     this.jump = false,
     this.vehicle = false,
     this.deck = false,
+    this.reload = false,
     this.mine = false,
     this.nextWeapon = false,
     this.prevWeapon = false,
@@ -66,6 +67,9 @@ class PadFrame {
 
   /// On foot (plan Z2a): L3 held sprints, L2 held locks onto the nearest foe.
   final bool sprint, lock;
+
+  /// X on foot: reload (plan Z5).
+  final bool reload;
 
   /// Radio station step pressed this frame (d-pad ← −1, → +1 in a car), else 0.
   final int radio;
@@ -157,7 +161,8 @@ class PadControls {
       jump: mode == PadMode.foot && held(PadIdx.b),
       deck: (mode == PadMode.boat || mode == PadMode.deck) && held(PadIdx.b),
       vehicle: held(PadIdx.y),
-      mine: held(PadIdx.x),
+      mine: mode == PadMode.car && held(PadIdx.x),
+      reload: walking && held(PadIdx.x),
       nextWeapon: mode != PadMode.car && (held(PadIdx.r1) || (walking && held(PadIdx.right))),
       prevWeapon: walking && held(PadIdx.left),
       dropCrew: held(PadIdx.l1),

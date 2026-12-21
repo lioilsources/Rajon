@@ -528,6 +528,8 @@ abstract final class Balance {
       ammoCap: 400,
       spread: 0.03,
       pack: 30,
+      magazine: 12,
+      reload: 1.1,
     ),
     WeaponKind.smg: WeaponSpec(
       damageKind: DamageKind.bullet,
@@ -539,6 +541,8 @@ abstract final class Balance {
       ammoCap: 1200,
       spread: 0.07,
       pack: 70,
+      magazine: 30,
+      reload: 1.5,
     ),
     WeaponKind.grenade: WeaponSpec(
       damageKind: DamageKind.blast,
@@ -561,6 +565,8 @@ abstract final class Balance {
       ammoStart: 8,
       ammoCap: 20,
       pack: 1,
+      magazine: 1,
+      reload: 1.6,
     ),
     WeaponKind.flamer: WeaponSpec(
       damageKind: DamageKind.fire,
@@ -572,6 +578,8 @@ abstract final class Balance {
       ammoCap: 1000,
       spread: 0.12,
       pack: 50,
+      magazine: 100,
+      reload: 2.0,
     ),
     WeaponKind.mg: WeaponSpec(damageKind: DamageKind.bullet, damage: 9, rate: 12, speed: 95, range: 30, spread: 0.05),
     WeaponKind.cannon: WeaponSpec(damageKind: DamageKind.blast, damage: 60, rate: 1, speed: 40, range: 45, radius: 5),
@@ -702,6 +710,15 @@ abstract final class Balance {
   /// Price of the first upgrade per hand weapon (pistol, SMG, grenade, rocket,
   /// flamer); the second costs [tierPriceGrowth] times as much.
   static const List<double> priceUpgrade = [150, 260, 240, 380, 300];
+
+  /// Magazines (plan Z5): each tier holds [magTierGain] more and reloads [reloadTierCut] faster.
+  /// Prices of the first tier per hand weapon (0: not sold, the grenade has no magazine).
+  static const double magTierGain = 0.25, reloadTierCut = 0.2;
+
+  /// An empty weapon clicks and says so at most this often (seconds).
+  static const double emptyClickEvery = 0.6;
+  static const List<double> priceMagazine = [120, 200, 0, 260, 220];
+  static const List<double> priceReload = [100, 180, 0, 240, 200];
   static const double tierPriceGrowth = 2.2;
 
   /// Reputation 0..[repMax]: a job done gives [repJob], a failed one costs [repFail].

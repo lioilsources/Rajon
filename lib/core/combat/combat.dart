@@ -214,6 +214,8 @@ class Combat {
 
   void _player(PlayerState p, PlayerIntent it) {
     if (p.fireCool > 0) p.fireCool = math.max(0, p.fireCool - _dt);
+    final reloadPress = it.reload && !p.prevReload;
+    p.prevReload = it.reload;
     final nextPress = it.nextWeapon && !p.prevNext;
     final prevPress = it.prevWeapon && !p.prevPrev;
     final minePress = it.mine && !p.prevMine;
@@ -227,6 +229,7 @@ class Combat {
     final pick = it.weaponSlot;
     if (pick != null && pick >= 0 && pick < weaponSlots.length) p.weaponSlot = pick;
     if (p.comboLeft > 0) p.comboLeft = math.max(0, p.comboLeft - _dt);
+    _stepReload(p);
 
     final v = sim.vehicleById(p.vehicleId);
     // Boarding and leaving take the crew along.
@@ -244,6 +247,7 @@ class Combat {
       return;
     }
     if (v == null) _shove(p);
+    if (reloadPress && (v == null || !p.atHelm)) _startReload(p);
     final firing = it.fire || it.fireAt != null;
     if (!firing || p.fireCool > 0) return;
     if (v == null && (p.stunned || p.rolling || p.jumping)) return;
@@ -265,9 +269,18 @@ class Combat {
       _strike(p, it, butt: kind != WeaponKind.fists);
       return;
     }
-    if (ammo <= 0) {
-      if (_tick % 30 == 0 || it.fireAt != null) sim.events.add(SimEvent(SimEventKind.noAmmo, weapon: kind));
-      p.fireCool = 0.3;
+    // A magazine (plan Z5): shots come from it; empty, it reloads by itself.
+    final mag = p.magazineOf(kind);
+    if (p.reloading != null) return;
+    if (mag > 0 && p.loadedOf(kind) == 0) {
+      if (ammo > 0) return _startReload(p);
+      sim.events.add(SimEvent(SimEventKind.noAmmo, weapon: kind));
+      p.fireCool = Balance.emptyClickEvery;
+      return;
+    }
+    if (mag == 0 && ammo <= 0) {
+      sim.events.add(SimEvent(SimEventKind.noAmmo, weapon: kind));
+      p.fireCool = Balance.emptyClickEvery;
       return;
     }
     var dir = _aimOf(p, it);
@@ -293,8 +306,44 @@ class Combat {
         steadier: 1 - Balance.tierSteadier * t,
       );
     }
-    p.ammo[kind] = ammo - 1;
+    if (mag > 0) {
+      p.loaded[kind] = p.loadedOf(kind) - 1;
+    } else {
+      p.ammo[kind] = ammo - 1;
+    }
     p.fireCool = 1 / (spec.rate * (1 + Balance.tierRate * t));
+  }
+
+  /// Starts reloading the weapon in hand, if it has a magazine to fill and rounds to fill it.
+  void _startReload(PlayerState p) {
+    final w = p.weapon;
+    final mag = p.magazineOf(w);
+    if (mag == 0 || p.reloading != null || p.loadedOf(w) >= mag || (p.ammo[w] ?? 0) <= 0) return;
+    p
+      ..reloading = w
+      ..reloadLeft = p.reloadTimeOf(w);
+    sim.events.add(SimEvent(SimEventKind.reload, weapon: w));
+  }
+
+  /// A reload runs on; another weapon taken up cancels it.
+  void _stepReload(PlayerState p) {
+    final w = p.reloading;
+    if (w == null) return;
+    if (p.weapon != w) {
+      p
+        ..reloading = null
+        ..reloadLeft = 0;
+      return;
+    }
+    p.reloadLeft -= _dt;
+    if (p.reloadLeft > 0) return;
+    final n = math.min(p.magazineOf(w) - p.loadedOf(w), p.ammo[w] ?? 0);
+    p.loaded[w] = p.loadedOf(w) + n;
+    p.ammo[w] = (p.ammo[w] ?? 0) - n;
+    p
+      ..reloading = null
+      ..reloadLeft = 0;
+    sim.events.add(SimEvent(SimEventKind.reloaded, weapon: w));
   }
 
   /// Turns [dir] onto the nearest hostile within the aim cone, if one is in sight.

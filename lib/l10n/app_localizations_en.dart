@@ -1425,4 +1425,24 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get lookGlassesOptions => 'None,Glasses,Round,Sunglasses';
+
+  @override
+  String get btnReload => 'Reload';
+
+  @override
+  String itemMagazine(String weapon, String tier) {
+    return 'Bigger magazine: $weapon → $tier';
+  }
+
+  @override
+  String itemFastReload(String weapon, String tier) {
+    return 'Faster reload: $weapon → $tier';
+  }
+
+  @override
+  String get hudReloading => 'reloading';
+
+  @override
+  String get tipReload =>
+      'An empty magazine reloads by itself. To reload sooner: R, X on a controller, or tap the weapon in the bar.';
 }
