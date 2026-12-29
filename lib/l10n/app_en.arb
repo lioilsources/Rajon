@@ -887,5 +887,15 @@
   "wardrobeImported": "{name} is in the wardrobe.",
   "@wardrobeImported": {"placeholders": {"name": {"type": "String"}}},
   "wardrobeOwnFace": "Own",
-  "wardrobeNoFace": "No face"
+  "wardrobeNoFace": "No face",
+  "msgPlayerJoined": "Player 2 is in.",
+  "msgPlayerLeft": "Player 2 left.",
+  "msgRegrouped": "Player 2 got too far and is back beside you.",
+  "msgPassenger": "Riding together: the passenger can shoot.",
+  "hudPlayer": "Player {n}",
+  "@hudPlayer": {"placeholders": {"n": {"type": "String"}}},
+  "pauseJoin": "Add player 2",
+  "pauseJoinHint": "Plays on a controller; a second controller also joins with ≡.",
+  "pauseLeave": "Remove player 2",
+  "joinNoPad": "Connect a controller for player 2."
 }

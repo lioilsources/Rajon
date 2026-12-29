@@ -24,13 +24,16 @@ abstract class PadSource {
 /// The `gamepads` package (raw `Gamepads.events`, not `normalizedEvents`: the normaliser drops
 /// analog face buttons, Prompts/07-PLAN-gamepad.md §3).
 class GamepadsPadSource implements PadSource {
+  // One stream for both players' readers.
   @override
-  Stream<RawPadEvent> get events => Gamepads.events.map((e) => (id: e.gamepadId, key: e.key, value: e.value));
+  late final Stream<RawPadEvent> events = Gamepads.events
+      .map((e) => (id: e.gamepadId, key: e.key, value: e.value))
+      .asBroadcastStream();
 
   @override
-  Stream<PadConnection> get connections => Gamepads.connectionEvents.map(
-    (e) => (id: e.gamepadId, name: e.name, connected: e.type == GamepadConnectionEventType.connected),
-  );
+  late final Stream<PadConnection> connections = Gamepads.connectionEvents
+      .map((e) => (id: e.gamepadId, name: e.name, connected: e.type == GamepadConnectionEventType.connected))
+      .asBroadcastStream();
 
   @override
   Future<List<PadInfo>> list() async {

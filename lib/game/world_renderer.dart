@@ -307,6 +307,17 @@ class WorldRenderer {
       }
     }
     final key = FigureAnimator.playerKey(i < 0 ? 0 : i);
+    // Two players (plan Z6a): each stands on a ring of their own colour.
+    if (sim.players.length > 1 && p.vehicleId == null && i >= 0) {
+      canvas.drawCircle(
+        Offset(v.sx(p.pos.x, z), v.sy(p.pos.y, z)),
+        0.75 * v.scale,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 0.14 * v.scale
+          ..color = playerRing[i % playerRing.length],
+      );
+    }
     _drawPerson(
       canvas,
       v,
@@ -319,6 +330,9 @@ class WorldRenderer {
       body: p,
     );
   }
+
+  /// The ring colour under each player when two play (plan Z6a).
+  static const List<Color> playerRing = [Color(0xFFE85C2B), Color(0xFF3FB6E8)];
 
   /// Player [i] as dressed in the wardrobe (plan Z4).
   FigureLook playerLook(int i) {

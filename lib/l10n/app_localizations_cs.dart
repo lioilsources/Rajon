@@ -1513,4 +1513,33 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get wardrobeNoFace => 'Bez tváře';
+
+  @override
+  String get msgPlayerJoined => 'Hráč 2 je ve hře.';
+
+  @override
+  String get msgPlayerLeft => 'Hráč 2 odešel.';
+
+  @override
+  String get msgRegrouped => 'Hráč 2 se moc vzdálil, je zpátky u tebe.';
+
+  @override
+  String get msgPassenger => 'Jedete spolu, spolujezdec může střílet.';
+
+  @override
+  String hudPlayer(String n) {
+    return 'Hráč $n';
+  }
+
+  @override
+  String get pauseJoin => 'Přidat hráče 2';
+
+  @override
+  String get pauseJoinHint => 'Hraje na ovladači; druhý ovladač se připojí i tlačítkem ≡.';
+
+  @override
+  String get pauseLeave => 'Odpojit hráče 2';
+
+  @override
+  String get joinNoPad => 'Pro hráče 2 připoj ovladač.';
 }

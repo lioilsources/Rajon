@@ -35,6 +35,9 @@ class PlayerState with Knock {
   /// Walking velocity, m/s (plan Z2a): it builds up and dies down quickly.
   Vec2 vel = Vec2.zero;
 
+  /// Seconds this player has been too far from the first one (plan Z6a).
+  double apart = 0;
+
   /// Sprint left, seconds; run dry it waits for [Balance.sprintRestart].
   double stamina = Balance.sprintTime;
   bool tired = false, sprinting = false;
@@ -110,8 +113,7 @@ class PlayerState with Knock {
       (Balance.weapons[w]!.magazine * (1 + Balance.magTierGain * (magTier[w] ?? 0))).round();
 
   /// Seconds to reload [w].
-  double reloadTimeOf(WeaponKind w) =>
-      Balance.weapons[w]!.reload * (1 - Balance.reloadTierCut * (reloadTier[w] ?? 0));
+  double reloadTimeOf(WeaponKind w) => Balance.weapons[w]!.reload * (1 - Balance.reloadTierCut * (reloadTier[w] ?? 0));
 
   /// Rounds in the magazine and in the reserve as drawn: reading only, a weapon never
   /// loaded shows as loaded from the reserve.
@@ -151,6 +153,14 @@ class PlayerState with Knock {
 
 /// Things the player should hear about; the game turns them into messages.
 enum SimEventKind {
+  /// A second player joined, left, or was pulled back to the first (plan Z6a).
+  playerJoined,
+  playerLeft,
+  regrouped,
+
+  /// A player got in beside another player at the wheel (plan Z6a).
+  passenger,
+
   /// A hostile shouted (plan Z5c): [SimEvent.shout] and where.
   shout,
   carjacked,
@@ -566,6 +576,7 @@ class Sim implements TrafficHost, RailHost {
     }
     for (var i = 0; i < players.length; i++) {
       _stepPlayer(players[i], intents[i]);
+      if (i > 0) _leash(players[i]);
     }
     combat.step(intents);
     for (var i = 0; i < players.length; i++) {
@@ -610,6 +621,43 @@ class Sim implements TrafficHost, RailHost {
   }
 
   // ---------------------------------------------------------------- players
+
+  /// A second player joins beside the first (plan Z6a); null when there is no room.
+  PlayerState? join() {
+    if (players.length >= Balance.maxPlayers) return null;
+    final first = players.first;
+    final at = nearestFree(collision, first.pos + const Vec2(1.5, 1), Balance.personRadius, maxDist: 8);
+    final p = PlayerState(pos: at, heading: first.heading);
+    players.add(p);
+    events.add(const SimEvent(SimEventKind.playerJoined));
+    return p;
+  }
+
+  /// The last player who joined leaves; the first one always stays.
+  void leave() {
+    if (players.length <= 1) return;
+    players.removeLast();
+    events.add(const SimEvent(SimEventKind.playerLeft));
+  }
+
+  /// Pulls [p] back beside the first player after [Balance.coopLeashTime] seconds too far away.
+  void _leash(PlayerState p) {
+    final first = players.first;
+    if ((p.pos - first.pos).length <= Balance.coopLeash) {
+      p.apart = 0;
+      return;
+    }
+    p.apart += _dt;
+    if (p.apart < Balance.coopLeashTime) return;
+    p
+      ..apart = 0
+      ..vehicleId = null
+      ..atHelm = false
+      ..roof = null
+      ..vel = Vec2.zero
+      ..pos = nearestFree(collision, first.pos + const Vec2(1.5, 1), Balance.personRadius, maxDist: 10);
+    events.add(const SimEvent(SimEventKind.regrouped));
+  }
 
   void _stepPlayer(PlayerState p, PlayerIntent intent) {
     final vehiclePress = intent.vehicle && !p._prevVehicle;
@@ -682,6 +730,17 @@ class Sim implements TrafficHost, RailHost {
           _stepOff(p, v);
         }
       }
+      return;
+    }
+
+    // A passenger in a land vehicle (plan Z6a): rides along; the vehicle button gets out.
+    if (!p.atHelm) {
+      p
+        ..pos = v.pos
+        ..heading = v.heading;
+      final aim = intent.aimDir;
+      if (aim != null && aim.length > 0.2) p.heading = headingOf(aim);
+      if (vehiclePress) _leaveLand(p, v, stop: false);
       return;
     }
 
@@ -922,6 +981,14 @@ class Sim implements TrafficHost, RailHost {
       _putOnDeck(p, best, best.pos);
     } else if (best.kind == VehicleKind.ferry) {
       _putOnDeck(p, best, best.pos);
+    } else if (players.any((o) => !identical(o, p) && o.vehicleId == best!.id && o.atHelm)) {
+      // Beside the other player at the wheel (plan Z6a): rides along and may shoot.
+      p
+        ..vehicleId = best.id
+        ..atHelm = false
+        ..pos = best.pos;
+      events.add(SimEvent(SimEventKind.passenger, vehicle: best.kind));
+      return;
     } else {
       // Taking a car from its driver: the driver gets out and runs.
       if (traffic.release(best.id) != null) {
@@ -983,7 +1050,7 @@ class Sim implements TrafficHost, RailHost {
     physics.advance(v, _near(v), _dt);
   }
 
-  void _leaveLand(PlayerState p, VehicleState v) {
+  void _leaveLand(PlayerState p, VehicleState v, {bool stop = true}) {
     final w = v.spec.width / 2 + Balance.personRadius + 0.4;
     Vec2? spot;
     for (final side in [1.0, -1.0]) {
@@ -996,7 +1063,7 @@ class Sim implements TrafficHost, RailHost {
     p.vehicleId = null;
     p.atHelm = false;
     p.pos = spot ?? nearestFree(collision, v.pos + v.right * w, Balance.personRadius, maxDist: 8);
-    v.speed = 0;
+    if (stop) v.speed = 0;
     events.add(SimEvent(SimEventKind.leftVehicle, vehicle: v.kind));
   }
 
@@ -1206,8 +1273,9 @@ class Sim implements TrafficHost, RailHost {
     'clock': clock,
     'weather': weather.toJson(),
     'rng': rng.state,
+    // Only the first player is kept: a second one joins again with a controller (plan Z6a).
     'players': [
-      for (final p in players)
+      for (final p in players.take(1))
         {
           'x': p.pos.x,
           'y': p.pos.y,
