@@ -1097,12 +1097,6 @@ abstract class AppLocalizations {
   /// **'Vibration'**
   String get vibrationToggle;
 
-  /// No description provided for @crewNames.
-  ///
-  /// In en, this message translates to:
-  /// **'Franta,Jarda,Bohouš,Lojza,Venca,Mirek,Pepa,Tonda,Ruda,Standa'**
-  String get crewNames;
-
   /// No description provided for @itemTrain.
   ///
   /// In en, this message translates to:
@@ -2806,6 +2800,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not worth it!'**
   String get shoutFlee3;
+
+  /// No description provided for @wardrobeFace.
+  ///
+  /// In en, this message translates to:
+  /// **'Face'**
+  String get wardrobeFace;
+
+  /// No description provided for @wardrobeImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Import from Avatar'**
+  String get wardrobeImport;
+
+  /// No description provided for @wardrobeImportBad.
+  ///
+  /// In en, this message translates to:
+  /// **'That is not an Avatar character pack (.rajon).'**
+  String get wardrobeImportBad;
+
+  /// No description provided for @wardrobeImported.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is in the wardrobe.'**
+  String wardrobeImported(String name);
+
+  /// No description provided for @wardrobeOwnFace.
+  ///
+  /// In en, this message translates to:
+  /// **'Own'**
+  String get wardrobeOwnFace;
+
+  /// No description provided for @wardrobeNoFace.
+  ///
+  /// In en, this message translates to:
+  /// **'No face'**
+  String get wardrobeNoFace;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

@@ -9,6 +9,7 @@ import '../core/sim.dart';
 import '../core/vehicle.dart';
 import '../core/weather.dart';
 import '../game/palette.dart';
+import '../game/portraits.dart';
 import '../game/rajon_game.dart';
 import '../game/touch_input.dart';
 import '../l10n/app_localizations.dart';
@@ -412,17 +413,30 @@ class _QuipSubtitleState extends State<QuipSubtitle> {
   Widget build(BuildContext context) {
     final k = _key;
     final text = k == null || !Settings.subtitles.value ? null : quipText(AppLocalizations.of(context), k);
+    final face = k == null || k.startsWith('shout') ? '' : widget.game.sim.wardrobe.face(0);
     return AnimatedOpacity(
       opacity: text == null ? 0 : 1,
       duration: const Duration(milliseconds: 200),
       child: text == null
           ? const SizedBox.shrink()
           : _Panel(
-              child: Text(
-                '„$text“',
-                key: const Key('quipSubtitle'),
-                textAlign: TextAlign.center,
-                style: _style.copyWith(fontStyle: FontStyle.italic),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // The speaker's portrait (plan Z4 §5.3); enemy shouts have none.
+                  if (face.isNotEmpty) ...[
+                    Portrait(face, key: const Key('quipPortrait'), size: 32),
+                    const SizedBox(width: 8),
+                  ],
+                  Flexible(
+                    child: Text(
+                      '„$text“',
+                      key: const Key('quipSubtitle'),
+                      textAlign: TextAlign.center,
+                      style: _style.copyWith(fontStyle: FontStyle.italic),
+                    ),
+                  ),
+                ],
               ),
             ),
     );

@@ -313,7 +313,6 @@
   "quitButton": "To the title (the game is saved)",
   "soundToggle": "Sound",
   "vibrationToggle": "Vibration",
-  "crewNames": "Franta,Jarda,Bohouš,Lojza,Venca,Mirek,Pepa,Tonda,Ruda,Standa",
   "itemTrain": "Training: {name} → level {level}",
   "@itemTrain": {
     "placeholders": {
@@ -881,5 +880,12 @@
   "shoutFireAngry3": "No mercy!",
   "shoutFlee1": "Fall back!",
   "shoutFlee2": "We're out of here!",
-  "shoutFlee3": "Not worth it!"
+  "shoutFlee3": "Not worth it!",
+  "wardrobeFace": "Face",
+  "wardrobeImport": "Import from Avatar",
+  "wardrobeImportBad": "That is not an Avatar character pack (.rajon).",
+  "wardrobeImported": "{name} is in the wardrobe.",
+  "@wardrobeImported": {"placeholders": {"name": {"type": "String"}}},
+  "wardrobeOwnFace": "Own",
+  "wardrobeNoFace": "No face"
 }

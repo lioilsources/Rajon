@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rajon/core/look/attributes.dart';
+import 'package:rajon/core/look/cast.dart';
 import 'package:rajon/core/look/recipe.dart';
 import 'package:rajon/core/look/wardrobe.dart';
 import 'package:rajon/core/intent.dart';
@@ -39,12 +40,14 @@ void main() {
     final sim = Sim(seed: 3);
     sim.wardrobe
       ..setPlayer(0, Recipe({'hair_style': 'mohawk', 'outfit_color': 'pink'}))
+      ..setFace(0, 'mei')
       ..crew[4] = Recipe({'headwear': 'cap'})
       ..gang = const GangStyle(name: 'Dejvičtí', colourA: 3, colourB: 7, emblem: 5);
     final back = Sim.fromJson(sim.toJson());
     expect(back.wardrobe.player(0)['hair_style'], 'mohawk');
     expect(back.wardrobe.crewMember(4)['headwear'], 'cap');
-    expect(back.wardrobe.crewMember(2), Recipe.random(2));
+    expect(back.wardrobe.face(0), 'mei');
+    expect(back.wardrobe.crewMember(2), Recipe(Wardrobe.castFor(2).attrs));
     expect(back.wardrobe.gang, sim.wardrobe.gang);
   });
 
@@ -55,6 +58,26 @@ void main() {
     final back = Sim.fromJson(json);
     expect(back.wardrobe.player(0), Wardrobe.defaultPlayer);
     expect(back.wardrobe.gang, const GangStyle());
+    expect(back.wardrobe.face(0), '');
+  });
+
+  test('the cast fits the game: known looks, one slug each, crew named after it', () {
+    expect(cast.length, 24);
+    expect({for (final m in cast) m.slug}.length, cast.length);
+    for (final m in cast) {
+      expect(Recipe(m.attrs).attrs, m.attrs, reason: m.slug);
+    }
+    expect(Wardrobe.castFor(1).name, cast[1].name);
+    expect(Wardrobe.castFor(cast.length + 1), cast[1]);
+    expect(Wardrobe().crewFace(3), cast[3].slug);
+  });
+
+  test('an unknown face in a save is dropped', () {
+    final w = Wardrobe()
+      ..load({
+        'faces': ['nobody', Wardrobe.ownFace, 7],
+      });
+    expect([w.face(0), w.face(1), w.face(2), w.face(5)], ['', Wardrobe.ownFace, '', '']);
   });
 
   test('a broken gang entry falls back to the defaults', () {

@@ -32,4 +32,13 @@ Rozpočet 150 figurek do 2 ms. Nahrání 150 figurek trvá v testu na Macu asi 1
 - Kreslení: `FigureLook.fromAttrs` převede recept na figurku (pleť podle původu, stavba a výška, účes do osmi siluet, vousy a brýle na přední straně hlavy, oblečení na typ svršku a barvu kalhot). Parta nosí barvy gangu: svršek v hlavní, kalhoty v druhé (`lib/game/gang_style.dart`, tam i osm znaků).
 - Šatna (`lib/ui/wardrobe_screen.dart`): záložky Postava, Gang a Parta, živý náhled (stání, chůze, míření). Otevře se po „Nová hra“ (tlačítko „Do ulic“), na vlastní základně („Šatna“) a v baru („Převléct partu“).
 - Popisky voleb jsou v ARB jako seznam oddělený čárkou ve stejném pořadí jako `lookAttributes` (hlídá `test/game/look_test.dart`).
-- Portréty, import `.rajon`, tagy gangu a soupeřův gang přijdou v Z4b; čekají na export a obsazení portrétů v repu Avatar (`Prompts/rajon-balicek.md` tam).
+
+## Obsazení, portréty a tagy (plán Z4b)
+
+- **Obsazení**: 24 vymyšlených lidí z repa Avatar (`bin/rajon-cast`, realistická malba, RealVisXL V5, openrail++). `tool/avatar/import_cast.py` načte balíčky `.rajon` z `run/rajon-cast` Avataru (`AVATAR_REPO`, jinak `../Avatar`), ověří atributy a zapíše portréty `assets/avatar/cast/<slug>.jpg` (384 px), `assets/avatar/cast/CREDITS.md` a `lib/core/look/cast.dart` (commituje se). `--check` jen ověří, že je Dart aktuální.
+- **Parta** dostává jména, tváře a první vzhled z obsazení podle pořadí jména (`Wardrobe.castFor`); za 24. členem se jména opakují s číslem. Převlečení v baru mění jen figurku, tvář zůstává.
+- **Tvář hráče**: v šatně řada portrétů nad atributy. Volba převezme portrét i vzhled; „Bez tváře“ nechá siluetu. Ukládá se v `Wardrobe.faces`; neznámá tvář v uložení se zahodí.
+- **Vlastní tvář**: „Nahrát z Avataru“ načte balíček `.rajon` (`lib/game/rajon_pack.dart`: zip s `rajon.json` formátu 1 a portrétem PNG nebo JPEG, nejvýš 8 MB). Portrét se uloží jen do složky appky v zařízení (`Portraits.saveOwn`), recept do šatny. Do sítě (Z6b) smí jít jen recept.
+- **Kde je portrét vidět**: titulky hlášek hráče (pokřiky nepřátel bez portrétu), řádky party v baru a na základně, šatna party, plakát „Hledá se“.
+- **Soupeřův gang** (Fialová ruka) nosí fialové bundy, tmavé kalhoty a někteří šátek. Když má hráčův gang hlavní barvu fialovou, soupeř přejde na červenou (`GangLook.rivalColour`).
+- **Tagy**: u každého druhého místa je vedle dveří (naproti plakátu) sprejovaný znak. Ve čtvrti hráče je to znak gangu v jeho barvách, jinde ruka soupeře. Na základně vlaje vlajka gangu.

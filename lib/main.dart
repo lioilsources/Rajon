@@ -6,6 +6,7 @@ import 'game/gamepad/orientation.dart';
 import 'game/gamepad/pad.dart';
 import 'game/input_scheme.dart';
 import 'game/palette.dart';
+import 'game/portraits.dart';
 import 'l10n/app_localizations.dart';
 import 'ui/pad_navigator.dart';
 import 'ui/figure_lab_screen.dart';
@@ -14,6 +15,7 @@ import 'ui/title_screen.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Settings.load();
+  await Portraits.init();
   // Desktop: fullscreen window, F11 toggles.
   await DesktopWindow.start();
   await Pad.start();

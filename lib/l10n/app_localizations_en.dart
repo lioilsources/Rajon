@@ -551,9 +551,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get vibrationToggle => 'Vibration';
 
   @override
-  String get crewNames => 'Franta,Jarda,Bohouš,Lojza,Venca,Mirek,Pepa,Tonda,Ruda,Standa';
-
-  @override
   String itemTrain(String name, String level) {
     return 'Training: $name → level $level';
   }
@@ -1499,4 +1496,24 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get shoutFlee3 => 'Not worth it!';
+
+  @override
+  String get wardrobeFace => 'Face';
+
+  @override
+  String get wardrobeImport => 'Import from Avatar';
+
+  @override
+  String get wardrobeImportBad => 'That is not an Avatar character pack (.rajon).';
+
+  @override
+  String wardrobeImported(String name) {
+    return '$name is in the wardrobe.';
+  }
+
+  @override
+  String get wardrobeOwnFace => 'Own';
+
+  @override
+  String get wardrobeNoFace => 'No face';
 }

@@ -168,7 +168,6 @@
   "quitButton": "Na úvod (hra je uložená)",
   "soundToggle": "Zvuk",
   "vibrationToggle": "Vibrace",
-  "crewNames": "Franta,Jarda,Bohouš,Lojza,Venca,Mirek,Pepa,Tonda,Ruda,Standa",
   "itemTrain": "Výcvik: {name} → úroveň {level}",
   "itemArm": "Samopal pro: {name}",
   "itemDismiss": "Propustit: {name}",
@@ -452,5 +451,11 @@
   "shoutFireAngry3": "Žádný slitování!",
   "shoutFlee1": "Padáme!",
   "shoutFlee2": "Mizíme odsud!",
-  "shoutFlee3": "Tohle nestojí za to!"
+  "shoutFlee3": "Tohle nestojí za to!",
+  "wardrobeFace": "Tvář",
+  "wardrobeImport": "Nahrát z Avataru",
+  "wardrobeImportBad": "Tohle není balíček postavy z Avataru (.rajon).",
+  "wardrobeImported": "{name} je v šatně.",
+  "wardrobeOwnFace": "Vlastní",
+  "wardrobeNoFace": "Bez tváře"
 }

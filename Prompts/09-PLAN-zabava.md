@@ -254,7 +254,7 @@ Loupež se nejdřív odehraje v panelu místa (časomíra, hluk, kořist), jako 
 | Z2a | pohyb, úskok, rvačka, omráčení, tichý zásah | — | hotovo (`docs/boj.md`, Pohyb a rvačka) |
 | Z2b | figurka, dílna figurek, různí chodci | v0.10.0-alpha | hotovo (`docs/figurka.md`) |
 | Z4a | recept, šatna, gang v barvách, uložení 9 | v0.11.0-alpha | hotovo (`docs/figurka.md`) |
-| Z4b | portréty, import `.rajon`, tagy, soupeřův gang | v0.11.1-alpha | čeká na obsazení portrétů z Avataru |
+| Z4b | portréty, import `.rajon`, tagy, soupeřův gang | v0.12.2-alpha | hotovo (`docs/figurka.md`) |
 | Z5a | zásobníky a přebíjení | v0.12.0-alpha | hotovo (`docs/boj.md`) |
 | Z5b | motor, rachotina, sporťák, řazení | v0.12.1-alpha | hotovo (`docs/boj.md`) |
 | Z5c | pokřiky nepřátel | v0.12.1-alpha | hotovo (`docs/zvuk.md`) |
