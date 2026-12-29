@@ -1,7 +1,12 @@
+import 'dart:io';
+
+import 'package:file_selector/file_selector.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
 import '../core/look/attributes.dart';
+import '../core/look/cast.dart';
 import '../core/look/recipe.dart';
 import '../core/look/wardrobe.dart';
 import '../game/figure/figure_look.dart';
@@ -9,6 +14,8 @@ import '../game/figure/figure_moves.dart';
 import '../game/figure/figure_painter.dart';
 import '../game/gang_style.dart';
 import '../game/palette.dart';
+import '../game/portraits.dart';
+import '../game/rajon_pack.dart';
 import '../l10n/app_localizations.dart';
 import 'figure_lab_screen.dart';
 import 'place_panel.dart' show crewName;
@@ -184,6 +191,123 @@ class _WardrobeScreenState extends State<WardrobeScreen> with TickerProviderStat
   }
 
   /// One row of choices per attribute. The crew's clothes take the gang's colours.
+  /// Takes the look of cast member [m] and their portrait.
+  void _pickCast(CastMember m) => setState(() {
+    _w
+      ..setPlayer(0, Recipe(m.attrs))
+      ..setFace(0, m.slug);
+  });
+
+  /// Reads an Avatar game pack (`.rajon`): its look, and its portrait as the own face.
+  Future<void> _import(AppLocalizations l) async {
+    final messenger = ScaffoldMessenger.of(context);
+    // iOS and Android pick by type, not by the unknown extension.
+    final byType = !kIsWeb && (Platform.isIOS || Platform.isAndroid);
+    final file = await openFile(
+      acceptedTypeGroups: [
+        XTypeGroup(
+          label: 'Rajón',
+          extensions: byType ? null : const ['rajon'],
+          uniformTypeIdentifiers: const ['public.data'],
+        ),
+      ],
+    );
+    if (file == null) return;
+    final pack = RajonPack.decode(await file.readAsBytes());
+    if (pack == null || !await Portraits.saveOwn(pack.portrait)) {
+      messenger.showSnackBar(SnackBar(content: Text(l.wardrobeImportBad)));
+      return;
+    }
+    if (!mounted) return;
+    setState(() {
+      _w
+        ..setPlayer(0, pack.recipe)
+        ..setFace(0, Wardrobe.ownFace);
+    });
+    messenger.showSnackBar(
+      SnackBar(content: Text(l.wardrobeImported(pack.name.isEmpty ? l.wardrobeOwnFace : pack.name))),
+    );
+  }
+
+  Widget _faceTile({required Key key, required String face, required String label, required VoidCallback onTap}) {
+    final selected = _w.face(0) == face;
+    return Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: InkWell(
+        key: key,
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(8),
+        child: SizedBox(
+          width: 64,
+          child: Column(
+            children: [
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: selected ? Palette.accent : Colors.transparent, width: 2),
+                ),
+                child: Padding(padding: const EdgeInsets.all(2), child: Portrait(face, size: 56)),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: selected ? Palette.text : Palette.muted, fontSize: 11),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// The face picker: the cast, the own face, and import from Avatar.
+  Widget _faces(AppLocalizations l) {
+    final own = Portraits.ownFile?.existsSync() ?? false;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Text(l.wardrobeFace, style: const TextStyle(color: Palette.muted, fontSize: 12)),
+            const Spacer(),
+            TextButton.icon(
+              key: const Key('wardrobeImport'),
+              onPressed: () => _import(l),
+              icon: const Icon(Icons.file_open, size: 16),
+              label: Text(l.wardrobeImport),
+            ),
+          ],
+        ),
+        SizedBox(
+          height: 84,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            children: [
+              _faceTile(
+                key: const Key('face_none'),
+                face: '',
+                label: l.wardrobeNoFace,
+                onTap: () => setState(() => _w.setFace(0, '')),
+              ),
+              if (own)
+                _faceTile(
+                  key: const Key('face_own'),
+                  face: Wardrobe.ownFace,
+                  label: l.wardrobeOwnFace,
+                  onTap: () => setState(() => _w.setFace(0, Wardrobe.ownFace)),
+                ),
+              for (final m in cast)
+                _faceTile(key: Key('face_${m.slug}'), face: m.slug, label: m.name, onTap: () => _pickCast(m)),
+            ],
+          ),
+        ),
+        const SizedBox(height: 8),
+      ],
+    );
+  }
+
   Widget _attributes(AppLocalizations l, {required bool hideColour}) {
     final r = _recipe;
     return SingleChildScrollView(
@@ -191,6 +315,7 @@ class _WardrobeScreenState extends State<WardrobeScreen> with TickerProviderStat
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (!hideColour) _faces(l),
           for (final e in lookAttributes.entries)
             if (!(hideColour && e.key == 'outfit_color'))
               Padding(
@@ -322,6 +447,7 @@ class _WardrobeScreenState extends State<WardrobeScreen> with TickerProviderStat
                   padding: const EdgeInsets.only(right: 6, top: 6),
                   child: ChoiceChip(
                     key: Key('crewMember_$n'),
+                    avatar: Portrait(_w.crewFace(n), size: 24, radius: 12),
                     label: Text(crewName(l, n)),
                     selected: _dressing == n,
                     onSelected: (_) => setState(() => _member = n),

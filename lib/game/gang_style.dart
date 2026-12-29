@@ -30,6 +30,51 @@ abstract final class GangLook {
     hatColour: colour(gang.colourB),
   );
 
+  /// The rival gang's jackets, "Fialová ruka" (M9c): purple, or red when the player's gang
+  /// already wears purple, so the sides never look alike.
+  static Color rivalColour(GangStyle player) =>
+      player.colourA == rivalClash ? const Color(0xFFC8372D) : const Color(0xFF6C5BD6);
+
+  /// The player's colour that clashes with the rival's purple.
+  static const int rivalClash = 5;
+
+  /// A rival gang member: a look of their own in the rival's jacket, dark trousers and
+  /// for some a scarf in the gang's colour.
+  static FigureLook rival(int id, GangStyle player) {
+    final c = rivalColour(player);
+    return FigureLook.forId(id).copyWith(
+      top: Top.jacket,
+      topColour: c,
+      trousers: const Color(0xFF1C1B22),
+      hat: id % 3 == 0 ? Hat.scarf : null,
+      hatColour: c,
+    );
+  }
+
+  /// The rival's emblem, an open hand, filling a circle of radius [r] round [c].
+  static void paintHand(Canvas canvas, Offset c, double r, Color colour) {
+    final paint = Paint()
+      ..color = colour
+      ..isAntiAlias = true;
+    RRect bar(double x0, double y0, double x1, double y1) => RRect.fromRectAndRadius(
+      Rect.fromLTRB(c.dx + x0 * r, c.dy + y0 * r, c.dx + x1 * r, c.dy + y1 * r),
+      Radius.circular(0.11 * r),
+    );
+    canvas.drawRRect(bar(-0.5, -0.1, 0.42, 0.85), paint);
+    for (final (x, top) in const [(-0.5, -0.7), (-0.25, -0.92), (0.0, -0.95), (0.23, -0.8)]) {
+      canvas.drawRRect(bar(x, top, x + 0.19, 0.1), paint);
+    }
+    canvas
+      ..save()
+      ..translate(c.dx + 0.42 * r, c.dy + 0.35 * r)
+      ..rotate(-0.7)
+      ..drawRRect(
+        RRect.fromRectAndRadius(Rect.fromLTRB(-0.1 * r, -0.55 * r, 0.1 * r, 0.05 * r), Radius.circular(0.1 * r)),
+        paint,
+      )
+      ..restore();
+  }
+
   /// Draws emblem [index] filling a circle of radius [r] round [c].
   static void paintEmblem(Canvas canvas, Offset c, double r, int index, Color colour) {
     final paint = Paint()

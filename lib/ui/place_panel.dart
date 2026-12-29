@@ -4,12 +4,15 @@ import 'package:flutter/material.dart';
 
 import '../core/balance.dart';
 import '../core/combat/weapons.dart';
+import '../core/look/cast.dart';
+import '../core/look/wardrobe.dart';
 import '../core/map/world_data.dart';
 import '../core/places/base.dart';
 import '../core/places/jobs.dart';
 import '../core/places/shops.dart';
 import '../core/sim.dart';
 import '../game/palette.dart';
+import '../game/portraits.dart';
 import '../game/rajon_game.dart';
 import '../game/site_style.dart';
 import '../l10n/app_localizations.dart';
@@ -68,11 +71,26 @@ List<ShopOrder> baseOrders(Sim sim, int siteIndex) {
   ];
 }
 
-/// A crew member's name; past the list, names repeat with a number.
+/// A crew member's name, after their cast member (plan Z4 §5.4); past the cast, names
+/// repeat with a number. Names are the same in every language.
 String crewName(AppLocalizations l, int i) {
-  final names = l.crewNames.split(',');
-  final n = names[i % names.length];
-  return i < names.length ? n : '$n ${i ~/ names.length + 1}';
+  final n = Wardrobe.castFor(i).name;
+  return i < cast.length ? n : '$n ${i ~/ cast.length + 1}';
+}
+
+/// The name index of the crew member order [o] is about, or null.
+int? crewNameOf(ShopOrder o, Sim sim) {
+  final crew = sim.combat.crew;
+  final records = sim.combat.records;
+  return switch (o.item) {
+    ShopItem.train ||
+    ShopItem.arm ||
+    ShopItem.dismiss ||
+    ShopItem.guard ||
+    ShopItem.recall => o.arg >= 0 && o.arg < crew.length ? crew[o.arg].name : null,
+    ShopItem.rejoin => o.arg >= 0 && o.arg < records.length ? records[o.arg].name : null,
+    _ => null,
+  };
 }
 
 /// Roman numeral for an upgrade tier: tier 1 is "II".
@@ -280,7 +298,10 @@ class _PlacePanelState extends State<PlacePanel> {
                       dense: true,
                       leading: o.item == ShopItem.paint
                           ? CircleAvatar(radius: 10, backgroundColor: Color(Balance.paints[o.arg]))
-                          : null,
+                          : switch (crewNameOf(o, sim)) {
+                              final n? => Portrait(sim.wardrobe.crewFace(n), size: 28),
+                              null => null,
+                            },
                       title: Text(itemName(l, o, sim), style: const TextStyle(color: Palette.text)),
                       trailing: Text(switch (sim.shops.price(p, o)) {
                         null => switch (sim.shops.reputationNeeded(p, o)) {

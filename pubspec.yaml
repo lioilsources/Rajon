@@ -43,6 +43,9 @@ dependencies:
   flame_audio: ^2.12.2
   gamepads: ^0.1.15
   window_manager: ^0.5.1
+  archive: ^4.8.3
+  path_provider: ^2.1.7
+  file_selector: ^1.1.0
 
 dev_dependencies:
   flutter_test:
@@ -73,6 +76,7 @@ flutter:
     - assets/audio/music/
     - assets/audio/voice/cs/
     - assets/audio/voice/en/
+    - assets/avatar/cast/
 
   # The following line ensures that the Material Icons font is
   # included with your application, so that you can use the icons in

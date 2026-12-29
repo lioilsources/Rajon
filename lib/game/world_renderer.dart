@@ -12,6 +12,7 @@ import '../core/look/recipe.dart';
 import '../core/look/wardrobe.dart';
 import 'figure/figure_look.dart';
 import 'gang_style.dart';
+import 'portraits.dart';
 import 'figure/figure_moves.dart';
 import 'figure/figure_painter.dart';
 import 'figure_animator.dart';
@@ -161,6 +162,7 @@ class WorldRenderer {
     _combat.ground(canvas, v, sim, x0, y0, x1, y1);
     // Posters stand on the pavement: cars and people pass in front of them.
     _drawPosters(canvas, v, sim, x0, y0, x1, y1);
+    _drawTags(canvas, v, sim, x0, y0, x1, y1);
 
     // Vehicles, far to near, then people who are not inside one.
     _nearVehicles.clear();
@@ -345,11 +347,13 @@ class WorldRenderer {
   /// A hostile, crew member, officer or passenger: a look of its own in its side's colours.
   FigureLook _actorLook(int key, Actor a, Color colour) => a.kind == ActorKind.crew
       ? _crewLook(a)
-      : _looks[key] ??= switch (a.kind) {
+      : _looks[a.kind == ActorKind.hostile && _wardrobe.gang.colourA == GangLook.rivalClash
+            ? ~key
+            : key] ??= switch (a.kind) {
           ActorKind.cop => FigureLook.forId(
             a.id,
           ).copyWith(top: Top.jacket, topColour: colour, hat: Hat.cap, hatColour: const Color(0xFF1B2A5C)),
-          ActorKind.hostile => FigureLook.forId(a.id).copyWith(top: Top.jacket, topColour: colour),
+          ActorKind.hostile => GangLook.rival(a.id, _wardrobe.gang),
           _ => FigureLook.forId(a.id).copyWith(topColour: colour),
         };
 
@@ -533,6 +537,7 @@ class WorldRenderer {
     final posters = sim.law.posters;
     if (posters.isEmpty) return;
     final map = tiles.assets.world.districts;
+    final face = sim.wardrobe.face(0);
     for (final s in tiles.assets.world.sites) {
       // Beside the door, clear of its ring and its sign.
       final out = s.door - s.pos;
@@ -547,16 +552,27 @@ class WorldRenderer {
       canvas
         ..drawRect(paper.shift(Offset(0.15 * u, 0.2 * u)), _fill..color = const Color(0x66000000))
         ..drawRect(paper, _fill..color = const Color(0xFFEFE6CF))
-        ..drawRect(Rect.fromLTWH(paper.left, paper.top, paper.width, 0.7 * u), _fill..color = const Color(0xFFB8322B))
-        // The silhouette: head and shoulders.
-        ..drawCircle(c + Offset(0, 0.05 * u), 0.45 * u, _fill..color = const Color(0xFF2A2522))
-        ..drawRRect(
-          RRect.fromRectAndRadius(
-            Rect.fromCenter(center: c + Offset(0, 1.05 * u), width: 1.5 * u, height: 0.9 * u),
-            Radius.circular(0.4 * u),
-          ),
-          _fill,
+        ..drawRect(Rect.fromLTWH(paper.left, paper.top, paper.width, 0.7 * u), _fill..color = const Color(0xFFB8322B));
+      // The player's portrait (plan Z4 §5.3), or the silhouette: head and shoulders.
+      final img = face.isEmpty ? null : Portraits.image(face);
+      if (img != null) {
+        canvas.drawImageRect(
+          img,
+          Rect.fromLTWH(0, 0, img.width.toDouble(), img.height.toDouble()),
+          Rect.fromCenter(center: c + Offset(0, 0.5 * u), width: 2.0 * u, height: 2.0 * u),
+          _fill..color = const Color(0xFFFFFFFF),
         );
+      } else {
+        canvas
+          ..drawCircle(c + Offset(0, 0.05 * u), 0.45 * u, _fill..color = const Color(0xFF2A2522))
+          ..drawRRect(
+            RRect.fromRectAndRadius(
+              Rect.fromCenter(center: c + Offset(0, 1.05 * u), width: 1.5 * u, height: 0.9 * u),
+              Radius.circular(0.4 * u),
+            ),
+            _fill,
+          );
+      }
       if (u > 5) {
         final tp = _posterText.putIfAbsent(
           posterText,
@@ -580,6 +596,89 @@ class WorldRenderer {
   }
 
   final Map<String, TextPainter> _posterText = {};
+
+  /// Tags sprayed by the places (plan Z4 §5.3): the player's emblem in their districts,
+  /// the rival's hand elsewhere, and the gang's flag at the base.
+  void _drawTags(Canvas canvas, ViewProjection v, Sim sim, double x0, double y0, double x1, double y1) {
+    drawnTags = 0;
+    final sites = tiles.assets.world.sites;
+    final map = tiles.assets.world.districts;
+    final gang = sim.wardrobe.gang;
+    final baseSite = sim.base.site;
+    for (var i = 0; i < sites.length; i++) {
+      final s = sites[i];
+      final base = i == baseSite;
+      // Every other place gets a tag; the base always flies the flag.
+      if (!base && (s.pos.x * 7.3 + s.pos.y * 3.1).floor().isOdd) continue;
+      final out = s.door - s.pos;
+      final n = out.length > 0.1 ? out * (1 / out.length) : const Vec2(0, 1);
+      // The other side of the door from the poster.
+      final p = s.door + Vec2(n.y, -n.x) * 5.5;
+      if (p.x < x0 - 4 || p.x > x1 + 4 || p.y < y0 - 4 || p.y > y1 + 4) continue;
+      final u = v.scale;
+      if (base) {
+        _drawFlag(canvas, v, p, gang, sim.time);
+        drawnTags++;
+        continue;
+      }
+      final d = map.at(s.pos.x, s.pos.y);
+      if (d < 0) continue;
+      final c = Offset(v.sx(p.x, 1.2), v.sy(p.y, 1.2));
+      final r = 0.8 * u;
+      if (sim.influence.owned(d)) {
+        canvas.drawCircle(c, r * 1.05, _fill..color = GangLook.colour(gang.colourB).withValues(alpha: 0.7));
+        GangLook.paintEmblem(canvas, c, r * 0.8, gang.emblem, GangLook.colour(gang.colourA).withValues(alpha: 0.9));
+      } else {
+        GangLook.paintHand(canvas, c, r, GangLook.rivalColour(gang).withValues(alpha: 0.85));
+      }
+      // Paint running down from the tag.
+      final drip = Paint()
+        ..color = (sim.influence.owned(d) ? GangLook.colour(gang.colourA) : GangLook.rivalColour(gang)).withValues(
+          alpha: 0.6,
+        )
+        ..strokeWidth = 0.08 * u
+        ..strokeCap = StrokeCap.round;
+      for (final (dx, len) in const [(-0.35, 0.5), (0.2, 0.8)]) {
+        canvas.drawLine(c + Offset(dx * u, 0.7 * u), c + Offset(dx * u, (0.7 + len) * u), drip);
+      }
+      drawnTags++;
+    }
+  }
+
+  /// The gang's flag on a pole: its two colours and its emblem, waving.
+  void _drawFlag(Canvas canvas, ViewProjection v, Vec2 at, GangStyle gang, double time) {
+    final u = v.scale;
+    final foot = Offset(v.sx(at.x, 0), v.sy(at.y, 0));
+    final top = Offset(v.sx(at.x, 4.5), v.sy(at.y, 4.5));
+    canvas.drawLine(
+      foot,
+      top,
+      Paint()
+        ..color = const Color(0xFF8C8C8C)
+        ..strokeWidth = 0.15 * u,
+    );
+    final w = 2.4 * u, h = 1.5 * u;
+    final wave = math.sin(time * 3) * 0.12 * u;
+    final cloth = Path()
+      ..moveTo(top.dx, top.dy)
+      ..quadraticBezierTo(top.dx + w / 2, top.dy - wave, top.dx + w, top.dy + wave)
+      ..lineTo(top.dx + w, top.dy + h + wave)
+      ..quadraticBezierTo(top.dx + w / 2, top.dy + h - wave, top.dx, top.dy + h)
+      ..close();
+    canvas
+      ..drawPath(cloth, _fill..color = GangLook.colour(gang.colourA))
+      ..drawRect(Rect.fromLTWH(top.dx, top.dy + h * 0.78, w, h * 0.22), _fill..color = GangLook.colour(gang.colourB));
+    GangLook.paintEmblem(
+      canvas,
+      Offset(top.dx + w / 2, top.dy + h * 0.42),
+      h * 0.3,
+      gang.emblem,
+      GangLook.colour(gang.colourB),
+    );
+  }
+
+  /// Tags and flags drawn in the last frame (the tag test reads it).
+  int drawnTags = 0;
 
   /// Street names lying on the roads: the current street bright, side streets dimmer.
   void _drawStreetLabels(Canvas canvas, ViewProjection v) {

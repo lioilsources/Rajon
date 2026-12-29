@@ -551,9 +551,6 @@ class AppLocalizationsCs extends AppLocalizations {
   String get vibrationToggle => 'Vibrace';
 
   @override
-  String get crewNames => 'Franta,Jarda,Bohouš,Lojza,Venca,Mirek,Pepa,Tonda,Ruda,Standa';
-
-  @override
   String itemTrain(String name, String level) {
     return 'Výcvik: $name → úroveň $level';
   }
@@ -1496,4 +1493,24 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get shoutFlee3 => 'Tohle nestojí za to!';
+
+  @override
+  String get wardrobeFace => 'Tvář';
+
+  @override
+  String get wardrobeImport => 'Nahrát z Avataru';
+
+  @override
+  String get wardrobeImportBad => 'Tohle není balíček postavy z Avataru (.rajon).';
+
+  @override
+  String wardrobeImported(String name) {
+    return '$name je v šatně.';
+  }
+
+  @override
+  String get wardrobeOwnFace => 'Vlastní';
+
+  @override
+  String get wardrobeNoFace => 'Bez tváře';
 }
