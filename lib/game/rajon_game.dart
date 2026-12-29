@@ -79,11 +79,12 @@ class RajonGame extends FlameGame with KeyboardEvents {
     super.pauseEngine();
   }
 
-  RajonGame({required this.map, Sim? sim, DebugStats? stats, TouchInput? touch, PadReader? pad})
+  RajonGame({required this.map, Sim? sim, DebugStats? stats, TouchInput? touch, PadReader? pad, PadReader? pad2})
     : sim = sim ?? Sim(collision: map.collision, spawn: _spawn(map), world: map.world),
       stats = stats ?? DebugStats(),
       touch = touch ?? TouchInput(),
-      pad = pad ?? Pad.reader {
+      pad = pad ?? Pad.reader,
+      pad2 = pad2 ?? Pad.second {
     tiles = TileCache(map);
     renderer = WorldRenderer(tiles);
     _rig = CameraRig(this.sim.players.first.pos);
@@ -99,6 +100,42 @@ class RajonGame extends FlameGame with KeyboardEvents {
   final PadReader pad;
   final PadControls padControls = PadControls();
   PadFrame _padFrame = PadFrame.none;
+
+  /// The second player's controller and mapping (plan Z6a).
+  final PadReader pad2;
+  final PadControls padControls2 = PadControls();
+  PadFrame _pad2Frame = PadFrame.none;
+
+  /// Two players on this device (plan Z6a).
+  bool get coop => sim.players.length > 1;
+
+  /// A second player joins with the second controller; with only one controller, it moves from
+  /// the first player (who keeps touch, keyboard and mouse). False when there is none.
+  bool joinSecond() {
+    if (coop) return true;
+    if (!pad2.connected && pad.connected) {
+      final (id, name) = (pad.id!, pad.name);
+      pad.release();
+      pad2.take(id, name);
+    }
+    if (!pad2.connected) return false;
+    sim.join();
+    padControls2.block(pad2.buttons);
+    return true;
+  }
+
+  /// The second player leaves; their controller goes back to the first player if they have none.
+  void leaveSecond() {
+    if (!coop) return;
+    sim.leave();
+    _pad2Frame = PadFrame.none;
+    if (!pad.connected && pad2.connected) {
+      final (id, name) = (pad2.id!, pad2.name);
+      pad2.release();
+      pad.take(id, name);
+      padResumed();
+    }
+  }
 
   /// Controller presses for the screen: pause, the big map, place names, and A at a place's door.
   VoidCallback? onPadPause, onPadMap, onPadInfo;
@@ -349,8 +386,9 @@ class RajonGame extends FlameGame with KeyboardEvents {
   /// Ignores controller buttons held now until released (call when a panel closes).
   void padResumed() => padControls.block(pad.buttons);
 
-  PadMode get _padMode {
-    final p = sim.players.first;
+  PadMode get _padMode => _padModeOf(sim.players.first);
+
+  PadMode _padModeOf(PlayerState p) {
     final v = sim.vehicleById(p.vehicleId);
     if (v == null) return PadMode.foot;
     if (!p.atHelm) return v.spec.boat ? PadMode.deck : PadMode.foot;
@@ -381,6 +419,44 @@ class RajonGame extends FlameGame with KeyboardEvents {
     if (f.info) onPadInfo?.call();
     if (f.radio != 0) radio.step(f.radio);
     if (atDoor != null) onPadPlace?.call(atDoor);
+  }
+
+  /// Reads the second controller: Start joins a second player; in the game it plays them.
+  void _readPad2() {
+    if (!pad2.connected) {
+      _pad2Frame = PadFrame.none;
+      if (coop) leaveSecond();
+      return;
+    }
+    padControls2.invertAim = Settings.padInvertAim.value;
+    final f = padControls2.read(pad2.axes, pad2.buttons, coop ? _padModeOf(sim.players[1]) : PadMode.foot);
+    _pad2Frame = coop ? f : PadFrame.none;
+    if (f.pause) coop ? onPadPause?.call() : joinSecond();
+  }
+
+  /// The second player's intent, from their controller only. Places' panels stay the first's.
+  PlayerIntent _intent2() {
+    final g = _pad2Frame;
+    final atDoor = sim.shops.siteAt(sim.players[1]) != null;
+    return PlayerIntent(
+      move: g.move,
+      throttle: g.throttle,
+      steer: g.steer,
+      handbrake: g.handbrake,
+      aimDir: g.aim,
+      fire: g.fire,
+      jump: g.jump,
+      reload: g.reload,
+      sprint: g.sprint,
+      vehicle: g.vehicle,
+      deck: g.deck,
+      interact: g.interact && !atDoor,
+      nextWeapon: g.nextWeapon,
+      prevWeapon: g.prevWeapon,
+      mine: g.mine,
+      dropCrew: g.dropCrew,
+      horn: g.horn,
+    );
   }
 
   PlayerIntent _intent() {
@@ -462,6 +538,7 @@ class RajonGame extends FlameGame with KeyboardEvents {
       ..start();
     _readTaps();
     _readPad();
+    _readPad2();
     var intent = _intent();
     final fly = flyMode.value;
     // Hit stop: a few frames frozen after a blow lands; that time is not made up for.
@@ -474,7 +551,7 @@ class RajonGame extends FlameGame with KeyboardEvents {
     for (var i = 0; i < _stepsRun; i++) {
       sim.dayNight = Settings.dayNight.value;
       sim.weatherOn = Settings.weather.value;
-      sim.step([fly ? PlayerIntent.idle : intent]);
+      sim.step([fly ? PlayerIntent.idle : intent, if (coop) fly ? PlayerIntent.idle : _intent2()]);
       if (_fireAt != null) {
         // A double tap fires once.
         _fireAt = null;
@@ -509,6 +586,19 @@ class RajonGame extends FlameGame with KeyboardEvents {
       _flyCam =
           _flyCam + (intent.move.length > 0 ? intent.move : _keys.dir.clampedToUnit()) * (Balance.debugFlySpeed * dt);
       _rig.pos = _flyCam;
+    } else if (coop) {
+      // Both players in view (plan Z6a): the camera looks between them and widens to fit.
+      final q = sim.players[1].pos;
+      final shared = car != null && sim.players[1].vehicleId == car.id;
+      _rig.update(
+        dt,
+        (p.pos + q) * 0.5,
+        velocity: shared ? car.forward * car.speed : Vec2.zero,
+        maxSpeed: shared ? car.spec.maxSpeed : 0,
+        aspect: _rigAspect,
+        look: _look(dt),
+        frame: Vec2((p.pos.x - q.x).abs(), (p.pos.y - q.y).abs()),
+      );
     } else {
       _rig.update(
         dt,

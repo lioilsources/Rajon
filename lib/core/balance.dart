@@ -1171,4 +1171,15 @@ abstract final class Balance {
 
   /// The workshop: new number plates drop the wanted level at once.
   static const double priceNewPlates = 90;
+
+  // ---------------------------------------------------------------- two players on one device (plan Z6a)
+
+  /// Players on one device: the first and one who joins with a controller.
+  static const int maxPlayers = 2;
+
+  /// Metres apart before the second player is pulled back, and seconds apart until then.
+  static const double coopLeash = 60, coopLeashTime = 4;
+
+  /// The shared camera: metres kept round both players, and how far it may widen.
+  static const double coopFrameMargin = 12, coopZoomMax = 1.6;
 }

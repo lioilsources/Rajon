@@ -293,6 +293,32 @@ class _GameViewState extends State<_GameView> {
                   onChanged: Settings.setSound,
                 ),
               ),
+              // Two players on this device (plan Z6a).
+              if (_game.coop)
+                OutlinedButton.icon(
+                  key: const Key('pauseLeave'),
+                  icon: const Icon(Icons.person_remove),
+                  onPressed: () {
+                    _game.leaveSecond();
+                    Navigator.of(ctx).pop(false);
+                  },
+                  label: Text(l.pauseLeave),
+                )
+              else
+                Tooltip(
+                  message: l.pauseJoinHint,
+                  child: OutlinedButton.icon(
+                    key: const Key('pauseJoin'),
+                    icon: const Icon(Icons.sports_esports),
+                    onPressed: () {
+                      final ok = _game.joinSecond();
+                      Navigator.of(ctx).pop(false);
+                      if (!ok) _game.note.value = l.joinNoPad;
+                    },
+                    label: Text(l.pauseJoin),
+                  ),
+                ),
+              const SizedBox(height: 8),
               FilledButton(
                 key: const Key('resume'),
                 onPressed: () => Navigator.of(ctx).pop(false),
@@ -384,14 +410,23 @@ class _GameViewState extends State<_GameView> {
                     ),
                   ),
                   const Spacer(),
-                  Minimap(
-                    key: const Key('minimap'),
-                    map: widget.map,
-                    position: _game.cameraPos,
-                    span: Balance.minimapSpan,
-                    onTap: _openMap,
-                    target: () => _game.sim.jobs.active?.target ?? _game.sim.gang.target,
-                    sim: () => _game.sim,
+                  // The second player's panel (plan Z6a): beside the minimap when the screen lies on
+                  // its side (clear of the touch controls), under it when it stands.
+                  if (wide) ...[PlayerHud(game: _game, index: 1), const SizedBox(width: 8)],
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Minimap(
+                        key: const Key('minimap'),
+                        map: widget.map,
+                        position: _game.cameraPos,
+                        span: Balance.minimapSpan,
+                        onTap: _openMap,
+                        target: () => _game.sim.jobs.active?.target ?? _game.sim.gang.target,
+                        sim: () => _game.sim,
+                      ),
+                      if (!wide) ...[const SizedBox(height: 8), PlayerHud(game: _game, index: 1)],
+                    ],
                   ),
                 ],
               ),

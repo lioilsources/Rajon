@@ -2836,6 +2836,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No face'**
   String get wardrobeNoFace;
+
+  /// No description provided for @msgPlayerJoined.
+  ///
+  /// In en, this message translates to:
+  /// **'Player 2 is in.'**
+  String get msgPlayerJoined;
+
+  /// No description provided for @msgPlayerLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Player 2 left.'**
+  String get msgPlayerLeft;
+
+  /// No description provided for @msgRegrouped.
+  ///
+  /// In en, this message translates to:
+  /// **'Player 2 got too far and is back beside you.'**
+  String get msgRegrouped;
+
+  /// No description provided for @msgPassenger.
+  ///
+  /// In en, this message translates to:
+  /// **'Riding together: the passenger can shoot.'**
+  String get msgPassenger;
+
+  /// No description provided for @hudPlayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Player {n}'**
+  String hudPlayer(String n);
+
+  /// No description provided for @pauseJoin.
+  ///
+  /// In en, this message translates to:
+  /// **'Add player 2'**
+  String get pauseJoin;
+
+  /// No description provided for @pauseJoinHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Plays on a controller; a second controller also joins with ≡.'**
+  String get pauseJoinHint;
+
+  /// No description provided for @pauseLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove player 2'**
+  String get pauseLeave;
+
+  /// No description provided for @joinNoPad.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect a controller for player 2.'**
+  String get joinNoPad;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

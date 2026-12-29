@@ -10,6 +10,9 @@ class Pad {
 
   static PadReader reader = PadReader(GamepadsPadSource());
 
+  /// The second player's controller (plan Z6a): any other one connected.
+  static PadReader second = PadReader(reader.source);
+
   /// True while the game runs and reads the controller itself; screens and panels read it
   /// otherwise (the UI's pad navigator).
   static final ValueNotifier<bool> gameOwns = ValueNotifier(false);
@@ -17,8 +20,17 @@ class Pad {
 
   /// Starts reading and finds a controller connected before launch.
   static Future<void> start() async {
+    reader.partner = second;
+    second.partner = reader;
     reader.start();
-    _life ??= AppLifecycleListener(onResume: () => reader.refresh());
+    second.start();
+    _life ??= AppLifecycleListener(
+      onResume: () async {
+        await reader.refresh();
+        await second.refresh();
+      },
+    );
     await reader.refresh();
+    await second.refresh();
   }
 }

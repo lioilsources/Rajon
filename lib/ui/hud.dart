@@ -49,6 +49,10 @@ String eventText(AppLocalizations l, SimEvent e) => switch (e.kind) {
   SimEventKind.splash => l.msgSplash,
   SimEventKind.emptyTank => l.msgEmptyTank,
   SimEventKind.stall => l.msgStall,
+  SimEventKind.playerJoined => l.msgPlayerJoined,
+  SimEventKind.playerLeft => l.msgPlayerLeft,
+  SimEventKind.regrouped => l.msgRegrouped,
+  SimEventKind.passenger => l.msgPassenger,
   SimEventKind.onDeck => l.msgOnDeck,
   SimEventKind.atHelm => l.msgAtHelm,
   SimEventKind.noAmmo => l.msgNoAmmo(weaponName(l, e.weapon)),
@@ -167,9 +171,13 @@ String weaponName(AppLocalizations l, WeaponKind? w) => switch (w) {
 
 /// Top left: health, vest and money.
 class PlayerHud extends StatelessWidget {
-  const PlayerHud({super.key, required this.game});
+  const PlayerHud({super.key, required this.game, this.index = 0});
 
   final RajonGame game;
+
+  /// Which player: the second one (plan Z6a) gets a smaller panel with their portrait,
+  /// weapon and rounds; the wanted level and the clock are the first's.
+  final int index;
 
   @override
   Widget build(BuildContext context) {
@@ -177,7 +185,9 @@ class PlayerHud extends StatelessWidget {
     return ValueListenableBuilder<int>(
       valueListenable: game.hudTick,
       builder: (context, _, _) {
-        final p = game.sim.players.first;
+        if (index >= game.sim.players.length) return const SizedBox.shrink();
+        final p = game.sim.players[index];
+        if (index > 0) return _secondPanel(l, p);
         return _Panel(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -207,6 +217,38 @@ class PlayerHud extends StatelessWidget {
       },
     );
   }
+
+  Widget _secondPanel(AppLocalizations l, PlayerState p) => _Panel(
+    child: SizedBox(
+      width: 150,
+      child: Column(
+        key: Key('playerHud$index'),
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              Portrait(game.sim.wardrobe.face(index), size: 28),
+              const SizedBox(width: 6),
+              Text(l.hudPlayer('${index + 1}'), style: _style.copyWith(fontWeight: FontWeight.w800)),
+            ],
+          ),
+          const SizedBox(height: 4),
+          _Bar(icon: Icons.favorite, value: p.hp / Balance.playerMaxHp, colour: Palette.accent),
+          const SizedBox(height: 4),
+          _Bar(icon: Icons.shield, value: p.armor / Balance.vestMax, colour: const Color(0xFF6E8FA8)),
+          const SizedBox(height: 4),
+          Text(
+            _weaponLine(l, p, game.sim.vehicleById(p.vehicleId)),
+            style: _style.copyWith(fontSize: 12),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          Text(l.money(p.money.round().toString()), style: _style.copyWith(color: Palette.warm, fontSize: 12)),
+        ],
+      ),
+    ),
+  );
 }
 
 /// The wanted level as five badges (plan Z3); they blink while the police sees the player.

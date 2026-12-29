@@ -20,10 +20,20 @@ class CameraRig {
 
   /// Eases towards the target. [velocity] is the vehicle's (zero on foot),
   /// [maxSpeed] its top speed; [aspect] is screen height / width; [look] is
-  /// the look-around offset in metres.
-  void update(double dt, Vec2 target, {Vec2 velocity = Vec2.zero, double maxSpeed = 0, required double aspect, Vec2 look = Vec2.zero}) {
+  /// the look-around offset in metres; [frame] is the extent (width, height in metres) that
+  /// must stay in view round [target], for two players (plan Z6a).
+  void update(
+    double dt,
+    Vec2 target, {
+    Vec2 velocity = Vec2.zero,
+    double maxSpeed = 0,
+    required double aspect,
+    Vec2 look = Vec2.zero,
+    Vec2 frame = Vec2.zero,
+  }) {
     final f = maxSpeed > 0 ? math.min(1.0, velocity.length / maxSpeed) : 0.0;
-    final wantWidth = Balance.viewWidthOnFoot + (Balance.viewWidthMaxInVehicle - Balance.viewWidthOnFoot) * f;
+    var wantWidth = Balance.viewWidthOnFoot + (Balance.viewWidthMaxInVehicle - Balance.viewWidthOnFoot) * f;
+    wantWidth = math.max(wantWidth, fitWidth(frame, aspect, wantWidth));
     final ease = 1 - math.exp(-Balance.cameraEase * dt);
     width += (wantWidth - width) * ease;
     final viewH = width * aspect;
@@ -36,6 +46,15 @@ class CameraRig {
     final wantLead = Vec2(dir.x * f * Balance.cameraLeadMax * width, ly);
     _lead = _lead + (wantLead - _lead) * ease;
     pos = target + _lead + look;
+  }
+
+  /// The width that keeps [frame] (metres) in view with a margin, at most
+  /// [Balance.coopZoomMax] times [base].
+  static double fitWidth(Vec2 frame, double aspect, double base) {
+    if (frame.x <= 0 && frame.y <= 0) return 0;
+    final m = 2 * Balance.coopFrameMargin;
+    final need = math.max(frame.x + m, aspect > 0 ? (frame.y + m) / aspect : 0.0);
+    return math.min(need, base * Balance.coopZoomMax);
   }
 
   /// Largest look-around offset for the current view, metres.

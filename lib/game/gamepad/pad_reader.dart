@@ -5,13 +5,19 @@ import 'package:flutter/foundation.dart';
 import 'pad_keys.dart';
 import 'pad_source.dart';
 
-/// Keeps the last value of every element of the first connected controller from the raw events
-/// (Prompts/07-PLAN-gamepad.md, G0). Other controllers are ignored (a second player is out of
-/// scope). Notifies listeners on every change (the debug row).
+/// Keeps the last value of every element of one connected controller from the raw events
+/// (Prompts/07-PLAN-gamepad.md, G0). A [partner] reader (the second player's, plan Z6a) reads
+/// another controller: neither takes the one the other holds. Notifies listeners on every
+/// change (the debug row).
 class PadReader extends ChangeNotifier {
   PadReader(this.source);
 
   final PadSource source;
+
+  /// The other player's reader, whose controller this one leaves alone.
+  PadReader? partner;
+
+  bool _taken(String padId) => partner?.id == padId;
   StreamSubscription<RawPadEvent>? _ev;
   StreamSubscription<PadConnection>? _con;
 
@@ -47,12 +53,23 @@ class PadReader extends ChangeNotifier {
     }
     final cur = id;
     if (cur != null && !pads.any((p) => p.id == cur)) _drop();
-    if (id == null && pads.isNotEmpty) _adopt(pads.first.id, pads.first.name);
+    if (id == null) {
+      final free = pads.where((p) => !_taken(p.id)).firstOrNull;
+      if (free != null) _adopt(free.id, free.name);
+    }
   }
+
+  /// Lets go of the controller without looking for another (it goes to the partner).
+  void release() {
+    if (id != null) _drop();
+  }
+
+  /// Reads controller [padId] from now on (handed over by the partner).
+  void take(String padId, String padName) => _adopt(padId, padName);
 
   void _connection(PadConnection c) {
     if (c.connected) {
-      if (id == null) _adopt(c.id, c.name);
+      if (id == null && !_taken(c.id)) _adopt(c.id, c.name);
     } else if (c.id == id) {
       _drop();
       // Another controller may still be there.
@@ -83,7 +100,7 @@ class PadReader extends ChangeNotifier {
 
   void _event(RawPadEvent e) {
     // An event of an unknown controller while none is read: it was connected before start.
-    if (id == null) _adopt(e.id, name);
+    if (id == null && !_taken(e.id)) _adopt(e.id, name);
     if (e.id != id) return;
     raw.remove(e.key);
     raw[e.key] = e.value;

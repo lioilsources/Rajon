@@ -1516,4 +1516,33 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get wardrobeNoFace => 'No face';
+
+  @override
+  String get msgPlayerJoined => 'Player 2 is in.';
+
+  @override
+  String get msgPlayerLeft => 'Player 2 left.';
+
+  @override
+  String get msgRegrouped => 'Player 2 got too far and is back beside you.';
+
+  @override
+  String get msgPassenger => 'Riding together: the passenger can shoot.';
+
+  @override
+  String hudPlayer(String n) {
+    return 'Player $n';
+  }
+
+  @override
+  String get pauseJoin => 'Add player 2';
+
+  @override
+  String get pauseJoinHint => 'Plays on a controller; a second controller also joins with ≡.';
+
+  @override
+  String get pauseLeave => 'Remove player 2';
+
+  @override
+  String get joinNoPad => 'Connect a controller for player 2.';
 }

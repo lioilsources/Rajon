@@ -52,3 +52,13 @@ Míření se samo přichytí k nepříteli. Plyn chybí, auto dojede a stojí.
 ## Klávesnice a myš (desktop)
 
 WASD nebo šipky chůze a jízda, myš míří, levé tlačítko pálí, kolečko nebo Q / C mění zbraň, mezerník je úskok (u plotu a lodi skok) a v autě ruční brzda, Ctrl sprint, 1–6 sloty zbraní (1 pěsti). E vůz, F čin a vstup do místa u dveří, R paluba, G mina, X parta, v autě H klakson a N další stanice rádia, Shift + směr rozhlédnutí. M nebo Tab mapa, I jména míst, Esc nebo P pauza (Esc v panelu jde zpět), F11 nebo Alt+Enter celá obrazovka. Na desktopu se dotyková tlačítka nezobrazují. Hra startuje na celou obrazovku; vypnout to jde v Nastavení. Tabulka je v Nastavení → Klávesnice a myš, test v `test/keyboard_test.dart`.
+
+## Dva hráči na jednom zařízení (plán Z6a)
+
+- **Ovládání**: hráč 1 hraje jako dosud (dotyk, klávesnice a myš, první ovladač). Hráč 2 hraje jen na ovladači.
+- **Připojení**: druhý připojený ovladač se přidá tlačítkem ≡, nebo v pauze „Přidat hráče 2“. Když je připojený jen jeden ovladač, přejde od hráče 1 k hráči 2 a hráči 1 zůstane dotyk nebo klávesnice. „Odpojit hráče 2“ ovladač vrátí. Když se ovladač hráče 2 odpojí, hráč 2 odejde.
+- **Čtení**: dva `PadReader` (`Pad.reader`, `Pad.second`) nad jedním zdrojem; každý bere jen ovladač, který nedrží `partner`.
+- **Kamera** míří mezi hráče a rozšíří záběr, aby byli oba vidět (okraj `Balance.coopFrameMargin`, nejvýš `Balance.coopZoomMax` krát).
+- **Jádro**: `Sim.join()` a `Sim.leave()`. Kdo nastoupí k druhému hráči za volantem, jede jako spolujezdec a může střílet; vystoupí, aniž auto zastaví. Je-li hráč 2 dál než `Balance.coopLeash` déle než `Balance.coopLeashTime`, objeví se zpátky u hráče 1.
+- **Rozhraní**: hráč 2 má pod minimapou vlastní panel (portrét, zdraví, vesta, zbraň, peníze) a ve světě kroužek své barvy. Panely míst, rádio, hledanost a hodiny patří hráči 1. Uložení drží jen hráče 1.
+
