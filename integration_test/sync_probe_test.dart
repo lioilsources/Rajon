@@ -30,7 +30,8 @@ void main() {
         if (s % 60 == 0) debugPrint('sync $s ${fp.toRadixString(16).padLeft(8, '0')}');
       },
     );
-    binding.reportData = {'sync': SyncProbe.format(prints)};
+    final detail = SyncProbe(world, CollisionMap.fromBarriers(world.barriers)).detail();
+    binding.reportData = {'sync': SyncProbe.format(prints), 'detail': detail};
     expect(prints, hasLength(seconds));
   });
 }

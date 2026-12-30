@@ -110,7 +110,25 @@ class SyncProbe {
     return out;
   }
 
+  /// Where a fresh probe drifts: the parts at the start, every tick of the
+  /// first second, then the parts again. Run on a new probe, not after [run].
+  String detail() {
+    String parts() => [for (final e in sim.fingerprintParts().entries) '  ${e.key} ${_hex(e.value)}'].join('\n');
+    final out = <String>['parts at tick 0', parts()];
+    _stage(0);
+    for (var f = 0; f < 60; f++) {
+      sim.step([intent(sim.tick)]);
+      out.add('tick ${sim.tick} ${_hex(sim.fingerprint())}');
+    }
+    out
+      ..add('parts at tick 60')
+      ..add(parts());
+    return out.join('\n');
+  }
+
+  static String _hex(int v) => v.toRadixString(16).padLeft(8, '0');
+
   /// One line per second, `second fingerprint` in hex: the format CI compares.
   static String format(List<int> prints) =>
-      [for (var i = 0; i < prints.length; i++) '${i + 1} ${prints[i].toRadixString(16).padLeft(8, '0')}'].join('\n');
+      [for (var i = 0; i < prints.length; i++) '${i + 1} ${_hex(prints[i])}'].join('\n');
 }

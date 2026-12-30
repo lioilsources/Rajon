@@ -62,7 +62,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: sync-${{ matrix.name }}
-          path: sync/${{ matrix.name }}.txt
+          path: sync/${{ matrix.name }}.*
 
   android:
     name: Sync android-x64 (emulator)
@@ -104,11 +104,12 @@ jobs:
         run: |
           mkdir -p sync
           python3 -c "import json; print(json.load(open('build/integration_response_data.json'))['sync'])" > sync/android-x64.txt
+          python3 -c "import json; print(json.load(open('build/integration_response_data.json'))['detail'])" > sync/android-x64.detail
 
       - uses: actions/upload-artifact@v4
         with:
           name: sync-android-x64
-          path: sync/android-x64.txt
+          path: sync/android-x64.*
 
   ios:
     name: Sync ios-arm64 (simulator)
@@ -140,11 +141,12 @@ jobs:
         run: |
           mkdir -p sync
           python3 -c "import json; print(json.load(open('build/integration_response_data.json'))['sync'])" > sync/ios-arm64.txt
+          python3 -c "import json; print(json.load(open('build/integration_response_data.json'))['detail'])" > sync/ios-arm64.detail
 
       - uses: actions/upload-artifact@v4
         with:
           name: sync-ios-arm64
-          path: sync/ios-arm64.txt
+          path: sync/ios-arm64.*
 
   compare:
     name: Compare fingerprints
@@ -164,4 +166,5 @@ jobs:
       - name: Compare
         run: |
           python3 tool/sync/compare.py sync | tee -a "$GITHUB_STEP_SUMMARY"
+          for f in sync/*.detail; do echo "== $f"; cat "$f"; done
           test "$(ls sync/*.txt | wc -l)" -eq 6 || { echo "missing runs: $(ls sync)" | tee -a "$GITHUB_STEP_SUMMARY"; exit 1; }

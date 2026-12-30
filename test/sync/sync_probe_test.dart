@@ -26,6 +26,7 @@ void main() {
       File(out)
         ..parent.createSync(recursive: true)
         ..writeAsStringSync('${SyncProbe.format(a)}\n');
+      File(out.replaceAll(RegExp(r'\.txt$'), '.detail')).writeAsStringSync('${probe().detail()}\n');
       return;
     }
     expect(probe().run(seconds), a);

@@ -1213,19 +1213,40 @@ class Sim implements TrafficHost, RailHost {
   /// Stable hash of the full simulation state, for determinism tests and save checks.
   int fingerprint() {
     final h = _Fnv32();
+    _fingerprintInto((_) => h);
+    return h.value;
+  }
+
+  /// The [fingerprint] split by system, to find where two devices drift apart.
+  Map<String, int> fingerprintParts() {
+    final parts = <String, _Fnv32>{};
+    _fingerprintInto((name) => parts.putIfAbsent(name, _Fnv32.new));
+    return {for (final e in parts.entries) e.key: e.value.value};
+  }
+
+  void _fingerprintInto(_Fnv32 Function(String part) at) {
+    var h = at('clock');
     h.addInt(worldSeed);
     h.addInt(tick);
     h.addDouble(clock);
+    h = at('weather');
     weather.fingerprint(h.addInt, h.addDouble);
+    h = at('influence');
     influence.fingerprint(h.addInt, h.addDouble);
+    h = at('base');
     base.fingerprint(h.addInt);
+    h = at('gang');
     gang.fingerprint(h.addInt);
+    h = at('law');
     law.fingerprint(h.addInt, h.addDouble);
+    h = at('rail');
     for (final t in rail.trains) {
       h.addInt(t.line);
       h.addDouble(t.s);
     }
+    h = at('rng');
     h.addInt(rng.state);
+    h = at('players');
     for (final p in players) {
       h.addDouble(p.pos.x);
       h.addDouble(p.pos.y);
@@ -1242,9 +1263,13 @@ class Sim implements TrafficHost, RailHost {
         h.addInt(p.loaded[w] ?? -1);
       }
     }
+    h = at('traffic');
     traffic.fingerprint(h.addInt, h.addDouble);
+    h = at('pedestrians');
     pedestrians.fingerprint(h.addInt, h.addDouble);
+    h = at('combat');
     combat.fingerprint(h.addInt, h.addDouble);
+    h = at('vehicles');
     for (final v in vehicles) {
       h.addInt(v.id);
       h.addDouble(v.pos.x);
@@ -1254,7 +1279,6 @@ class Sim implements TrafficHost, RailHost {
       h.addDouble(v.fuel);
       h.addDouble(v.hp);
     }
-    return h.value;
   }
 
   /// Version of [toJson]; a save of another version starts a new game.
