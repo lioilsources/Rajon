@@ -577,7 +577,7 @@ class Sim implements TrafficHost, RailHost {
     }
     for (var i = 0; i < players.length; i++) {
       _stepPlayer(players[i], intents[i]);
-      if (i > 0) _leash(players[i]);
+      if (leashed && i > 0) _leash(players[i]);
     }
     combat.step(intents);
     for (var i = 0; i < players.length; i++) {
@@ -623,9 +623,13 @@ class Sim implements TrafficHost, RailHost {
 
   // ---------------------------------------------------------------- players
 
-  /// A second player joins beside the first (plan Z6a); null when there is no room.
-  PlayerState? join() {
-    if (players.length >= Balance.maxPlayers) return null;
+  /// Players on one device stay within [Balance.coopLeash] of the first; over the
+  /// network everybody has their own camera and goes where they like (plan Z6b).
+  bool leashed = true;
+
+  /// Another player joins beside the first (plan Z6a); null when there is no room.
+  PlayerState? join({int limit = Balance.maxPlayers}) {
+    if (players.length >= limit) return null;
     final first = players.first;
     final at = nearestFree(collision, first.pos + const Vec2(1.5, 1), Balance.personRadius, maxDist: 8);
     final p = PlayerState(pos: at, heading: first.heading);
@@ -634,10 +638,10 @@ class Sim implements TrafficHost, RailHost {
     return p;
   }
 
-  /// The last player who joined leaves; the first one always stays.
-  void leave() {
+  /// The player at [index] leaves, by default the last who joined; one always stays.
+  void leave([int? index]) {
     if (players.length <= 1) return;
-    players.removeLast();
+    players.removeAt(index ?? players.length - 1);
     events.add(const SimEvent(SimEventKind.playerLeft));
   }
 
