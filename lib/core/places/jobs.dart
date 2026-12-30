@@ -7,6 +7,7 @@ import '../rng.dart';
 import '../sim.dart';
 import '../vec2.dart';
 import '../dmath.dart';
+import '../intent.dart';
 
 /// The five jobs of the prototype (plan §8.7), placed on the real map,
 /// [clear]: drive the gang out of a corner of its district (M9c), a fourth offer, and
@@ -57,6 +58,9 @@ class Job {
 }
 
 /// Dispatches, their offers and the running job (plan §8.7).
+///
+/// The players share one job: anybody can take it, drop it and do any part of it, and
+/// everybody gets the full pay and the reputation.
 class Jobs {
   Jobs(this.sim) {
     _initPoints();
@@ -168,9 +172,9 @@ class Jobs {
     return JobOffer(JobKind.clear, a, a, (Balance.clearReward * _repShare(Balance.repRewardBonus)).roundToDouble());
   }
 
-  /// 1 plus [bonus] scaled by the player's reputation (plan M7 §2.3).
+  /// 1 plus [bonus] scaled by the best reputation among the players (plan M7 §2.3).
   double _repShare(double bonus) {
-    final rep = sim.players.isEmpty ? 0.0 : sim.players.first.reputation;
+    final rep = sim.players.fold(0.0, (r, p) => math.max(r, p.reputation));
     return 1 + bonus * rep / Balance.repMax;
   }
 
@@ -194,8 +198,8 @@ class Jobs {
     if (c.cancel) {
       if (active != null) {
         _clear();
-        _ended(p, done: false);
-        sim.events.add(const SimEvent(SimEventKind.jobFailed));
+        _ended(done: false);
+        sim.events.toAll(const SimEvent(SimEventKind.jobFailed));
       }
       return;
     }
@@ -232,7 +236,7 @@ class Jobs {
       case JobKind.deliver || JobKind.bomb || JobKind.amends:
         break;
     }
-    sim.events.add(SimEvent(SimEventKind.jobTaken, job: o.kind));
+    sim.events.toAll(SimEvent(SimEventKind.jobTaken, job: o.kind));
   }
 
   Actor? _actor(Job j) {
@@ -251,30 +255,44 @@ class Jobs {
     active = null;
   }
 
+  /// Done by [p]: everybody is paid; the influence goes to the district [p] is in.
   void _pay(PlayerState p, double amount) {
-    p.money += amount;
+    for (final q in sim.players) {
+      q.money += amount;
+    }
     sim.influence.add(_at(p), Balance.influenceJob);
-    sim.events.add(SimEvent(SimEventKind.jobDone, job: active!.offer.kind, amount: amount));
+    sim.events.toAll(SimEvent(SimEventKind.jobDone, job: active!.offer.kind, amount: amount));
     _clear();
-    _ended(p, done: true);
+    _ended(done: true);
   }
 
   void _fail() {
     final kind = active!.offer.kind;
-    sim.influence.add(_at(sim.players.first), -Balance.influenceFail);
+    sim.influence.add(_at(_nearest(active!.target)), -Balance.influenceFail);
     _clear();
-    _ended(sim.players.first, done: false);
-    sim.events.add(SimEvent(SimEventKind.jobFailed, job: kind));
+    _ended(done: false);
+    sim.events.toAll(SimEvent(SimEventKind.jobFailed, job: kind));
   }
 
   /// Reputation and the crew after a job (plan M7 §2.1, §2.3).
-  void _ended(PlayerState p, {required bool done}) {
-    p.reputation = (p.reputation + (done ? Balance.repJob : -Balance.repFail)).clamp(0, Balance.repMax);
+  void _ended({required bool done}) {
+    for (final p in sim.players) {
+      p.reputation = (p.reputation + (done ? Balance.repJob : -Balance.repFail)).clamp(0, Balance.repMax);
+    }
     sim.combat.jobEnded(done: done);
   }
 
   /// Where the player is for the job: the vehicle if in one.
   Vec2 _at(PlayerState p) => sim.vehicleById(p.vehicleId)?.pos ?? p.pos;
+
+  /// The player nearest to [q]; the earlier one when equally near.
+  PlayerState _nearest(Vec2 q) {
+    var best = sim.players.first;
+    for (final p in sim.players) {
+      if ((_at(p) - q).length < (_at(best) - q).length) best = p;
+    }
+    return best;
+  }
 
   bool _stoppedNear(PlayerState p, Vec2 q, double r) {
     final v = sim.vehicleById(p.vehicleId);
@@ -282,35 +300,45 @@ class Jobs {
     return (_at(p) - q).length < r;
   }
 
-  void step(PlayerState p, bool interact) {
+  /// One fixed step; [intents] has one entry per player.
+  void step(List<PlayerIntent> intents) {
     final j = active;
-    if (j == null) return;
+    if (j == null || sim.players.isEmpty) return;
     final o = j.offer;
     switch (o.kind) {
       case JobKind.taxi:
         final fare = _actor(j);
         if (fare == null || fare.dead) return _fail();
-        final v = sim.vehicleById(p.vehicleId);
         if (j.stage == 0) {
-          if (v == null || v.spec.boat || !_stoppedNear(p, fare.pos, Balance.jobReach)) return;
-          final taken = 1 + sim.combat.actors.where((a) => a.vehicleId == v.id && !a.dead).length;
-          if (taken >= v.spec.seats) {
-            if (sim.tick % 120 == 0) sim.events.add(const SimEvent(SimEventKind.noSeat));
+          for (final p in sim.players) {
+            final v = sim.vehicleById(p.vehicleId);
+            if (v == null || v.spec.boat || !_stoppedNear(p, fare.pos, Balance.jobReach)) continue;
+            final taken =
+                sim.players.where((q) => q.vehicleId == v.id).length +
+                sim.combat.actors.where((a) => a.vehicleId == v.id && !a.dead).length;
+            if (taken >= v.spec.seats) {
+              if (sim.tick % 120 == 0) sim.events.add(const SimEvent(SimEventKind.noSeat));
+              continue;
+            }
+            fare.vehicleId = v.id;
+            j.stage = 1;
+            sim.events.add(const SimEvent(SimEventKind.fareIn));
             return;
           }
-          fare.vehicleId = v.id;
-          j.stage = 1;
-          sim.events.add(const SimEvent(SimEventKind.fareIn));
         } else {
           if (fare.vehicleId == null) {
             // The car is gone or wrecked: pick the fare up again where they stand.
             j.stage = 0;
             return;
           }
-          if (fare.vehicleId == p.vehicleId && _stoppedNear(p, o.b, Balance.jobReach)) _pay(p, o.reward);
+          for (final p in sim.players) {
+            if (fare.vehicleId != p.vehicleId || !_stoppedNear(p, o.b, Balance.jobReach)) continue;
+            return _pay(p, o.reward);
+          }
         }
       case JobKind.deliver || JobKind.amends:
-        if (!_stoppedNear(p, j.target, Balance.jobReach)) return;
+        final p = sim.players.where((p) => _stoppedNear(p, j.target, Balance.jobReach)).firstOrNull;
+        if (p == null) return;
         if (j.stage == 0) {
           j.stage = 1;
           sim.events.add(const SimEvent(SimEventKind.parcelIn));
@@ -320,18 +348,18 @@ class Jobs {
         }
       case JobKind.hit:
         final t = _actor(j);
-        if (t == null || t.dead) _pay(p, o.reward);
+        if (t == null || t.dead) _pay(_nearest(t?.pos ?? o.a), o.reward);
       case JobKind.clear:
         final alive = sim.combat.actors.where((a) => j.group.contains(a.id) && !a.dead);
         if (alive.isEmpty) {
           sim.influence.add(o.a, Balance.clearInfluence);
-          _pay(p, o.reward);
+          _pay(_nearest(o.a), o.reward);
         }
       case JobKind.protect:
         final vip = _actor(j);
         if (vip == null || vip.dead) return _fail();
         if (j.stage == 0) {
-          if ((_at(p) - vip.pos).length < Balance.jobGuardReach) {
+          if (sim.players.any((p) => (_at(p) - vip.pos).length < Balance.jobGuardReach)) {
             j
               ..stage = 1
               ..timer = Balance.jobGuardTime
@@ -351,11 +379,13 @@ class Jobs {
             vip.pos + Vec2(DMath.sin(ang), -DMath.cos(ang)) * Balance.jobWaveDistance,
           );
         }
-        if (j.timer <= 0) _pay(p, o.reward);
+        if (j.timer <= 0) _pay(_nearest(vip.pos), o.reward);
       case JobKind.bomb:
         if (j.stage == 0) {
-          final near = p.vehicleId == null && (p.pos - o.a).length < Balance.jobPlantReach;
-          j.plant = near && interact ? j.plant + _dt : 0;
+          final planting = sim.players.indexed.any(
+            (e) => e.$2.vehicleId == null && (e.$2.pos - o.a).length < Balance.jobPlantReach && intents[e.$1].interact,
+          );
+          j.plant = planting ? j.plant + _dt : 0;
           if (j.plant >= Balance.jobPlantTime) {
             j
               ..stage = 1
@@ -367,11 +397,9 @@ class Jobs {
         j.timer -= _dt;
         if (j.timer > 0) return;
         sim.combat.blast(o.a, Balance.jobBombRadius, Balance.jobBombDamage);
-        if (p.hp > 0 && (_at(p) - o.a).length > Balance.jobBombSafe) {
-          _pay(p, o.reward);
-        } else {
-          _fail();
-        }
+        // Somebody got away alive.
+        final safe = sim.players.where((p) => p.hp > 0 && (_at(p) - o.a).length > Balance.jobBombSafe).firstOrNull;
+        safe == null ? _fail() : _pay(safe, o.reward);
     }
   }
 

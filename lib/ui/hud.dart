@@ -177,7 +177,7 @@ class PlayerHud extends StatelessWidget {
   final RajonGame game;
 
   /// Which player: the second one (plan Z6a) gets a smaller panel with their portrait,
-  /// weapon and rounds; the wanted level and the clock are the first's.
+  /// weapon and rounds; the wanted level (shared) and the clock are in the first's.
   final int index;
 
   @override
@@ -200,8 +200,8 @@ class PlayerHud extends StatelessWidget {
               _Bar(icon: Icons.shield, value: p.armor / Balance.vestMax, colour: const Color(0xFF6E8FA8)),
               const SizedBox(height: 4),
               Text(l.money(p.money.round().toString()), style: _style.copyWith(color: Palette.warm)),
-              // The police go after the first player only.
-              if (game.sim.law.wanted > 0 && game.myIndex == 0) ...[
+              // One level for everybody.
+              if (game.sim.law.wanted > 0) ...[
                 const SizedBox(height: 4),
                 WantedStars(level: game.sim.law.wanted, seen: game.sim.law.unseen == 0),
               ],

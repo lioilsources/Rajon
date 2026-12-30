@@ -325,7 +325,7 @@ class _GameViewState extends State<_GameView> {
     );
     // Closed some other way (a system back): the player runs.
     // Over the network an answer from the panel is still on its way.
-    if (_game.sim.law.arrest != null && !_game.arrestAnswered) _game.answerArrest(ArrestChoice.flee);
+    if (_game.arrestHere != null && !_game.arrestAnswered) _game.answerArrest(ArrestChoice.flee);
     if (mounted) _game.closePanel();
   }
 

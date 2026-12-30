@@ -1139,6 +1139,10 @@ abstract final class Balance {
   static const List<double> arrestFine = [80, 160, 300, 500, 800];
   static const int arrestPistolLeft = 12;
 
+  /// Seconds to answer the police; then the player gives up. Only counts while the world goes on
+  /// around the panel, that is over the network.
+  static const double arrestAnswer = 15;
+
   /// Running from an arrest (or a bribe that failed): one level up and this head start.
   static const double fleeGrace = 4;
 

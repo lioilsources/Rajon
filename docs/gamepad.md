@@ -60,5 +60,5 @@ WASD nebo šipky chůze a jízda, myš míří, levé tlačítko pálí, kolečk
 - **Čtení**: dva `PadReader` (`Pad.reader`, `Pad.second`) nad jedním zdrojem; každý bere jen ovladač, který nedrží `partner`.
 - **Kamera** míří mezi hráče a rozšíří záběr, aby byli oba vidět (okraj `Balance.coopFrameMargin`, nejvýš `Balance.coopZoomMax` krát).
 - **Jádro**: `Sim.join()` a `Sim.leave()`. Kdo nastoupí k druhému hráči za volantem, jede jako spolujezdec a může střílet; vystoupí, aniž auto zastaví. Je-li hráč 2 dál než `Balance.coopLeash` déle než `Balance.coopLeashTime`, objeví se zpátky u hráče 1.
-- **Rozhraní**: hráč 2 má pod minimapou vlastní panel (portrét, zdraví, vesta, zbraň, peníze) a ve světě kroužek své barvy. Panely míst, rádio, hledanost a hodiny patří hráči 1. Uložení drží jen hráče 1.
+- **Rozhraní**: hráč 2 má pod minimapou vlastní panel (portrét, zdraví, vesta, zbraň, peníze) a ve světě kroužek své barvy. Panely míst, rádio a hodiny patří hráči 1. Hledanost a zakázky jsou společné; když policie chytí hráče 2, panel se otevře a odpověď i pokuta jsou jeho. Uložení drží jen hráče 1.
 

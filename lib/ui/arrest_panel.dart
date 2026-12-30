@@ -6,24 +6,59 @@ import '../game/rajon_game.dart';
 import '../l10n/app_localizations.dart';
 
 /// Caught by the police (plan Z3): give up, bribe or run. The game waits for the answer.
-class ArrestPanel extends StatelessWidget {
+class ArrestPanel extends StatefulWidget {
   const ArrestPanel({super.key, required this.game});
 
   final RajonGame game;
 
-  void _answer(BuildContext context, ArrestChoice c) {
+  @override
+  State<ArrestPanel> createState() => _ArrestPanelState();
+}
+
+class _ArrestPanelState extends State<ArrestPanel> {
+  RajonGame get game => widget.game;
+
+  /// Kept while the panel slides away.
+  late final Arrest? _arrest = game.arrestHere;
+  bool _closed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    game.hudTick.addListener(_check);
+  }
+
+  @override
+  void dispose() {
+    game.hudTick.removeListener(_check);
+    super.dispose();
+  }
+
+  /// Over the network the time to answer runs out, or another player clears the wanted level.
+  void _check() {
+    if (game.net != null && !identical(game.arrestHere, _arrest)) _close();
+  }
+
+  void _close() {
+    if (_closed || !mounted) return;
+    _closed = true;
+    Navigator.of(context).pop();
+  }
+
+  void _answer(ArrestChoice c) {
+    if (_closed) return;
     game.answerArrest(c);
     // Short of money for a bribe the offer stays; anything else closes the panel.
     // Over the network the answer goes out with the next tick.
-    if (game.sim.law.arrest == null || game.net != null) Navigator.of(context).pop();
+    if (game.arrestHere == null || game.net != null) _close();
   }
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final a = game.sim.law.arrest;
+    final a = _arrest;
     if (a == null) return const SizedBox.shrink();
-    final money = game.self.money;
+    final money = a.player.money;
     final fine = a.fine.round().toString(), bribe = a.bribe.round().toString();
     final canBribe = money >= a.bribe;
     return SafeArea(
@@ -50,19 +85,19 @@ class ArrestPanel extends StatelessWidget {
             FilledButton(
               key: const Key('arrestSurrender'),
               autofocus: true,
-              onPressed: () => _answer(context, ArrestChoice.surrender),
+              onPressed: () => _answer(ArrestChoice.surrender),
               child: Text(a.level >= 2 ? l.arrestSurrenderAmmo(fine) : l.arrestSurrender(fine)),
             ),
             const SizedBox(height: 8),
             OutlinedButton(
               key: const Key('arrestBribe'),
-              onPressed: canBribe ? () => _answer(context, ArrestChoice.bribe) : null,
+              onPressed: canBribe ? () => _answer(ArrestChoice.bribe) : null,
               child: Text(canBribe ? l.arrestBribe(bribe) : l.arrestBribeShort(bribe)),
             ),
             const SizedBox(height: 8),
             OutlinedButton(
               key: const Key('arrestFlee'),
-              onPressed: () => _answer(context, ArrestChoice.flee),
+              onPressed: () => _answer(ArrestChoice.flee),
               child: Text(l.arrestFlee),
             ),
             const SizedBox(height: 8),
