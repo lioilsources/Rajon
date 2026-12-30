@@ -35,13 +35,18 @@ class _TitleScreenState extends State<TitleScreen> {
     Wardrobe? wardrobe;
     if (fresh) {
       wardrobe = Wardrobe();
-      final go = await Navigator.of(context)
-          .push<bool>(MaterialPageRoute(builder: (_) => WardrobeScreen(wardrobe: wardrobe!, fresh: true)));
+      final go = await Navigator.of(context).push<bool>(
+        MaterialPageRoute(
+          settings: const RouteSettings(name: '/wardrobe'),
+          builder: (_) => WardrobeScreen(wardrobe: wardrobe!, fresh: true),
+        ),
+      );
       if (go != true || !mounted) return;
     }
     TitleMusic.stop();
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
+        settings: const RouteSettings(name: '/game'),
         builder: (_) => GameScreen(fresh: fresh, wardrobe: wardrobe),
       ),
     );
@@ -97,8 +102,12 @@ class _TitleScreenState extends State<TitleScreen> {
                       child: OutlinedButton.icon(
                         key: const Key('netPlay'),
                         icon: const Icon(Icons.group),
-                        onPressed: () =>
-                            Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const NetScreen())),
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            settings: const RouteSettings(name: '/room'),
+                            builder: (_) => const NetScreen(),
+                          ),
+                        ),
                         label: Text(l.netTitle, maxLines: 2, textAlign: TextAlign.center),
                       ),
                     ),
@@ -116,8 +125,12 @@ class _TitleScreenState extends State<TitleScreen> {
                   ),
                   TextButton(
                     key: const Key('settings'),
-                    onPressed: () =>
-                        Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SettingsScreen())),
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        settings: const RouteSettings(name: '/settings'),
+                        builder: (_) => const SettingsScreen(),
+                      ),
+                    ),
                     child: Text(l.settingsButton, style: const TextStyle(color: Palette.muted)),
                   ),
                   TextButton(

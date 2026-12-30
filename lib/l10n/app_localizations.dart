@@ -3046,6 +3046,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Waiting for {name}'**
   String netWaitingFor(String name);
+
+  /// No description provided for @statsToggle.
+  ///
+  /// In en, this message translates to:
+  /// **'Anonymous statistics'**
+  String get statsToggle;
+
+  /// No description provided for @statsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Counts of what gets used, no identifier and nothing personal.'**
+  String get statsHint;
+
+  /// No description provided for @rateApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate the game'**
+  String get rateApp;
+
+  /// No description provided for @contactAuthor.
+  ///
+  /// In en, this message translates to:
+  /// **'Write to the author'**
+  String get contactAuthor;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

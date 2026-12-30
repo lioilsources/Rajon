@@ -1,5 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:ol1n_liveops/ol1n_liveops.dart';
+import 'package:ol1n_telemetry/ol1n_telemetry.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../core/balance.dart';
 import '../game/gamepad/pad.dart';
@@ -188,6 +193,20 @@ class SettingsScreen extends StatelessWidget {
                 value: v,
                 onChanged: Settings.setPadInvertAim,
               ),
+            ),
+            const SizedBox(height: 24),
+            LiveOpsSettingsRows(
+              key: const Key('aboutRows'),
+              texts: LiveOpsSettingsTexts(
+                statistics: l.statsToggle,
+                statisticsHint: l.statsHint,
+                rate: l.rateApp,
+                contact: l.contactAuthor,
+              ),
+              // Only a build that can send anything offers to stop it.
+              statistics: Telemetry.isConfigured ? Telemetry.isEnabled : null,
+              onStatisticsChanged: Telemetry.setEnabled,
+              onContact: () => unawaited(launchUrl(Uri(scheme: 'mailto', path: 'business@olin.now'))),
             ),
             if (!kReleaseMode)
               ListTile(

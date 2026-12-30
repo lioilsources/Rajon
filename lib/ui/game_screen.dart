@@ -4,6 +4,7 @@ import 'package:flame/game.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:ol1n_telemetry/ol1n_telemetry.dart';
 
 import '../core/balance.dart';
 import '../core/look/wardrobe.dart';
@@ -17,6 +18,7 @@ import '../game/feedback.dart';
 import '../game/gamepad/pad.dart';
 import '../game/input_scheme.dart';
 import '../game/map_assets.dart';
+import '../game/measure.dart';
 import '../game/net/net_session.dart';
 import '../game/palette.dart';
 import '../game/radio.dart';
@@ -187,6 +189,12 @@ class _GameViewState extends State<_GameView> {
     super.initState();
     if (widget.wardrobe case final w?) _game.sim.wardrobe.copyFrom(w);
     debugCurrentGame.value = _game;
+    Measure.gameStart(
+      widget.net != null ? 'network' : (widget.saved == null ? 'new' : 'saved'),
+      _game.sim.players.length,
+    );
+    if (widget.net != null) Telemetry.feature('network');
+    if (_game.pad.connected) Telemetry.feature('gamepad');
     if (widget.net case final net?) {
       net
         ..addListener(_onNet)
@@ -251,6 +259,9 @@ class _GameViewState extends State<_GameView> {
 
   @override
   void dispose() {
+    if (widget.net case final net?) {
+      Measure.netEnd(net.error != null ? 'lost' : (net.drifted.isNotEmpty ? 'drifted' : 'left'));
+    }
     widget.net?.removeListener(_onNet);
     _save();
     _autosave?.cancel();
@@ -267,6 +278,7 @@ class _GameViewState extends State<_GameView> {
     _save();
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
+        settings: const RouteSettings(name: '/map'),
         builder: (_) => MapScreen(
           map: widget.map,
           player: MapMarks.self(_game.sim, _game.myIndex).pos,

@@ -5,6 +5,7 @@ import 'package:flame/events.dart';
 import 'package:flame/game.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:ol1n_telemetry/ol1n_telemetry.dart';
 import 'package:flutter/widgets.dart';
 
 import '../core/net/lockstep.dart';
@@ -30,6 +31,7 @@ import 'debug_stats.dart';
 import 'input_scheme.dart';
 import 'keyboard_input.dart';
 import 'map_assets.dart';
+import 'measure.dart';
 import 'palette.dart';
 import 'street_labels.dart';
 import 'tile_cache.dart';
@@ -168,6 +170,7 @@ class RajonGame extends FlameGame with KeyboardEvents {
     }
     if (!pad2.connected) return false;
     sim.join();
+    Telemetry.feature('coop');
     padControls2.block(pad2.buttons);
     return true;
   }
@@ -675,6 +678,7 @@ class RajonGame extends FlameGame with KeyboardEvents {
     _out.play(_feel.frame(sim, events, dt, me: myIndex));
     radio.update(driving: _driving && !fly);
     if (events.isNotEmpty) {
+      Measure.onEvents(events);
       final shown = events.where(
         (e) =>
             !_silentEvents.contains(e.kind) &&

@@ -75,7 +75,12 @@ class _NetScreenState extends State<NetScreen> {
     if (s.phase == NetPhase.playing && s.game == null && s.drifted.isEmpty) {
       // The game takes the session over and ends it.
       _session = null;
-      Navigator.of(context).pushReplacement(MaterialPageRoute<void>(builder: (_) => GameScreen(net: s)));
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute<void>(
+          settings: const RouteSettings(name: '/game'),
+          builder: (_) => GameScreen(net: s),
+        ),
+      );
       return;
     }
     setState(() {

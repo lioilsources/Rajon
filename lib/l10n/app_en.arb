@@ -937,5 +937,9 @@
         "type": "String"
       }
     }
-  }
+  },
+  "statsToggle": "Anonymous statistics",
+  "statsHint": "Counts of what gets used, no identifier and nothing personal.",
+  "rateApp": "Rate the game",
+  "contactAuthor": "Write to the author"
 }
