@@ -23,31 +23,22 @@ void main() {
 
   setUpAll(() async {
     if (!ready) return;
-    final free = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
-    final port = free.port;
-    await free.close();
     relay = await Process.start(
       'node',
-      [wrangler, 'dev', '--ip', '127.0.0.1', '--port', '$port', '--inspector-port', '0'],
+      [wrangler, 'dev', '--ip', '127.0.0.1', '--port', '0', '--inspector-port', '0'],
       workingDirectory: 'server/relay',
       environment: {'WRANGLER_SEND_METRICS': 'false', 'WRANGLER_HIDE_BANNER': 'true', 'CI': 'true'},
     );
     final log = StringBuffer();
     relay.stdout.transform(utf8.decoder).listen(log.write);
     relay.stderr.transform(utf8.decoder).listen(log.write);
-    url = 'ws://127.0.0.1:$port/ws';
-    final http = HttpClient();
-    for (var i = 0; ; i++) {
-      try {
-        final res = await (await http.get('127.0.0.1', port, '/healthz')).close();
-        if (res.statusCode == 200) break;
-      } on IOException {
-        // Not up yet.
-      }
+    // The relay picks a free port and tells it.
+    final told = RegExp(r'Ready on http://127\.0\.0\.1:(\d+)');
+    for (var i = 0; !told.hasMatch('$log'); i++) {
       if (i > 300) fail('the relay did not start: $log');
       await Future<void>.delayed(const Duration(milliseconds: 100));
     }
-    http.close(force: true);
+    url = 'ws://127.0.0.1:${told.firstMatch('$log')![1]}/ws';
   });
   tearDownAll(() async {
     if (!ready) return;
