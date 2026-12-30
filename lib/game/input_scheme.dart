@@ -121,8 +121,18 @@ class Settings {
     await (await SharedPreferences.getInstance()).setBool(_padInvertKey, v);
   }
 
+  /// The name other players see over the network (plan Z6b); empty until first asked.
+  static final ValueNotifier<String> netName = ValueNotifier('');
+  static const _netNameKey = 'net_name';
+
+  static Future<void> setNetName(String v) async {
+    netName.value = v;
+    await (await SharedPreferences.getInstance()).setString(_netNameKey, v);
+  }
+
   static Future<void> load() async {
     final prefs = await SharedPreferences.getInstance();
+    netName.value = prefs.getString(_netNameKey) ?? '';
     padInvertAim.value = prefs.getBool(_padInvertKey) ?? false;
     padRotate.value = prefs.getBool(_padRotateKey) ?? true;
     fullscreen.value = prefs.getBool(_fullscreenKey) ?? true;

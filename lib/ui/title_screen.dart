@@ -5,6 +5,7 @@ import '../game/radio.dart';
 import '../l10n/app_localizations.dart';
 import '../core/look/wardrobe.dart';
 import 'game_screen.dart';
+import 'net_screen.dart';
 import 'settings_screen.dart';
 import 'wardrobe_screen.dart';
 
@@ -76,13 +77,32 @@ class _TitleScreenState extends State<TitleScreen> {
               const SizedBox(height: 16),
               Text(l.titleTagline, style: theme.textTheme.bodyLarge?.copyWith(color: Palette.muted, height: 1.5)),
               const Spacer(flex: 2),
+              // Side by side: a phone on its side has no height to spare.
               SizedBox(
-                width: double.infinity,
                 height: 56,
-                child: FilledButton(
-                  key: const Key('play'),
-                  onPressed: _play,
-                  child: Text(l.playButton, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      flex: 5,
+                      child: FilledButton(
+                        key: const Key('play'),
+                        onPressed: _play,
+                        child: Text(l.playButton, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      flex: 4,
+                      child: OutlinedButton.icon(
+                        key: const Key('netPlay'),
+                        icon: const Icon(Icons.group),
+                        onPressed: () =>
+                            Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const NetScreen())),
+                        label: Text(l.netTitle, maxLines: 2, textAlign: TextAlign.center),
+                      ),
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(height: 8),

@@ -21,6 +21,7 @@ class Lockstep {
     required this.delay,
     required this.send,
     required this.sendHash,
+    this.onLeft,
     this.onDesync,
   }) : assert(slots.contains(me)),
        assert(delay > 0),
@@ -54,6 +55,9 @@ class Lockstep {
 
   /// Somebody's world is no longer the same as ours, first noticed at [tick].
   final void Function(int slot, int tick)? onDesync;
+
+  /// The player at [index] of [Sim.players] is out of the game from this tick on.
+  final void Function(int index, int slot)? onLeft;
 
   /// Slots still playing, in the order of [Sim.players].
   final List<int> _slots;
@@ -92,10 +96,12 @@ class Lockstep {
     if (waitingFor.isNotEmpty) return false;
     for (final s in [..._slots]) {
       if (_leaving[s] != _tick) continue;
-      sim.leave(_slots.indexOf(s));
-      _slots.remove(s);
+      final index = _slots.indexOf(s);
+      sim.leave(index);
+      _slots.removeAt(index);
       _queues.remove(s);
       _leaving.remove(s);
+      onLeft?.call(index, s);
     }
     sim.step([for (final s in _slots) _queues[s]!.removeFirst()]);
     _tick++;

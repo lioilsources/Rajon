@@ -8,6 +8,7 @@ import (
 	"math/big"
 	"strings"
 	"sync"
+	"time"
 	"unicode/utf8"
 )
 
@@ -54,6 +55,7 @@ type client struct {
 	name string
 	info json.RawMessage
 	next uint32 // the next tick expected from this player
+	rtt  int    // ms there and back, as the player measured it
 	gone bool
 }
 
@@ -64,6 +66,7 @@ type room struct {
 	players [maxPlayers]*client
 	host    int
 	running bool
+	started time.Time
 	closed  bool
 }
 
@@ -90,6 +93,7 @@ type hello struct {
 type playerView struct {
 	Slot int             `json:"slot"`
 	Name string          `json:"name"`
+	RTT  int             `json:"rtt"`
 	Info json.RawMessage `json:"info,omitempty"`
 }
 
@@ -223,7 +227,7 @@ func (r *room) views() []playerView {
 	out := []playerView{}
 	for i, p := range r.players {
 		if p != nil {
-			out = append(out, playerView{i, p.name, p.info})
+			out = append(out, playerView{i, p.name, p.rtt, p.info})
 		}
 	}
 	return out
@@ -247,6 +251,7 @@ func (r *room) text(c *client, data []byte) error {
 		Tick uint32          `json:"tick"`
 		FP   uint32          `json:"fp"`
 		TS   int64           `json:"ts"`
+		RTT  int             `json:"rtt"`
 	}
 	if err := json.Unmarshal(data, &msg); err != nil {
 		return errBad
@@ -258,6 +263,8 @@ func (r *room) text(c *client, data []byte) error {
 	}
 	switch msg.T {
 	case "ping":
+		// Everyone gets these with the start and works out the same input delay.
+		c.rtt = min(max(msg.RTT, 0), 2000)
 		c.sendJSON(map[string]any{"t": "pong", "ts": msg.TS})
 	case "start":
 		// A start from somebody who just lost the host seat, or twice, is no offence.
@@ -265,7 +272,7 @@ func (r *room) text(c *client, data []byte) error {
 		if c.slot != r.host || r.running || len(views) < minPlayers {
 			return nil
 		}
-		r.running = true
+		r.running, r.started = true, time.Now()
 		r.sendJSON(nil, map[string]any{"t": "start", "data": msg.Data, "players": views})
 	case "hash":
 		if r.running {
@@ -275,6 +282,13 @@ func (r *room) text(c *client, data []byte) error {
 		return errBad
 	}
 	return nil
+}
+
+// playing tells whether the game runs and everybody has had time to load it.
+func (r *room) playing(loading time.Duration) (running, loaded bool) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.running, r.running && time.Since(r.started) > loading
 }
 
 // input passes a run of ticks on: u32 first tick, u8 count, then bytes only the

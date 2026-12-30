@@ -192,14 +192,50 @@ func TestHostSeatMovesOnAndLoneHostCannotStart(t *testing.T) {
 		t.Fatalf("after host left: %v", m)
 	}
 	b.json(map[string]any{"t": "start"})
-	b.json(map[string]any{"t": "ping", "ts": 5})
+	b.json(map[string]any{"t": "ping", "ts": 5, "rtt": 40})
 	if m := b.expect("pong"); m["ts"].(float64) != 5 {
 		t.Fatalf("pong: %v", m)
 	}
 }
 
+func TestStartCarriesTheMeasuredDelays(t *testing.T) {
+	_, url := start(t, nil)
+	a := dial(t, url, "", "s1")
+	code := a.expect("room")["code"].(string)
+	b := dial(t, url, code, "s1")
+	b.expect("room")
+	a.expect("room")
+	b.json(map[string]any{"t": "ping", "rtt": 80})
+	b.expect("pong")
+	a.json(map[string]any{"t": "start"})
+	players := a.expect("start")["players"].([]any)
+	if got := players[1].(map[string]any)["rtt"].(float64); got != 80 {
+		t.Fatalf("rtt %v", got)
+	}
+}
+
+func TestSlowLoadingIsNoSilence(t *testing.T) {
+	s, url := start(t, func(c *config) { c.silence = 100 * time.Millisecond })
+	a, b := pair(t, url)
+	time.Sleep(400 * time.Millisecond)
+	a.input(0, 1, "a")
+	b.expectInput(0, 0, "a")
+	if s.hub.count() != 1 {
+		t.Fatal("dropped while loading")
+	}
+}
+
+func TestLobbyOutlastsTheGameSilence(t *testing.T) {
+	s, url := start(t, func(c *config) { c.silence = 100 * time.Millisecond })
+	dial(t, url, "", "s1").expect("room")
+	time.Sleep(400 * time.Millisecond)
+	if s.hub.count() != 1 {
+		t.Fatal("the lobby closed while its host was away sending the code")
+	}
+}
+
 func TestSilentPlayerIsDroppedAndEmptyRoomCloses(t *testing.T) {
-	s, url := start(t, func(c *config) { c.silence = 200 * time.Millisecond })
+	s, url := start(t, func(c *config) { c.silence, c.loading = 200*time.Millisecond, 0 })
 	pair(t, url)
 	deadline := time.Now().Add(5 * time.Second)
 	for s.hub.count() > 0 {

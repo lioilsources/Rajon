@@ -60,7 +60,8 @@ Spojení je WebSocket na `/ws`. Řídicí zprávy jsou JSON, vstupy binární:
 | obojí | `ping` / `pong` | měření odezvy |
 
 Odchod čísluje relay, protože jen on ví, které kroky hráče předal dál. Všichni tak přestanou
-s jeho vstupem počítat ve stejném kroku a hra se nerozejde. Kdo 10 s nic nepošle, odchází.
+s jeho vstupem počítat ve stejném kroku a hra se nerozejde. Kdo 10 s nic nepošle, odchází; v čekárně
+má 2 minuty, aby mohl z appky odejít poslat kód, a po startu 30 s na načtení hry.
 Odmítnutí přijde jako důvod v uzavření spojení: `version`, `notFound`, `full`, `running`,
 `busy`, `bad`.
 
@@ -80,4 +81,23 @@ deploy/deploy.sh                           # na NAS (Docker Compose, Cloudflare 
 - Po síti neplatí svázání hráčů na 60 m (`Sim.leashed`), každý má svou kameru.
 
 `test/core/net/lockstep_test.dart` hraje tři zařízení na nepravidelné lince včetně odchodu
-jednoho hráče. Spojení s relayem a obrazovka místnosti zatím chybí.
+jednoho hráče.
+
+## Appka
+
+- `lib/game/net/net_session.dart`: spojení s relayem, místnost a začátek hry. Zpoždění vstupů
+  se počítá z odezvy dvou nejpomalejších hráčů, na všech zařízeních stejně.
+- `lib/ui/net_screen.dart`: založit místnost, zadat kód, spustit. Jiný relay:
+  `--dart-define=RELAY_URL=ws://127.0.0.1:8098/ws`.
+- Spolu hrají jen stejná pravidla: `lib/core/net/rules.dart` je otisk `lib/core` a mapy.
+  Po každé změně jádra `dart run tool/net/rules.dart`, hlídá to `test/core/net/rules_test.dart`.
+- Každý má svou kameru, panely a hlášky (`RajonGame.self`, `SimEvents.of`). Pauza a panely
+  hru nezastaví, jen hráč stojí. Nákup přijde s některým z dalších kroků.
+- Síťová hra se neukládá a uloženou hru nemění. Vzhled se bere z uložené hry; vlastní
+  portrét zařízení neopustí.
+- Odpojení: ostatní hrají dál. Kdo ztratí spojení, končí; návrat do běžící hry zatím není.
+
+Omezení: hledanost, zatčení a postup zakázek se počítají podle prvního hráče.
+
+Testy: `test/net/relay_game_test.dart` (dvě hry přes skutečný relay, potřebuje Go) a průchod
+`integration_test/net_tour_test.dart` (na Macu musí běžet `cd server/relay && go run .`).

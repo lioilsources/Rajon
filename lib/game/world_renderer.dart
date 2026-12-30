@@ -331,8 +331,17 @@ class WorldRenderer {
     );
   }
 
-  /// The ring colour under each player when two play (plan Z6a).
-  static const List<Color> playerRing = [Color(0xFFE85C2B), Color(0xFF3FB6E8)];
+  /// The ring colour under each player when more play (plans Z6a, Z6b).
+  static const List<Color> playerRing = [
+    Color(0xFFE85C2B),
+    Color(0xFF3FB6E8),
+    Color(0xFF8BC34A),
+    Color(0xFFF2C14E),
+    Color(0xFFB36AE2),
+    Color(0xFFF06292),
+    Color(0xFF4DB6AC),
+    Color(0xFFECEFF1),
+  ];
 
   /// Player [i] as dressed in the wardrobe (plan Z4).
   FigureLook playerLook(int i) {

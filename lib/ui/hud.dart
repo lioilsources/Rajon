@@ -12,6 +12,7 @@ import '../game/palette.dart';
 import '../game/portraits.dart';
 import '../game/rajon_game.dart';
 import '../game/touch_input.dart';
+import '../game/world_renderer.dart';
 import '../l10n/app_localizations.dart';
 import '../game/input_scheme.dart';
 import 'place_panel.dart';
@@ -185,8 +186,9 @@ class PlayerHud extends StatelessWidget {
     return ValueListenableBuilder<int>(
       valueListenable: game.hudTick,
       builder: (context, _, _) {
+        if (index > 0 && game.net != null && game.sim.players.length > 1) return NetPlayersHud(game: game);
         if (index >= game.sim.players.length) return const SizedBox.shrink();
-        final p = game.sim.players[index];
+        final p = index == 0 ? game.self : game.sim.players[index];
         if (index > 0) return _secondPanel(l, p);
         return _Panel(
           child: Column(
@@ -198,7 +200,8 @@ class PlayerHud extends StatelessWidget {
               _Bar(icon: Icons.shield, value: p.armor / Balance.vestMax, colour: const Color(0xFF6E8FA8)),
               const SizedBox(height: 4),
               Text(l.money(p.money.round().toString()), style: _style.copyWith(color: Palette.warm)),
-              if (game.sim.law.wanted > 0) ...[
+              // The police go after the first player only.
+              if (game.sim.law.wanted > 0 && game.myIndex == 0) ...[
                 const SizedBox(height: 4),
                 WantedStars(level: game.sim.law.wanted, seen: game.sim.law.unseen == 0),
               ],
@@ -251,6 +254,40 @@ class PlayerHud extends StatelessWidget {
   );
 }
 
+/// Everyone else in a network game (plan Z6b): ring colour, name and health.
+class NetPlayersHud extends StatelessWidget {
+  const NetPlayersHud({super.key, required this.game});
+
+  final RajonGame game;
+
+  @override
+  Widget build(BuildContext context) => _Panel(
+    child: SizedBox(
+      width: 120,
+      child: Column(
+        key: const Key('netPlayers'),
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final (i, p) in game.sim.players.indexed)
+            if (i != game.myIndex) ...[
+              Text(
+                i < game.netNames.length ? game.netNames[i] : '',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: _style.copyWith(
+                  fontSize: 12,
+                  color: WorldRenderer.playerRing[i % WorldRenderer.playerRing.length],
+                ),
+              ),
+              _Bar(icon: Icons.favorite, value: p.hp / Balance.playerMaxHp, colour: Palette.accent),
+            ],
+        ],
+      ),
+    ),
+  );
+}
+
 /// The wanted level as five badges (plan Z3); they blink while the police sees the player.
 class WantedStars extends StatelessWidget {
   const WantedStars({super.key, required this.level, required this.seen});
@@ -292,7 +329,7 @@ class StatusHud extends StatelessWidget {
     return ValueListenableBuilder<int>(
       valueListenable: game.hudTick,
       builder: (context, _, _) {
-        final p = game.sim.players.first;
+        final p = game.self;
         final car = game.sim.vehicleById(p.vehicleId);
         return _Panel(
           child: Column(
@@ -551,7 +588,7 @@ class ActionButtons extends StatelessWidget {
     return ValueListenableBuilder<int>(
       valueListenable: game.hudTick,
       builder: (context, _, _) {
-        final p = game.sim.players.first;
+        final p = game.self;
         final car = game.sim.vehicleById(p.vehicleId);
         final onBoat = car != null && car.kind == VehicleKind.boat;
         final driving = car != null && p.atHelm && !onBoat;

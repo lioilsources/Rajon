@@ -98,6 +98,12 @@ class Wardrobe {
     players[i] = r;
   }
 
+  /// Player [i] left; the ones after them move up, as in the simulation.
+  void removePlayer(int i) {
+    if (i < players.length) players.removeAt(i);
+    if (i < faces.length) faces.removeAt(i);
+  }
+
   /// The look of the crew member called by name index [name].
   Recipe crewMember(int name) => crew[name] ?? Recipe(castFor(name).attrs);
 

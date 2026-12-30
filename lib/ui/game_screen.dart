@@ -17,7 +17,9 @@ import '../game/feedback.dart';
 import '../game/gamepad/pad.dart';
 import '../game/input_scheme.dart';
 import '../game/map_assets.dart';
+import '../game/net/net_session.dart';
 import '../game/palette.dart';
+import '../game/radio.dart';
 import '../game/rajon_game.dart';
 import '../game/save_store.dart';
 import '../game/touch_input.dart';
@@ -26,6 +28,7 @@ import 'arrest_panel.dart';
 import 'hud.dart';
 import 'map_marks.dart';
 import 'map_view.dart';
+import 'net_screen.dart';
 import 'place_panel.dart';
 import 'site_names.dart';
 import 'stick.dart';
@@ -41,7 +44,10 @@ final ValueNotifier<RajonGame?> debugCurrentGame = ValueNotifier(null);
 const bool _storeShots = bool.fromEnvironment('STORE_SHOTS');
 
 class GameScreen extends StatefulWidget {
-  const GameScreen({super.key, this.fresh = false, this.wardrobe});
+  const GameScreen({super.key, this.fresh = false, this.wardrobe, this.net});
+
+  /// A game over the network that has just been started (plan Z6b); this screen ends it.
+  final NetSession? net;
 
   /// Start a new game instead of the saved one.
   final bool fresh;
@@ -58,11 +64,29 @@ class _GameScreenState extends State<GameScreen> {
 
   Future<(MapAssets, Sim?)> _load() async {
     final map = await (_mapLoad ??= MapAssets.load());
+    // A network game is always new and leaves the saved one alone.
+    if (widget.net != null) return (map, null);
     if (widget.fresh) {
       await SaveStore.clear();
       return (map, null);
     }
     return (map, await SaveStore.load(map.world, map.collision));
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    // A network game replaces the room's screen, so the title screen does not see it start.
+    if (widget.net != null) TitleMusic.stop();
+  }
+
+  @override
+  void dispose() {
+    if (widget.net case final net?) {
+      net.dispose();
+      TitleMusic.start();
+    }
+    super.dispose();
   }
 
   @override
@@ -85,7 +109,7 @@ class _GameScreenState extends State<GameScreen> {
             );
           }
           final (map, saved) = snap.data!;
-          return _GameView(map: map, saved: saved, wardrobe: widget.wardrobe);
+          return _GameView(map: map, saved: saved, wardrobe: widget.wardrobe, net: widget.net);
         },
       ),
     );
@@ -93,7 +117,9 @@ class _GameScreenState extends State<GameScreen> {
 }
 
 class _GameView extends StatefulWidget {
-  const _GameView({required this.map, this.saved, this.wardrobe});
+  const _GameView({required this.map, this.saved, this.wardrobe, this.net});
+
+  final NetSession? net;
 
   final Wardrobe? wardrobe;
 
@@ -110,7 +136,7 @@ class _GameViewState extends State<_GameView> {
   /// The district the player stands in and their influence there (M9a).
   String? _districtLine(AppLocalizations l) {
     final sim = _game.sim;
-    final i = sim.influence.at(sim.players.first.pos);
+    final i = sim.influence.at(_game.self.pos);
     if (i < 0) return null;
     final v = sim.influence.values[i];
     final name = districtName(l, sim.influence.map.districts[i].id);
@@ -119,7 +145,40 @@ class _GameViewState extends State<_GameView> {
 
   final DebugStats _stats = DebugStats();
   final TouchInput _touch = TouchInput();
-  late final RajonGame _game = RajonGame(map: widget.map, sim: widget.saved, stats: _stats, touch: _touch);
+  late final RajonGame _game = _makeGame();
+
+  RajonGame _makeGame() {
+    final net = widget.net;
+    if (net == null) return RajonGame(map: widget.map, sim: widget.saved, stats: _stats, touch: _touch);
+    final sim = RajonGame.newSim(widget.map, seed: net.start!.seed);
+    return RajonGame(map: widget.map, sim: sim, net: net.begin(sim), stats: _stats, touch: _touch)
+      ..netNames = [for (final p in net.players) p.name];
+  }
+
+  /// Somebody left the network game, the line broke, or a world drifted away from ours.
+  void _onNet() {
+    final net = widget.net!;
+    final l = AppLocalizations.of(context);
+    if (net.drifted.isNotEmpty) _game.note.value = l.netDrifted;
+    if (net.phase != NetPhase.closed || net.error == null || _netOver) return;
+    _netOver = true;
+    unawaited(
+      showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (ctx) => AlertDialog(
+          key: const Key('netOver'),
+          title: Text(l.netOverTitle),
+          content: Text(netErrorText(l, net.error!)),
+          actions: [FilledButton(onPressed: () => Navigator.of(ctx).pop(), child: Text(l.netLeave))],
+        ),
+      ).then((_) {
+        if (mounted) Navigator.of(context).popUntil((r) => r.isFirst);
+      }),
+    );
+  }
+
+  bool _netOver = false;
   Timer? _autosave;
   AppLifecycleListener? _life;
 
@@ -128,6 +187,14 @@ class _GameViewState extends State<_GameView> {
     super.initState();
     if (widget.wardrobe case final w?) _game.sim.wardrobe.copyFrom(w);
     debugCurrentGame.value = _game;
+    if (widget.net case final net?) {
+      net
+        ..addListener(_onNet)
+        ..onLeft = (index, name) {
+          _game.netNames = [..._game.netNames]..removeAt(index);
+          _game.note.value = AppLocalizations.of(context).netPlayerLeft(name);
+        };
+    }
     // Saved every 30 s, when the app goes to the background and on leaving (plan §8.8).
     _autosave = Timer.periodic(const Duration(seconds: Balance.autosaveSeconds), (_) => _save());
     _life = AppLifecycleListener(onInactive: _save, onHide: _save, onPause: _save);
@@ -178,10 +245,13 @@ class _GameViewState extends State<_GameView> {
     });
   }
 
-  void _save() => unawaited(SaveStore.save(_game.sim));
+  void _save() {
+    if (widget.net == null) unawaited(SaveStore.save(_game.sim));
+  }
 
   @override
   void dispose() {
+    widget.net?.removeListener(_onNet);
     _save();
     _autosave?.cancel();
     _life?.dispose();
@@ -193,25 +263,30 @@ class _GameViewState extends State<_GameView> {
   }
 
   Future<void> _openMap() async {
-    _game.pauseEngine();
+    _game.openPanel();
     _save();
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => MapScreen(
           map: widget.map,
-          player: MapMarks.self(_game.sim).pos,
-          heading: MapMarks.self(_game.sim).heading,
-          marks: MapMarks.of(_game.sim, MapMarks.self(_game.sim).pos, Balance.minimapSpanMax),
+          player: MapMarks.self(_game.sim, _game.myIndex).pos,
+          heading: MapMarks.self(_game.sim, _game.myIndex).heading,
+          marks: MapMarks.of(
+            _game.sim,
+            MapMarks.self(_game.sim, _game.myIndex).pos,
+            Balance.minimapSpanMax,
+            me: _game.myIndex,
+          ),
           influence: List.of(_game.sim.influence.values),
           gangSeat: _game.sim.gang.hq,
         ),
       ),
     );
-    if (mounted) _game.resumeEngine();
+    if (mounted) _game.closePanel();
   }
 
   Future<void> _openPlace(Site site) async {
-    _game.pauseEngine();
+    _game.openPanel();
     // The bell above the door.
     _game.sound.cue(Cue.shopBell, 0.8);
     _save();
@@ -222,12 +297,12 @@ class _GameViewState extends State<_GameView> {
       constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.7),
       builder: (_) => PlacePanel(game: _game, site: site),
     );
-    if (mounted) _game.resumeEngine();
+    if (mounted) _game.closePanel();
   }
 
   /// Caught (plan Z3): the game stops until the player answers the police.
   Future<void> _openArrest() async {
-    _game.pauseEngine();
+    _game.openPanel();
     await showModalBottomSheet<void>(
       context: context,
       backgroundColor: Palette.surface,
@@ -237,13 +312,14 @@ class _GameViewState extends State<_GameView> {
       builder: (_) => ArrestPanel(game: _game),
     );
     // Closed some other way (a system back): the player runs.
-    if (_game.sim.law.arrest != null) _game.answerArrest(ArrestChoice.flee);
-    if (mounted) _game.resumeEngine();
+    // Over the network an answer from the panel is still on its way.
+    if (_game.sim.law.arrest != null && !_game.arrestAnswered) _game.answerArrest(ArrestChoice.flee);
+    if (mounted) _game.closePanel();
   }
 
   /// Pause (plan §7): the game stops; Info and leaving are here.
   Future<void> _pause() async {
-    _game.pauseEngine();
+    _game.openPanel();
     _save();
     final l = AppLocalizations.of(context);
     final leave = await showModalBottomSheet<bool>(
@@ -294,7 +370,9 @@ class _GameViewState extends State<_GameView> {
                 ),
               ),
               // Two players on this device (plan Z6a).
-              if (_game.coop)
+              if (_game.net != null)
+                const SizedBox.shrink()
+              else if (_game.coop)
                 OutlinedButton.icon(
                   key: const Key('pauseLeave'),
                   icon: const Icon(Icons.person_remove),
@@ -327,7 +405,7 @@ class _GameViewState extends State<_GameView> {
               TextButton(
                 key: const Key('quit'),
                 onPressed: () => Navigator.of(ctx).pop(true),
-                child: Text(l.quitButton),
+                child: Text(_game.net == null ? l.quitButton : l.netLeave),
               ),
             ],
           ),
@@ -338,7 +416,7 @@ class _GameViewState extends State<_GameView> {
     if (leave ?? false) {
       await Navigator.of(context).maybePop();
     } else {
-      _game.resumeEngine();
+      _game.closePanel();
     }
   }
 
@@ -424,6 +502,7 @@ class _GameViewState extends State<_GameView> {
                         onTap: _openMap,
                         target: () => _game.sim.jobs.active?.target ?? _game.sim.gang.target,
                         sim: () => _game.sim,
+                        me: () => _game.myIndex,
                       ),
                       if (!wide) ...[const SizedBox(height: 8), PlayerHud(game: _game, index: 1)],
                     ],
@@ -450,6 +529,24 @@ class _GameViewState extends State<_GameView> {
                     ),
             ),
           ),
+          if (widget.net case final net?)
+            Center(
+              child: ValueListenableBuilder<double>(
+                valueListenable: _game.netWait,
+                builder: (context, wait, _) {
+                  final missing = [for (final s in _game.net!.waitingFor) net.nameOf(s)];
+                  return wait < 0.7 || missing.isEmpty
+                      ? const SizedBox.shrink()
+                      : Card(
+                          key: const Key('netWait'),
+                          child: Padding(
+                            padding: const EdgeInsets.all(12),
+                            child: Text(l.netWaitingFor(missing.join(', '))),
+                          ),
+                        );
+                },
+              ),
+            ),
           // The running job's objective, on top of the HUD panels.
           Positioned(
             left: wide ? 200 : 24,

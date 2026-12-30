@@ -2890,6 +2890,162 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Connect a controller for player 2.'**
   String get joinNoPad;
+
+  /// No description provided for @netTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Play over the network'**
+  String get netTitle;
+
+  /// No description provided for @netIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'2–8 players in one Hanspaulka, everyone on their own device. One opens a room, the others enter its code.'**
+  String get netIntro;
+
+  /// No description provided for @netName.
+  ///
+  /// In en, this message translates to:
+  /// **'Your name'**
+  String get netName;
+
+  /// No description provided for @netCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Open a room'**
+  String get netCreate;
+
+  /// No description provided for @netCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Room code'**
+  String get netCode;
+
+  /// No description provided for @netJoin.
+  ///
+  /// In en, this message translates to:
+  /// **'Join'**
+  String get netJoin;
+
+  /// No description provided for @netCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy the code'**
+  String get netCopy;
+
+  /// No description provided for @netShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Send the code to your friends.'**
+  String get netShare;
+
+  /// No description provided for @netHost.
+  ///
+  /// In en, this message translates to:
+  /// **'Host'**
+  String get netHost;
+
+  /// No description provided for @netYou.
+  ///
+  /// In en, this message translates to:
+  /// **'you'**
+  String get netYou;
+
+  /// No description provided for @netStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get netStart;
+
+  /// No description provided for @netNeedMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for another player'**
+  String get netNeedMore;
+
+  /// No description provided for @netWaitHost.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the host to start.'**
+  String get netWaitHost;
+
+  /// No description provided for @netLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave the game'**
+  String get netLeave;
+
+  /// No description provided for @netConnecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting…'**
+  String get netConnecting;
+
+  /// No description provided for @netOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'The server cannot be reached. Check your connection.'**
+  String get netOffline;
+
+  /// No description provided for @netVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'The others have another version of the game. Update it everywhere.'**
+  String get netVersion;
+
+  /// No description provided for @netNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no such room. Check the code.'**
+  String get netNotFound;
+
+  /// No description provided for @netFull.
+  ///
+  /// In en, this message translates to:
+  /// **'The room is full.'**
+  String get netFull;
+
+  /// No description provided for @netRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'The game has already started.'**
+  String get netRunning;
+
+  /// No description provided for @netBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'The server is full, try again later.'**
+  String get netBusy;
+
+  /// No description provided for @netLost.
+  ///
+  /// In en, this message translates to:
+  /// **'The connection was lost.'**
+  String get netLost;
+
+  /// No description provided for @netOverTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The game is over'**
+  String get netOverTitle;
+
+  /// No description provided for @netDrifted.
+  ///
+  /// In en, this message translates to:
+  /// **'The game no longer runs the same for everyone. Better start again.'**
+  String get netDrifted;
+
+  /// No description provided for @netPlayerLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} left'**
+  String netPlayerLeft(String name);
+
+  /// No description provided for @netWaitingFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for {name}'**
+  String netWaitingFor(String name);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
