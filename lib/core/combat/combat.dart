@@ -400,6 +400,7 @@ class Combat {
 
   /// Wakes the player at the nearest bistro and takes the fine (plan M5).
   void _die(PlayerState p) {
+    if (identical(sim.law.arrest?.player, p)) sim.law.arrest = null;
     final v = sim.vehicleById(p.vehicleId);
     if (v != null) _crewOut(v.id);
     final (at, fine) = sim.shops.wake(p);

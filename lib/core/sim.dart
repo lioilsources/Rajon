@@ -40,6 +40,9 @@ class PlayerState with Knock {
   /// Seconds this player has been too far from the first one (plan Z6a).
   double apart = 0;
 
+  /// Seconds an officer has had hold of this player (plan Z3).
+  double held = 0;
+
   /// Sprint left, seconds; run dry it waits for [Balance.sprintRestart].
   double stamina = Balance.sprintTime;
   bool tired = false, sprinting = false;
@@ -300,6 +303,12 @@ class SimEvents extends ListBase<SimEvent> {
 
   /// Index of the player being stepped; null for the world's own doing.
   int? by;
+
+  /// Adds what concerns everybody, whoever is being stepped.
+  void toAll(SimEvent e) {
+    _events.add(e);
+    _by.add(null);
+  }
 
   /// Events of player [i] and of nobody in particular.
   List<SimEvent> of(int i) => [
@@ -631,7 +640,7 @@ class Sim implements TrafficHost, RailHost {
       if (job != null) jobs.command(players[i], job);
     }
     events.by = null;
-    jobs.step(players.first, intents.first.interact);
+    jobs.step(intents);
     influence.step();
     base.step();
     gang.step();

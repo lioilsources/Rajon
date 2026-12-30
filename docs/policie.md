@@ -31,6 +31,14 @@ Strážník u hráče pěšky (nebo u zastaveného auta) 0,8 s, nebo hráč pod 
 - **Uplatit:** cena 60–750 Kč, s vlivem ve čtvrti až o polovinu levnější, ve vlastní čtvrti ještě o 30 % levnější. Šance 90 % až 30 %, s vlivem vyšší. Nevyjde-li, peníze zůstanou a hledanost stoupne.
 - **Utéct:** hledanost +1 a 4 s náskok, kdy hráče nikdo nechytí.
 
+## Víc hráčů
+- Hledanost je společná (rozhodnutí 30. 12. 2026): čin jednoho platí pro všechny a hvězdy vidí každý.
+- Auta i strážníci jdou po nejbližším hráči. Nová auta a zátarasy se posílají za tím, kdo je nejblíž místu, kde policie naposledy někoho viděla (`Law.lastSeen`). Počet aut se s počtem hráčů nezvyšuje.
+- Hledanost klesá, jen když policie nevidí nikoho.
+- Zatčený je vždy jen jeden hráč najednou; panel vidí a odpovídá jen on (`Arrest.player`). Ostatní hrají dál a policie po nich jde.
+- Pokutu nebo úplatek platí zatčený a tím je čisto pro všechny. Útěk zvedne hledanost všem.
+- Po síti má na odpověď 15 s (`Balance.arrestAnswer`), pak se vzdá sám.
+
 ## Čtvrti
 - Ve vlastní čtvrti (vliv od 60) činy, které by daly jen hledanost 1, projdou.
 - Zabitý chodec ubere 6 vlivu ve čtvrti a 60 Kč odškodného.

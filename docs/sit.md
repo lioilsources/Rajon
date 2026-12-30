@@ -116,7 +116,10 @@ jednoho hráče.
   portrét zařízení neopustí.
 - Odpojení: ostatní hrají dál. Kdo ztratí spojení, končí; návrat do běžící hry zatím není.
 
-Omezení: hledanost, zatčení a postup zakázek se počítají podle prvního hráče.
+Hledanost je společná (`docs/policie.md`, Víc hráčů). Zakázka taky: vzít, zrušit i splnit ji může
+kdokoli, každý část, a plnou odměnu i pověst dostanou všichni.
+
+Omezení: parta chodí za prvním hráčem.
 
 Testy: `test/net/relay_game_test.dart` (dvě hry přes skutečný relay, potřebuje `npm ci` v `server/relay`) a průchod
 `integration_test/net_tour_test.dart` (na Macu musí běžet `cd server/relay && npm run dev`).

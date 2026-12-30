@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:rajon/core/balance.dart';
+import 'package:rajon/core/combat/combat.dart';
 import 'package:rajon/core/intent.dart';
+import 'package:rajon/core/law/law.dart';
 import 'package:rajon/core/look/recipe.dart';
 import 'package:rajon/core/net/lockstep.dart';
+import 'package:rajon/core/sim.dart';
 import 'package:rajon/core/vec2.dart';
 import 'package:rajon/game/input_scheme.dart';
 import 'package:rajon/game/map_assets.dart';
@@ -11,6 +15,7 @@ import 'package:rajon/game/net/net_session.dart';
 import 'package:rajon/game/rajon_game.dart';
 import 'package:rajon/main.dart' as app;
 import 'package:rajon/ui/game_screen.dart';
+import 'package:rajon/ui/hud.dart';
 
 /// A network game (plan Z6b): the app opens a room, a second player (played by this test
 /// in the same process) enters its code, both walk the streets and the second one leaves.
@@ -87,6 +92,57 @@ void main() {
     expect(find.byKey(const Key('netPlayers')), findsOneWidget);
     debugPrint('SHOT hra-po-siti');
     await run(hold.toDouble());
+
+    // Caught by the police: the same officer in both worlds, at the same tick.
+    Future<void> inBoth(void Function(Sim sim) change) async {
+      for (var i = 0; other.tick != game.net!.tick; i++) {
+        if (i > 600) fail('the worlds never stood at the same tick');
+        while (other.tick < game.net!.tick && other.step(press)) {}
+        if (other.tick != game.net!.tick) await tester.pump(const Duration(milliseconds: 16));
+      }
+      change(game.sim);
+      change(other.sim);
+    }
+
+    void officerBy(Sim sim, int player) {
+      final p = sim.players[player];
+      sim.law.crime(Crime.walkerKilled, p.pos, seen: true);
+      sim.combat.spawnActor(ActorKind.cop, p.pos + const Vec2(1, 0), hp: Balance.copHp);
+    }
+
+    // The second player is held: the level shows here too, the panel does not.
+    press = PlayerIntent.idle;
+    await inBoth((sim) => officerBy(sim, 1));
+    for (var i = 0; game.sim.law.arrest == null; i++) {
+      if (i > 60) fail('the second player was not caught');
+      await run(0.1);
+    }
+    expect(game.sim.law.arrest!.player, same(game.sim.players[1]));
+    await run(0.5);
+    expect(find.byType(WantedStars), findsOneWidget);
+    expect(find.byKey(const Key('arrestPanel')), findsNothing);
+    debugPrint('SHOT chycen-druhy');
+    await run(hold.toDouble());
+    press = const PlayerIntent(arrest: ArrestChoice.surrender);
+    await run(0.1);
+    press = PlayerIntent.idle;
+    await run(1);
+    expect(game.sim.law.wanted, 0);
+
+    // Now this device's player: the panel, and the answer reaches both worlds.
+    await inBoth((sim) => officerBy(sim, 0));
+    for (var i = 0; find.byKey(const Key('arrestPanel')).evaluate().isEmpty; i++) {
+      if (i > 60) fail('no arrest panel');
+      await run(0.1);
+    }
+    await run(0.5);
+    debugPrint('SHOT chycen');
+    await run(hold.toDouble());
+    await tester.tap(find.byKey(const Key('arrestSurrender')));
+    await run(1.5);
+    expect(find.byKey(const Key('arrestPanel')), findsNothing);
+    expect((game.sim.law.wanted, other.sim.law.wanted), (0, 0));
+    expect(bot.drifted, isEmpty);
 
     // The pause panel does not stop the others.
     final before = game.net!.tick;

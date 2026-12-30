@@ -17,15 +17,19 @@ enum Crime { speeding, carjack, gunfire, walkerHit, walkerKilled, copHit, copKil
 /// The player's answer when caught.
 enum ArrestChoice { surrender, bribe, flee }
 
-/// The player is caught: the level and what giving up or a bribe costs now.
+/// [player] is caught: the level and what giving up or a bribe costs now.
 class Arrest {
-  const Arrest(this.level, this.fine, this.bribe);
+  Arrest(this.player, this.level, this.fine, this.bribe);
 
+  final PlayerState player;
   final int level;
   final double fine, bribe;
+
+  /// Seconds left to answer.
+  double left = Balance.arrestAnswer;
 }
 
-/// A police car on its way to the player, with officers inside.
+/// A police car on its way to the nearest player, with officers inside.
 class Chase {
   Chase(this.vehicleId, this.riders);
 
@@ -57,6 +61,9 @@ class DistrictExit {
 /// Deeds raise a heat; the heat gives the wanted level 0–5. Out of sight of the police the
 /// level drops step by step. Police cars come along the roads, officers get out and run;
 /// from level 3 cars block the district's exits, from level 4 the police shoots.
+///
+/// All players share one level: what one does counts for everybody, every officer goes for the
+/// nearest player, and whoever is caught answers for all.
 class Law {
   Law(this.sim) : rng = Rng(sim.worldSeed ^ 0x2545F491) {
     _initExits();
@@ -68,7 +75,7 @@ class Law {
   int wanted = 0;
   double heat = 0;
 
-  /// Seconds the police has not seen the player.
+  /// Seconds the police has not seen any player.
   double unseen = 0;
 
   /// Seconds left in which the player cannot be caught (after running off).
@@ -77,8 +84,11 @@ class Law {
   /// The player has hurt an officer: the police shoots back whatever the level.
   bool armed = false;
 
-  /// Waiting for the player's answer.
+  /// Waiting for the caught player's answer; the police leaves that player alone meanwhile.
   Arrest? arrest;
+
+  /// Where the police last knew of a player: new cars and roadblocks go for whoever is nearest.
+  Vec2? lastSeen;
 
   /// Districts with a "Wanted" poster (by index), from level 3 until the level is back to 0.
   final Set<int> posters = {};
@@ -87,7 +97,7 @@ class Law {
   final List<Roadblock> blocks = [];
   final List<DistrictExit> exits = [];
 
-  double _gunCool = 0, _hitCool = 0, _speedCool = 0, _megaCool = 0, _hold = 0;
+  double _gunCool = 0, _hitCool = 0, _speedCool = 0, _megaCool = 0;
 
   static const double _dt = Balance.tickDt;
 
@@ -99,12 +109,35 @@ class Law {
 
   static int levelFor(double heat) => Balance.wantedHeat.where((h) => heat >= h).length;
 
+  /// Players the police can go for: all but the one being arrested.
+  List<PlayerState> get _free => [
+    for (final p in sim.players)
+      if (!identical(p, arrest?.player)) p,
+  ];
+
+  /// The nearest of [from] to [at]; the earlier one when equally near.
+  PlayerState _nearest(List<PlayerState> from, Vec2 at) {
+    var best = from.first;
+    var bestD = double.infinity;
+    for (final p in from) {
+      final d = (_body(p) - at).length;
+      if (d < bestD) {
+        best = p;
+        bestD = d;
+      }
+    }
+    return best;
+  }
+
+  /// Whom new cars and roadblocks are sent after.
+  PlayerState _quarry(List<PlayerState> from) => lastSeen == null ? from.first : _nearest(from, lastSeen!);
+
   // ---------------------------------------------------------------- deeds and witnesses
 
   /// A deed at [at]; counts when somebody saw (or, for gunfire, heard) it, or [seen] says so.
   /// Returns whether it counted.
   bool crime(Crime c, Vec2 at, {bool seen = false}) {
-    if (arrest != null || sim.players.isEmpty) return false;
+    if (_free.isEmpty) return false;
     switch (c) {
       case Crime.gunfire:
         if (_gunCool > 0) return false;
@@ -127,6 +160,7 @@ class Law {
     heat += add;
     if (c == Crime.copHit || c == Crime.copKilled) armed = true;
     unseen = 0;
+    lastSeen = at;
     final level = levelFor(heat);
     if (level > wanted) _setWanted(level);
     return true;
@@ -171,16 +205,20 @@ class Law {
       heat = 0;
       armed = false;
       posters.clear();
+      // The slate is clean: nobody has anything to answer for.
+      arrest = null;
       _dismiss();
     } else {
       heat = math.max(heat, Balance.wantedHeat[wanted - 1]);
       if (wanted < was) heat = Balance.wantedHeat[wanted - 1];
     }
     if (wanted >= Balance.roadblockLevel) {
-      final d = sim.influence.at(_body(sim.players.first));
+      final d = sim.influence.at(_body(_quarry(sim.players)));
       if (d >= 0) posters.add(d);
     }
-    sim.events.add(SimEvent(wanted > was ? SimEventKind.wantedUp : SimEventKind.wantedDown, amount: wanted.toDouble()));
+    sim.events.toAll(
+      SimEvent(wanted > was ? SimEventKind.wantedUp : SimEventKind.wantedDown, amount: wanted.toDouble()),
+    );
   }
 
   /// The workshop or the police station makes the slate clean.
@@ -198,13 +236,29 @@ class Law {
     if (_megaCool > 0) _megaCool -= _dt;
     if (grace > 0) grace = math.max(0, grace - _dt);
     if (sim.players.isEmpty) return;
-    final p = sim.players.first;
-    if (sim.tick % 15 == 0) _speeding(p);
-    if (sim.tick % 300 == 11 && sim.traffic.autoSpawn) _patrol(p);
-    if (wanted == 0 || arrest != null) return;
+    _waitForAnswer();
     if (sim.tick % 15 == 0) {
-      if (policeSees(_body(p), range: Balance.policeSight * sim.sightScale)) {
+      for (final (i, p) in sim.players.indexed) {
+        sim.events.by = i;
+        _speeding(p);
+      }
+      sim.events.by = null;
+    }
+    // One player's surroundings at a time.
+    if (sim.tick % 300 == 11 && sim.traffic.autoSpawn) {
+      _patrol(sim.players[(sim.tick ~/ 300) % sim.players.length]);
+    }
+    final free = _free;
+    if (wanted == 0 || free.isEmpty) return;
+    if (sim.tick % 15 == 0) {
+      final seen = [
+        for (final p in free)
+          if (policeSees(_body(p), range: Balance.policeSight * sim.sightScale)) p,
+      ];
+      // With one of the players in their hands they do not give up on the rest.
+      if (seen.isNotEmpty || arrest != null) {
         unseen = 0;
+        if (seen.isNotEmpty) lastSeen = _body(_quarry(seen));
       } else {
         unseen += 15 * _dt;
         if (unseen >= Balance.loseTime[wanted - 1]) {
@@ -215,13 +269,35 @@ class Law {
       }
     }
     if (sim.tick % 60 == 7) {
+      final p = _quarry(free);
       _sendChases(p);
       _roadblocks(p);
-      _dropLost(p);
+      _dropLost();
     }
-    _driveChases(p);
-    _catch(p);
-    _megaphone(p);
+    _driveChases(free);
+    for (final (i, p) in sim.players.indexed) {
+      if (identical(p, arrest?.player)) continue;
+      sim.events.by = i;
+      _catch(p);
+      _megaphone(p);
+    }
+    sim.events.by = null;
+  }
+
+  /// The caught player left the game, or has [Balance.arrestAnswer] seconds to choose.
+  void _waitForAnswer() {
+    final a = arrest;
+    if (a == null) return;
+    final i = sim.players.indexOf(a.player);
+    if (i < 0) {
+      arrest = null;
+      return;
+    }
+    a.left -= _dt;
+    if (a.left > 0) return;
+    sim.events.by = i;
+    answer(a.player, ArrestChoice.surrender);
+    sim.events.by = null;
   }
 
   Vec2 _body(PlayerState p) => sim.vehicleById(p.vehicleId)?.pos ?? p.pos;
@@ -258,8 +334,7 @@ class Law {
 
   // ---------------------------------------------------------------- police cars
 
-  int get _footCopsNear {
-    final at = _body(sim.players.first);
+  int _footCopsNear(Vec2 at) {
     return cops.where((a) => a.vehicleId == null && !a.guard && (a.pos - at).length < 60).length;
   }
 
@@ -268,9 +343,9 @@ class Law {
       final v = sim.vehicleById(c.vehicleId);
       return v == null || v.wreck || v.burning;
     });
-    final want = Balance.chaseCars[wanted] - (_footCopsNear > 0 ? 1 : 0);
-    if (chases.length >= want) return;
     final at = _body(p);
+    final want = Balance.chaseCars[wanted] - (_footCopsNear(at) > 0 ? 1 : 0);
+    if (chases.length >= want) return;
     // A patrol car about takes up the chase first.
     for (final v in sim.vehicles) {
       if (chases.length >= want) return;
@@ -289,6 +364,8 @@ class Law {
       final start = net.lanes[li].path.at(0);
       final d = (start - at).length;
       if (d < Balance.chaseFromMin || d > Balance.chaseFromMax) continue;
+      // Nor out of thin air beside somebody else.
+      if (sim.players.any((q) => !identical(q, p) && (start - _body(q)).length < Balance.chaseFromMin)) continue;
       final route = sim.traffic.routeTo(li, at, Balance.chaseStop);
       if (route == null) continue;
       var length = net.lanes[li].length;
@@ -341,16 +418,17 @@ class Law {
     c.next = c.route.isNotEmpty ? c.route.removeAt(0) : -1;
   }
 
-  void _driveChases(PlayerState p) {
-    final at = _body(p);
-    final pv = sim.vehicleById(p.vehicleId);
-    final playerSlow = pv == null || pv.speed.abs() < Balance.chaseSlowPlayer;
+  void _driveChases(List<PlayerState> free) {
     for (final c in List.of(chases)) {
       final v = sim.vehicleById(c.vehicleId);
       if (v == null || v.wreck) {
         chases.remove(c);
         continue;
       }
+      final p = _nearest(free, v.pos);
+      final at = _body(p);
+      final pv = sim.vehicleById(p.vehicleId);
+      final playerSlow = pv == null || pv.speed.abs() < Balance.chaseSlowPlayer;
       c.still = v.speed.abs() < 0.5 ? c.still + _dt : 0;
       final car = sim.traffic.carOf(v.id);
       final close = (v.pos - at).length < Balance.chaseStop;
@@ -384,14 +462,13 @@ class Law {
   }
 
   /// Officers left far behind go back to the station (they are taken off the map).
-  void _dropLost(PlayerState p) {
-    final at = _body(p);
+  void _dropLost() {
     final keep = {for (final b in blocks) ...b.cops};
     _combat.actors.removeWhere(
       (a) =>
           a.kind == ActorKind.cop &&
           !keep.contains(a) &&
-          (a.dead || (a.pos - at).length > Balance.copLose) &&
+          (a.dead || sim.players.every((q) => (a.pos - _body(q)).length > Balance.copLose)) &&
           sim.players.every((q) => (q.pos - a.pos).length > Balance.outOfView),
     );
   }
@@ -410,7 +487,9 @@ class Law {
     }
     chases.clear();
     blocks.clear();
-    _hold = 0;
+    for (final p in sim.players) {
+      p.held = 0;
+    }
   }
 
   // ---------------------------------------------------------------- roadblocks
@@ -492,10 +571,11 @@ class Law {
       return;
     }
     a.vehicleId = null;
-    if (sim.players.isEmpty) return;
-    final target = _body(sim.players.first);
+    if (wanted == 0) return;
+    final free = _free;
+    if (free.isEmpty) return;
+    final target = _body(_nearest(free, a.pos));
     final d = (target - a.pos).length;
-    if (wanted == 0 || arrest != null) return;
     // At a roadblock the officers stay by the car unless the player comes close.
     final chase = !a.guard || d < 30;
     final goal = chase ? target : a.home;
@@ -520,8 +600,9 @@ class Law {
   // ---------------------------------------------------------------- caught
 
   void _catch(PlayerState p) {
-    if (grace > 0) {
-      _hold = 0;
+    // One arrest at a time.
+    if (grace > 0 || arrest != null) {
+      p.held = 0;
       return;
     }
     final v = sim.vehicleById(p.vehicleId);
@@ -536,10 +617,10 @@ class Law {
       if (d < Balance.arrestWeakReach) weak = true;
     }
     final caught = (near && still) || (weak && p.hp < Balance.arrestHp);
-    _hold = caught ? _hold + _dt : 0;
-    if (_hold < Balance.arrestHold) return;
-    _hold = 0;
-    arrest = Arrest(wanted, fine(), bribePrice(at));
+    p.held = caught ? p.held + _dt : 0;
+    if (p.held < Balance.arrestHold) return;
+    p.held = 0;
+    arrest = Arrest(p, wanted, fine(), bribePrice(at));
     sim.events.add(SimEvent(SimEventKind.arrested, amount: wanted.toDouble()));
   }
 
@@ -563,10 +644,10 @@ class Law {
     return math.min(0.95, Balance.bribeChance[wanted - 1] + Balance.bribeInfluenceChance * share);
   }
 
-  /// The player's answer to [arrest].
+  /// The caught player's answer to [arrest]; anybody else's means nothing.
   void answer(PlayerState p, ArrestChoice choice) {
     final a = arrest;
-    if (a == null) return;
+    if (a == null || !identical(a.player, p)) return;
     switch (choice) {
       case ArrestChoice.surrender:
         arrest = null;
@@ -602,7 +683,7 @@ class Law {
     _setWanted(wanted + 1);
   }
 
-  /// Out of the car and in front of the nearest police station, the crew along.
+  /// Out of the car and in front of the nearest police station, the first player's crew along.
   void _toStation(PlayerState p) {
     Vec2? best;
     var bestD = double.infinity;
@@ -622,6 +703,8 @@ class Law {
       ..atHelm = false
       ..roof = null
       ..pos = nearestFree(_collision, best, Balance.personRadius, maxDist: 12);
+    // The crew follows the first player.
+    if (!identical(p, sim.players.first)) return;
     for (final c in _combat.crew) {
       if (c.guard) continue;
       c
@@ -656,6 +739,9 @@ class Law {
     addInt(rng.state);
     addInt(chases.length);
     addInt(blocks.length);
+    addInt(arrest == null ? -1 : sim.players.indexOf(arrest!.player));
+    addDouble(lastSeen?.x ?? 0);
+    addDouble(lastSeen?.y ?? 0);
   }
 
   Map<String, Object> toJson() => {'w': wanted, 'heat': heat, 'armed': armed, 'posters': posters.toList()..sort()};

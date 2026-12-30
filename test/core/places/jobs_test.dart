@@ -173,4 +173,46 @@ void main() {
     expect(sim.jobs.active, isNull);
     expect(p.money, money + offer.reward);
   });
+
+  test('the players share a job: another one finishes it and everybody is paid', () {
+    final (sim, car) = atDispatch();
+    sim.leashed = false;
+    offerUntil(sim, JobKind.deliver);
+    final a = sim.players.first;
+    final offer = take(sim, JobKind.deliver);
+    final b = sim.join()!;
+    final money = (a.money, b.money);
+    sim.events.clear();
+    b.pos = offer.a;
+    sim.step(const [PlayerIntent.idle, PlayerIntent.idle]);
+    expect(sim.jobs.active?.stage, 1);
+    b.pos = offer.b;
+    sim.step(const [PlayerIntent.idle, PlayerIntent.idle]);
+    expect(sim.jobs.active, isNull);
+    expect(a.vehicleId, car.id, reason: 'the first player never moved');
+    expect((a.money, b.money), (money.$1 + offer.reward, money.$2 + offer.reward));
+    expect((a.reputation, b.reputation), (Balance.repJob, Balance.repJob));
+    for (final i in [0, 1]) {
+      expect(sim.events.of(i).map((e) => e.kind), contains(SimEventKind.jobDone));
+    }
+  });
+
+  test('the second player plants the bomb, and it counts when one of them got away', () {
+    final (sim, _) = atDispatch();
+    sim.leashed = false;
+    offerUntil(sim, JobKind.bomb);
+    final offer = take(sim, JobKind.bomb);
+    final b = sim.join()!..pos = offer.a;
+    for (var t = 0; t < (Balance.jobPlantTime * 60).ceil() + 2; t++) {
+      sim.step(const [PlayerIntent.idle, PlayerIntent(interact: true)]);
+    }
+    expect(sim.jobs.active?.stage, 1);
+    final money = b.money;
+    b.pos = offer.a + const Vec2(30, 0);
+    for (var t = 0; t < (Balance.jobFuse * 60).ceil() + 2; t++) {
+      sim.step(const [PlayerIntent.idle, PlayerIntent.idle]);
+    }
+    expect(sim.jobs.active, isNull);
+    expect(b.money, money + offer.reward);
+  });
 }

@@ -281,9 +281,20 @@ class RajonGame extends FlameGame with KeyboardEvents {
     return (_netBuy = Completer()).future;
   }
 
+  /// One fixed step in which only [by] (by default this device's player) does something.
+  void _stepOne(PlayerIntent it, {PlayerState? by}) =>
+      sim.step([for (final p in sim.players) identical(p, by ?? self) ? it : PlayerIntent.idle]);
+
+  /// The police wait for an answer given on this device: over the network only its own player's,
+  /// else also the second player's.
+  Arrest? get arrestHere {
+    final a = sim.law.arrest;
+    return a != null && (net == null || identical(a.player, self)) ? a : null;
+  }
+
   SimEvent? _buyNow(ShopOrder order) {
     sim.events.clear();
-    sim.step([PlayerIntent(order: order)]);
+    _stepOne(PlayerIntent(order: order));
     SimEvent? out;
     for (final e in sim.events) {
       if (e.kind == SimEventKind.paid || e.kind == SimEventKind.refused) out = e;
@@ -302,7 +313,7 @@ class RajonGame extends FlameGame with KeyboardEvents {
       return null;
     }
     sim.events.clear();
-    sim.step([PlayerIntent(arrest: choice)]);
+    _stepOne(PlayerIntent(arrest: choice), by: sim.law.arrest?.player);
     SimEvent? out;
     for (final e in sim.events) {
       if (const {
@@ -317,7 +328,7 @@ class RajonGame extends FlameGame with KeyboardEvents {
     _out.play(_feel.frame(sim, sim.events, 0));
     if (out != null) lastEvent.value = out;
     sim.events.clear();
-    _arrestOpen = sim.law.arrest != null;
+    _arrestOpen = arrestHere != null;
     hudTick.value++;
     return out;
   }
@@ -329,7 +340,7 @@ class RajonGame extends FlameGame with KeyboardEvents {
       return;
     }
     sim.events.clear();
-    sim.step([PlayerIntent(job: c)]);
+    _stepOne(PlayerIntent(job: c));
     _out.play(_feel.frame(sim, sim.events, 0));
     if (sim.events.isNotEmpty) lastEvent.value = sim.events.last;
     sim.events.clear();
@@ -688,9 +699,8 @@ class RajonGame extends FlameGame with KeyboardEvents {
       if (shown.isNotEmpty) lastEvent.value = shown.last;
     }
     sim.events.clear();
-    if (sim.law.arrest == null) _arrestOpen = false;
-    // The police go after the first player; over the network the others get no panel.
-    if (sim.law.arrest != null && !_arrestOpen && myIndex == 0) {
+    if (arrestHere == null) _arrestOpen = false;
+    if (arrestHere != null && !_arrestOpen) {
       _arrestOpen = true;
       arrestAnswered = false;
       onArrest?.call();

@@ -305,4 +305,98 @@ void main() {
     expect(sim.toJson()['v'], Sim.saveVersion);
     expect((copy.law.wanted, copy.law.heat, copy.law.armed), (sim.law.wanted, sim.law.heat, true));
   });
+
+  group('several players share one level', () {
+    /// Two players [apart] metres from each other, free to roam as over the network.
+    (Sim, PlayerState, PlayerState) two({double apart = 40}) {
+      final sim = lawful()..leashed = false;
+      final a = sim.players.first..money = 2000;
+      final b = sim.join()!
+        ..money = 2000
+        ..pos = inView(sim, a.pos, apart);
+      sim.events.clear();
+      return (sim, a, b);
+    }
+
+    void step(Sim sim, double seconds, {PlayerIntent a = PlayerIntent.idle, PlayerIntent b = PlayerIntent.idle}) {
+      for (var i = 0; i < (seconds * Balance.ticksPerSecond).round(); i++) {
+        sim.step([a, b]);
+      }
+    }
+
+    /// An officer beside the second player at [level].
+    (Sim, PlayerState, PlayerState) secondCaught(int level) {
+      final (sim, a, b) = two();
+      sim.law.crime(Crime.carjack, a.pos, seen: true);
+      sim.law
+        ..wanted = level
+        ..heat = Balance.wantedHeat[level - 1];
+      sim.combat.spawnActor(ActorKind.cop, b.pos + const Vec2(1, 0), hp: Balance.copHp);
+      step(sim, 1);
+      expect(sim.law.arrest?.player, same(b));
+      return (sim, a, b);
+    }
+
+    test('an officer goes for whoever is nearest, not for the first player', () {
+      final (sim, _, b) = two();
+      sim.law.crime(Crime.walkerKilled, sim.players.first.pos, seen: true);
+      final cop = sim.combat.spawnActor(ActorKind.cop, inView(sim, b.pos, 8), hp: Balance.copHp);
+      final before = (cop.pos - b.pos).length;
+      step(sim, 0.5);
+      expect((cop.pos - b.pos).length, lessThan(before));
+      // Everybody hears of the level, whoever did it.
+      expect(sim.events.of(0).map((e) => e.kind), contains(SimEventKind.wantedUp));
+      expect(sim.events.of(1).map((e) => e.kind), contains(SimEventKind.wantedUp));
+    });
+
+    test('only the caught one is told and can answer; giving up clears the level for all', () {
+      final (sim, a, b) = secondCaught(2);
+      expect(sim.events.of(1).map((e) => e.kind), contains(SimEventKind.arrested));
+      expect(sim.events.of(0).map((e) => e.kind), isNot(contains(SimEventKind.arrested)));
+      final at = a.pos;
+      step(sim, 1 / 60, a: const PlayerIntent(arrest: ArrestChoice.surrender));
+      expect(sim.law.arrest, isNotNull, reason: "not the first player's to answer");
+      step(sim, 1 / 60, b: const PlayerIntent(arrest: ArrestChoice.surrender));
+      expect(sim.law.arrest, isNull);
+      expect(sim.law.wanted, 0);
+      expect((a.money, b.money), (2000, 2000 - Balance.arrestFine[1]));
+      expect((a.pos - at).length, lessThan(1), reason: 'only the caught one goes to the station');
+      final doors = world.sites.where((s) => s.role == SiteRole.police).map((s) => (s.door - b.pos).length);
+      expect(doors.reduce(math.min), lessThan(12));
+    });
+
+    test('while one is held the police still goes after the other', () {
+      final (sim, a, b) = secondCaught(2);
+      final cop = sim.combat.spawnActor(ActorKind.cop, inView(sim, a.pos, 10), hp: Balance.copHp);
+      final before = (cop.pos - a.pos).length;
+      step(sim, 0.5);
+      expect((cop.pos - a.pos).length, lessThan(before));
+      expect(sim.law.arrest?.player, same(b));
+    });
+
+    test('no answer in time is giving up; leaving the game ends the arrest', () {
+      final (sim, _, b) = secondCaught(1);
+      step(sim, Balance.arrestAnswer + 0.1);
+      expect(sim.law.arrest, isNull);
+      expect(sim.law.wanted, 0);
+      expect(b.money, 2000 - Balance.arrestFine[0]);
+      final (other, _, _) = secondCaught(1);
+      other.leave(1);
+      other.step(const [PlayerIntent.idle]);
+      expect(other.law.arrest, isNull);
+    });
+
+    test('the level drops only when nobody is seen', () {
+      final (sim, a, b) = two();
+      sim.law.crime(Crime.walkerKilled, a.pos, seen: true);
+      final level = sim.law.wanted;
+      // A car that stands and sees only the second player.
+      b.pos = inView(sim, a.pos, 70);
+      sim.addVehicle(VehicleKind.police, inView(sim, b.pos, 6), 0);
+      a.pos = hidden(sim, a.pos, 38);
+      sim.law.grace = 600;
+      step(sim, Balance.loseTime[level - 1] + 2);
+      expect(sim.law.wanted, greaterThanOrEqualTo(level));
+    });
+  });
 }
