@@ -14,7 +14,7 @@ import 'package:rajon/ui/game_screen.dart';
 
 /// A network game (plan Z6b): the app opens a room, a second player (played by this test
 /// in the same process) enters its code, both walk the streets and the second one leaves.
-/// Needs a relay on this Mac: `cd server/relay && go run .`
+/// Needs a relay on this Mac: `cd server/relay && npm ci && npm run dev`
 /// `SHOT <name>` marks screenshots.
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();

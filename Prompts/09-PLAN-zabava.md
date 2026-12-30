@@ -204,7 +204,7 @@ Druhý hráč se připojí ovladačem (počítač, tablet). Společná kamera ob
 
 - **Krok 0, podmínka všeho dalšího**: test, že stejný vstup dá stejný otisk stavu na iOS, Androidu, macOS, Windows a Linuxu (CI porovná otisky po 10 minutách hry). `sin`, `cos` a `sqrt` se mohou mezi platformami lišit; pokud se otisky rozejdou, jádro dostane vlastní tabulkové funkce.
 - Model: všichni simulují totéž a posílají si jen `PlayerIntent` (zpoždění vstupu 3 kroky), jednou za sekundu se porovná otisk stavu.
-- Server jen přeposílá: služba v Go na NAS, místnosti na kód, 2–8 hráčů. Bez účtů, jméno hráče jen v místnosti.
+- Server jen přeposílá: Cloudflare Worker (původně Go na NAS, domácí linka zdržovala), místnosti na kód, 2–8 hráčů. Bez účtů, jméno hráče jen v místnosti.
 
 ### 7.3 Režimy v pořadí
 
@@ -259,7 +259,7 @@ Loupež se nejdřív odehraje v panelu místa (časomíra, hluk, kořist), jako 
 | Z5b | motor, rachotina, sporťák, řazení | v0.12.1-alpha | hotovo (`docs/boj.md`) |
 | Z5c | pokřiky nepřátel | v0.12.1-alpha | hotovo (`docs/zvuk.md`) |
 | Z6a | dva hráči na jednom zařízení | v0.12.3-alpha | hotovo (`docs/gamepad.md`) |
-| Z6b | test shody platforem, síť, volná jízda a co-op | v0.13.0-alpha | |
+| Z6b | test shody platforem, síť, volná jízda a co-op | v0.13.0-alpha | hotovo (`docs/sit.md`) |
 | Z6c | režimy po jednom, první „Na špiona“ | průběžně | |
 | Z7 | zátah, volba čtvrti, prstence mapy | směr 1.0 | |
 
