@@ -23,6 +23,7 @@ import 'traffic/traffic.dart';
 import 'vec2.dart';
 import 'vehicle.dart';
 import 'weather.dart';
+import 'dmath.dart';
 
 /// One player's state. Players are a list (length one for now) so multiplayer
 /// can be added without a global "the player".
@@ -806,7 +807,7 @@ class Sim implements TrafficHost, RailHost {
     }
     final m = intent.move.clampedToUnit();
     if (jumpPress && p.jumpCooldown == 0) {
-      final dir = m.length > 0.1 ? m * (1 / m.length) : Vec2(math.sin(p.heading), -math.cos(p.heading));
+      final dir = m.length > 0.1 ? m * (1 / m.length) : Vec2(DMath.sin(p.heading), -DMath.cos(p.heading));
       final land = p.pos + dir * Balance.jumpDistance;
       p.jumpCooldown = Balance.jumpCooldown;
       if (r.contains(land, Balance.personRadius)) {
@@ -875,7 +876,7 @@ class Sim implements TrafficHost, RailHost {
 
   Vec2 _facing(PlayerState p, Vec2 move) {
     final m = move.clampedToUnit();
-    return m.length > 0.1 ? m * (1 / m.length) : Vec2(math.sin(p.heading), -math.cos(p.heading));
+    return m.length > 0.1 ? m * (1 / m.length) : Vec2(DMath.sin(p.heading), -DMath.cos(p.heading));
   }
 
   void _startRoll(PlayerState p, Vec2 move) {
@@ -1046,7 +1047,7 @@ class Sim implements TrafficHost, RailHost {
   }
 
   void _coast(VehicleState v) {
-    v.speed *= math.exp(-Balance.boatCoastDecay * _dt);
+    v.speed *= DMath.exp(-Balance.boatCoastDecay * _dt);
     physics.advance(v, _near(v), _dt);
   }
 
@@ -1074,7 +1075,7 @@ class Sim implements TrafficHost, RailHost {
     var bestD = double.infinity;
     for (var a = 0; a < 32; a++) {
       final ang = a / 32 * 2 * math.pi;
-      final dir = Vec2(math.sin(ang), -math.cos(ang));
+      final dir = Vec2(DMath.sin(ang), -DMath.cos(ang));
       final edge = _hullEdge(v, dir);
       for (var d = 0.5; d <= Balance.stepOffReach; d += 0.5) {
         final q = edge + dir * d;
@@ -1193,7 +1194,7 @@ class Sim implements TrafficHost, RailHost {
     final spec = Balance.vehicles[kind]!;
     // Slots fit a car; anything wider stands further onto the pavement (to the right of the slot).
     final out = math.max(0.0, (spec.width - Balance.vehicles[VehicleKind.sedan]!.width) / 2);
-    final pos = slot.pos + Vec2(math.cos(slot.heading), math.sin(slot.heading)) * out;
+    final pos = slot.pos + Vec2(DMath.cos(slot.heading), DMath.sin(slot.heading)) * out;
     final probe = VehicleState(id: -1, kind: kind, pos: pos, heading: slot.heading);
     for (final o in probe.circleOffsets) {
       if (!collision.isFree(probe.pos + probe.forward * o, spec.width / 2)) return false;
@@ -1208,7 +1209,7 @@ class Sim implements TrafficHost, RailHost {
   // ---------------------------------------------------------------- state
 
   /// atan2 with north = 0 and clockwise positive.
-  static double headingOf(Vec2 d) => math.atan2(d.x, -d.y);
+  static double headingOf(Vec2 d) => DMath.atan2(d.x, -d.y);
 
   /// Stable hash of the full simulation state, for determinism tests and save checks.
   int fingerprint() {

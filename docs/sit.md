@@ -26,6 +26,15 @@ flutter drive -d SIMULATOR --driver=test_driver/integration_test.dart --target=i
 python3 tool/sync/compare.py run/sync
 ```
 
-Testy na telefonech běží v debug režimu (JIT). Matematické funkce (`sin`, `cos`, `atan2`,
-`sqrt`) volá Dart z knihovny libm systému v JIT i AOT stejně, takže rozdíl mezi platformami
-ukáže i debug běh. Kdyby se otisky rozešly, jádro dostane vlastní funkce místo `dart:math`.
+Testy na telefonech běží v debug režimu (JIT). Matematické funkce `dart:math` volá Dart
+z knihovny libm systému v JIT i AOT stejně, takže rozdíl mezi platformami ukáže i debug běh.
+
+První běh v CI: Linux (x64, arm64), Windows a iOS se shodovaly, Android (bionic libm) se
+rozešel hned v prvním kroku, v části `vehicles`. Proto jádro bere `sin`, `cos`, `atan2`
+a `exp` z `lib/core/dmath.dart` (polynomy fdlibm, jen `+ - * /`) a mocniny násobením
+(`DMath.powInt`). `sqrt` zůstává z `dart:math`, IEEE 754 ho určuje přesně.
+`test/core/purity_test.dart` hlídá, že se `math.sin` a spol. do jádra nevrátí,
+`test/core/dmath_test.dart` drží přesnost a připnuté bity.
+
+`Sim.fingerprintParts()` rozdělí otisk po systémech; `.detail` soubory z CI ukážou
+části na začátku, otisk každého kroku první sekundy a části po ní.

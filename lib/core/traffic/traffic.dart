@@ -6,6 +6,7 @@ import '../vec2.dart';
 import '../vehicle.dart';
 import 'polyline.dart';
 import 'road_net.dart';
+import '../dmath.dart';
 
 /// What traffic needs from the rest of the simulation.
 abstract interface class TrafficHost {
@@ -492,7 +493,7 @@ class Traffic {
     // Intelligent driver model.
     final v0 = _limit(c);
     final v = c.speed;
-    var a = Balance.carAccel * (1 - math.pow(v / v0, 4).toDouble());
+    var a = Balance.carAccel * (1 - DMath.powInt(v / v0, 4));
     if (gap.isFinite) {
       if (gap <= 0.05) {
         a = -Balance.carBrakeMax;

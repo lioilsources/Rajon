@@ -8,6 +8,7 @@ import '../sim.dart';
 import '../vec2.dart';
 import '../vehicle.dart';
 import 'base.dart';
+import '../dmath.dart';
 
 /// What can be bought at a place (plan §8.6, prices from the prototype).
 enum ShopItem {
@@ -228,7 +229,7 @@ class Shops {
     final t = p.tierOf(handWeapons[i]);
     if (t >= Balance.weaponTierMax) return null;
     if (t + 1 == Balance.weaponTierMax && p.reputation < Balance.repTopTier) return null;
-    return (Balance.priceUpgrade[i] * math.pow(Balance.tierPriceGrowth, t)).roundToDouble();
+    return (Balance.priceUpgrade[i] * DMath.powInt(Balance.tierPriceGrowth, t)).roundToDouble();
   }
 
   /// The next magazine or reload tier of hand weapon [i] (plan Z5), on the same terms as
@@ -238,7 +239,7 @@ class Shops {
     final t = tiers[handWeapons[i]] ?? 0;
     if (t >= Balance.weaponTierMax) return null;
     if (t + 1 == Balance.weaponTierMax && p.reputation < Balance.repTopTier) return null;
-    return (prices[i] * math.pow(Balance.tierPriceGrowth, t)).roundToDouble();
+    return (prices[i] * DMath.powInt(Balance.tierPriceGrowth, t)).roundToDouble();
   }
 
   static bool _damaged(VehicleState v) => v.hp < v.spec.hp || v.burning || v.wear.any((w) => w > 0);

@@ -9,6 +9,7 @@ import '../rng.dart';
 import '../sim.dart';
 import '../traffic/traffic.dart';
 import '../vec2.dart';
+import '../dmath.dart';
 
 /// What the police cares about (plan Z3), in the order of [Balance.crimeHeat].
 enum Crime { speeding, carjack, gunfire, walkerHit, walkerKilled, copHit, copKilled }
@@ -460,7 +461,7 @@ class Law {
       final e = exits[i];
       final across = e.heading + math.pi / 2;
       final v = sim.addVehicle(VehicleKind.police, e.pos, across, fuel: 60)..fromTraffic = true;
-      final along = Vec2(math.sin(e.heading), -math.cos(e.heading));
+      final along = Vec2(DMath.sin(e.heading), -DMath.cos(e.heading));
       blocks.add(
         Roadblock(v.id, i, [
           _cop(nearestFree(_collision, e.pos + along * 3.5, Balance.personRadius, maxDist: 6), post: true),

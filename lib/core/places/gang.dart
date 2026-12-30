@@ -7,6 +7,7 @@ import '../rng.dart';
 import '../sim.dart';
 import '../vec2.dart';
 import 'base.dart';
+import '../dmath.dart';
 
 /// A raid on the way or under way.
 class Raid {
@@ -133,7 +134,7 @@ class Gang {
       final byCar = _sendCars(r);
       for (var k = byCar; k < r.size; k++) {
         final ang = rng.nextDouble() * 2 * math.pi;
-        _raider(r, r.at + Vec2(math.sin(ang), -math.cos(ang)) * Balance.raidSpawnDistance);
+        _raider(r, r.at + Vec2(DMath.sin(ang), -DMath.cos(ang)) * Balance.raidSpawnDistance);
       }
       sim.events.add(SimEvent(SimEventKind.raidStart, district: _districtId(r), atBase: r.onBase));
       return;
@@ -300,7 +301,7 @@ class Gang {
       final ang = k * 2 * math.pi / Balance.hqDefenders;
       final a = sim.combat.spawnActor(
         ActorKind.hostile,
-        seat + Vec2(math.sin(ang), -math.cos(ang)) * (4 + k % 3 * 3),
+        seat + Vec2(DMath.sin(ang), -DMath.cos(ang)) * (4 + k % 3 * 3),
         hp: Balance.hqHp,
         weapon: k.isEven ? WeaponKind.smg : WeaponKind.pistol,
       )..home = seat;
