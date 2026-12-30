@@ -16,8 +16,10 @@ bitově stejný stav. Proto test shody běží dřív než jakákoli síť.
   s `SYNC_SECONDS=600 SYNC_OUT=soubor` zapíše otisky.
 - `integration_test/sync_probe_test.dart`: stejný běh na telefonu, mapa z balíčku appky;
   otisky jdou přes `flutter drive` do `build/integration_response_data.json`.
-- `.github/workflows/sync.yml`: Linux x64 a arm64, Windows, macOS, Android emulátor (x86_64)
-  a iOS simulátor; `tool/sync/compare.py` je porovná a vypíše první sekundu, kde se liší.
+- `.github/workflows/sync.yml`: Linux x64 a arm64, Windows, Android emulátor (x86_64),
+  macOS na vlastním runneru M2 (`vars.IOS_RUNNER`, ne pro PR z forků) a volitelně
+  iOS simulátor na Macu GitHubu (ten se často nedočká runneru; simulátor na M2 nesmí).
+  `tool/sync/compare.py` je porovná a vypíše první sekundu, kde se liší.
   Běží u PR, které mění `lib/core`, a ručně.
 
 ```
