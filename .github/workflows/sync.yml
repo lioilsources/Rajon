@@ -33,7 +33,6 @@ jobs:
           - { name: linux-x64, os: ubuntu-latest }
           - { name: linux-arm64, os: ubuntu-24.04-arm }
           - { name: windows-x64, os: windows-latest }
-          - { name: macos-arm64, os: macos-15 }
 
     steps:
       - uses: actions/checkout@v5
@@ -111,8 +110,9 @@ jobs:
           name: sync-android-x64
           path: sync/android-x64.*
 
-  ios:
-    name: Sync ios-arm64 (simulator)
+  # One macOS runner for both Apple runs: hosted macOS runners are scarce.
+  apple:
+    name: Sync macos-arm64 + ios-arm64 (simulator)
     runs-on: macos-15
     timeout-minutes: 45
 
@@ -126,6 +126,11 @@ jobs:
           cache: true
 
       - run: flutter pub get
+
+      - name: Play 10 minutes on macOS
+        run: flutter test test/sync/sync_probe_test.dart
+        env:
+          SYNC_OUT: sync/macos-arm64.txt
 
       - name: Boot a simulator
         id: sim
@@ -145,13 +150,13 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: sync-ios-arm64
-          path: sync/ios-arm64.*
+          name: sync-apple
+          path: sync/
 
   compare:
     name: Compare fingerprints
     runs-on: ubuntu-latest
-    needs: [desktop, android, ios]
+    needs: [desktop, android, apple]
     if: always()
 
     steps:
