@@ -33,7 +33,7 @@ Boj
 - Podpora herních ovladačů (Backbone, Xbox, PlayStation, MFi): ruční brzda a smyk, ovládání menu i mapy.
 - Na počítači (macOS, Windows, Linux) na celou obrazovku s klávesnicí a myší.
 
-Bez internetu, bez reklam, bez sledování. Hra se ukládá jen v telefonu.
+Sám hraješ bez internetu, s kamarády po síti (2–8 hráčů na kód). Bez reklam, bez sledování. Hra se ukládá jen v telefonu.
 
 Mapová data © přispěvatelé OpenStreetMap (ODbL). Postavy, firmy a příběh jsou smyšlené.
 
@@ -70,7 +70,7 @@ Combat
 - Game controller support (Backbone, Xbox, PlayStation, MFi): handbrake and slides, menus and the map too.
 - On a computer (macOS, Windows, Linux): fullscreen with keyboard and mouse.
 
-No internet needed, no ads, no tracking. The game is saved only on your phone.
+Play alone without internet, or with friends over the network (2–8 players by a code). No ads, no tracking. The game is saved only on your phone.
 
 Map data © OpenStreetMap contributors (ODbL). Characters, businesses and story are fictional.
 

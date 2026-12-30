@@ -26,6 +26,7 @@ flutter run --profile -d macos              # lokálně vždy --profile
 - `lib/core/sync_probe.dart` test shody platforem pro hru po síti, `tool/sync/` porovnání (`docs/sit.md`).
 - `lib/core/net/` lockstep, `lib/game/net/` a `lib/ui/net_screen.dart` hra po síti. Po změně jádra nebo mapy `dart run tool/net/rules.dart`.
 - `server/relay/` přeposílání vstupů pro hru po síti v Go (`docs/sit.md`); testy `cd server/relay && go test -race ./...`.
+- `lib/game/measure.dart` anonymní statistiky a žádost o hodnocení (`docs/telemetry.md`).
 - `tool/audio/` výroba zvuků, hudby a hlášek do `assets/audio/` (`docs/zvuk.md`); `lib/game/feedback.dart` zvuk, hlášky a vibrace ze stavu hry, `radio.dart` rádio.
 
 ## Invarianty

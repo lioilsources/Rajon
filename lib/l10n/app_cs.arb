@@ -492,5 +492,9 @@
   "netOverTitle": "Hra skončila",
   "netDrifted": "Hra už neběží všem stejně. Radši začněte znovu.",
   "netPlayerLeft": "{name}: odchod ze hry",
-  "netWaitingFor": "Čeká se na: {name}"
+  "netWaitingFor": "Čeká se na: {name}",
+  "statsToggle": "Anonymní statistiky",
+  "statsHint": "Počty toho, co se používá, bez identifikátoru a osobních údajů.",
+  "rateApp": "Ohodnotit hru",
+  "contactAuthor": "Napsat autorovi"
 }

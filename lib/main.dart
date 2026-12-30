@@ -1,10 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:ol1n_telemetry/ol1n_telemetry.dart';
 
 import 'game/desktop_window.dart';
 import 'game/gamepad/orientation.dart';
 import 'game/gamepad/pad.dart';
 import 'game/input_scheme.dart';
+import 'game/measure.dart';
 import 'game/palette.dart';
 import 'game/portraits.dart';
 import 'l10n/app_localizations.dart';
@@ -21,7 +25,16 @@ Future<void> main() async {
   await Pad.start();
   // Portrait, or landscape with a controller (set before the first frame).
   await OrientationKeeper(Pad.reader).start();
+  unawaited(Measure.start(_language));
   runApp(const RajonApp());
+}
+
+/// The game's language on this device, as [RajonApp] resolves it.
+String _language() {
+  for (final l in WidgetsBinding.instance.platformDispatcher.locales) {
+    if (AppLocalizations.supportedLocales.any((s) => s.languageCode == l.languageCode)) return l.languageCode;
+  }
+  return 'en';
 }
 
 class RajonApp extends StatelessWidget {
@@ -36,6 +49,7 @@ class RajonApp extends StatelessWidget {
       onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
       debugShowCheckedModeBanner: false,
       navigatorKey: navigatorKey,
+      navigatorObservers: [TelemetryNavigatorObserver(screenRoutes)],
       // Screens and panels with a controller (G3).
       builder: (context, child) => PadNavigator(pad: Pad.reader, navigatorKey: navigatorKey, child: child!),
       localizationsDelegates: const [

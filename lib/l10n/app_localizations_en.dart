@@ -1628,4 +1628,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String netWaitingFor(String name) {
     return 'Waiting for $name';
   }
+
+  @override
+  String get statsToggle => 'Anonymous statistics';
+
+  @override
+  String get statsHint => 'Counts of what gets used, no identifier and nothing personal.';
+
+  @override
+  String get rateApp => 'Rate the game';
+
+  @override
+  String get contactAuthor => 'Write to the author';
 }

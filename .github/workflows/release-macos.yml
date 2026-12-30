@@ -30,7 +30,7 @@ jobs:
 
       - name: Build macOS (release)
         working-directory: .
-        run: flutter build macos --release
+        run: flutter build macos --release --dart-define=TELEMETRY_KEY=${{ secrets.TELEMETRY_KEY }} --dart-define=TELEMETRY_HOST=${{ secrets.TELEMETRY_HOST }}
 
       - name: Package as ZIP
         run: |

@@ -14,14 +14,15 @@ Spouští ji tag `v*`; postup vydání popisuje skill `release-flutter`. První 
    - Marketing URL: `https://olin.now/rajon`
    - Kategorie Games → Action, vedlejší Adventure.
    - Věkové hodnocení: střelba a výbuchy, auta srážející chodce. Počítej se 17+ (dotazník vyplnit pravdivě).
-   - App Privacy: „Data Not Collected“.
+   - App Privacy: jméno hráče ve hře po síti („Other User Content“, App Functionality, nepropojené s identitou, nesledování). S buildem, který má `TELEMETRY_KEY`, navíc Usage Data (Analytics, nepropojené, nesledování).
+   - Dostupnost: všechny země kromě pevninské Číny.
 4. TestFlight → Internal Testing → skupina `Alfa`, automatická distribuce zapnutá, přidat testery. Ověří `Distribution/scripts/asc-check.py`.
 
 ## Google Play
 
 1. Firemní účet, nová appka `com.ol1n.rajon`, rovnou produkční track (release jako koncept, dokud Olin neschválí odeslání).
 2. Upload keystore do `Distribution/Android/Rajon/upload-keystore.jks`.
-3. Zásady ochrany soukromí: odkaz výše. Data safety: nic se nesbírá ani nesdílí.
+3. Zásady ochrany soukromí: odkaz výše. Data safety: jméno hráče ve hře po síti (App functionality, dočasně, neukládá se, šifrováno při přenosu); s `TELEMETRY_KEY` navíc App interactions (Analytics). Dostupnost bez pevninské Číny.
 4. App content: bez reklam; cílová skupina 18+; IARC dotazník pravdivě (realistické násilí, počítej s PEGI 16).
 
 ## Firebase App Distribution
@@ -33,6 +34,15 @@ Appka `com.ol1n.rajon` pro iOS i Android v projektu Distribution, skupina tester
 ```
 <Dev>/Distribution/scripts/setup-gh-secrets.sh --repo lioilsources/Rajon --app Rajon
 ```
+
+## Anonymní statistiky a hodnocení
+
+1. `rajon` je v `apps.yaml` ve StoreMetrics.
+2. Klíč: `store-metrics telemetry key new rajon` na serveru, výstup do secrets `TELEMETRY_KEY` a adresa do `TELEMETRY_HOST` v tomto repu. Bez nich je měření vypnuté.
+3. Nejdřív formuláře obchodů (výše), pak klíč, pak vydání.
+4. Po založení appky v App Store Connect doplnit `appStoreId` v `lib/game/measure.dart`, jinak „Ohodnotit hru“ na iOS nemá kam vést.
+
+Co se posílá: `docs/telemetry.md`. Ol1n Pass: appka je v katalogu, nabízet se bude, až bude mít co placeného.
 
 ## GitHub Pages
 

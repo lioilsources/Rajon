@@ -1625,4 +1625,16 @@ class AppLocalizationsCs extends AppLocalizations {
   String netWaitingFor(String name) {
     return 'Čeká se na: $name';
   }
+
+  @override
+  String get statsToggle => 'Anonymní statistiky';
+
+  @override
+  String get statsHint => 'Počty toho, co se používá, bez identifikátoru a osobních údajů.';
+
+  @override
+  String get rateApp => 'Ohodnotit hru';
+
+  @override
+  String get contactAuthor => 'Napsat autorovi';
 }
