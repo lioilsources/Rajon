@@ -1,0 +1,9 @@
+# deploy.sh fills in the tunnel id. The credentials JSON sits next to it on the NAS
+# and must never be committed.
+tunnel: <TUNNEL-ID>
+credentials-file: /etc/cloudflared/<TUNNEL-ID>.json
+
+ingress:
+  - hostname: <HOSTNAME>
+    service: http://relay:8098
+  - service: http_status:404

@@ -1,0 +1,5 @@
+module github.com/lioilsources/rajon/server/relay
+
+go 1.26
+
+require github.com/coder/websocket v1.8.17
