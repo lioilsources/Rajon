@@ -17,7 +17,7 @@ services:
       RELAY_TRUST_PROXY: "1" # cloudflared sets CF-Connecting-IP
     read_only: true
     cap_drop: [ALL]
-    security_opt: ["no-new-privileges:true"]
+    # No no-new-privileges: Docker from snap then refuses to start the binary (EPERM).
     mem_limit: 128m
     healthcheck:
       test: ["CMD", "/relay", "check"]
@@ -39,6 +39,10 @@ services:
     networks: [rajon]
     depends_on: [relay]
 
+# Docker on the NAS has no free address pools left: the range comes from .env there.
 networks:
   rajon:
     name: rajon
+    ipam:
+      config:
+        - subnet: ${RELAY_SUBNET:?set it in .env, see .env.example}

@@ -37,7 +37,7 @@ flutter run --profile -d macos              # lokálně vždy --profile
 - Veřejné repo: žádné LAN IP, domovské cesty ani ID.
 
 ## Odchylky
-- CI má navíc joby `map-tools` (pytest stavby mapy v Pythonu) a `relay` (testy v Go).
+- CI má navíc joby `map-tools` (pytest stavby mapy v Pythonu) a `relay` (testy v Go); iOS build a `Sync macos` běží na vlastním runneru (`vars.IOS_RUNNER`).
 - Data OSM z výřezu BBBike místo Overpass API (Overpass hromadné dotazy odmítá).
 
 ## Kam dál
