@@ -170,7 +170,11 @@ class Minimap extends StatefulWidget {
     this.onTap,
     this.target,
     this.sim,
+    this.me,
   });
+
+  /// Index of this device's player; the first when null.
+  final int Function()? me;
 
   final MapAssets map;
   final ValueNotifier<Vec2> position;
@@ -219,7 +223,9 @@ class _MinimapState extends State<Minimap> {
           ),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(8),
-            child: CustomPaint(painter: _MinimapPainter(widget.map, widget.position, span, widget.target, widget.sim)),
+            child: CustomPaint(
+              painter: _MinimapPainter(widget.map, widget.position, span, widget.target, widget.sim, widget.me),
+            ),
           ),
         ),
       ),
@@ -228,13 +234,14 @@ class _MinimapState extends State<Minimap> {
 }
 
 class _MinimapPainter extends CustomPainter {
-  _MinimapPainter(this.map, this.position, this.span, this.target, this.sim) : super(repaint: position);
+  _MinimapPainter(this.map, this.position, this.span, this.target, this.sim, this.me) : super(repaint: position);
 
   final MapAssets map;
   final ValueNotifier<Vec2> position;
   final double span;
   final Vec2? Function()? target;
   final Sim Function()? sim;
+  final int Function()? me;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -260,7 +267,7 @@ class _MinimapPainter extends CustomPainter {
       if (shown(o)) SiteStyle.paintBadge(canvas, o, 6, s.role);
     }
     final world = sim?.call();
-    if (world != null) MapMarks.paint(canvas, MapMarks.of(world, position.value, span * 0.75), at);
+    if (world != null) MapMarks.paint(canvas, MapMarks.of(world, position.value, span * 0.75, me: me?.call() ?? 0), at);
     final t = target?.call();
     if (t != null) {
       var o = at(t);
@@ -272,8 +279,8 @@ class _MinimapPainter extends CustomPainter {
     if (world == null) {
       canvas.drawCircle(size.center(Offset.zero), 4, Paint()..color = Palette.accent);
     } else {
-      final me = MapMarks.self(world);
-      MapMarks.paintSelf(canvas, at(me.pos), me.heading);
+      final at0 = MapMarks.self(world, me?.call() ?? 0);
+      MapMarks.paintSelf(canvas, at(at0.pos), at0.heading);
     }
   }
 

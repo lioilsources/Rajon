@@ -897,5 +897,45 @@
   "pauseJoin": "Add player 2",
   "pauseJoinHint": "Plays on a controller; a second controller also joins with ≡.",
   "pauseLeave": "Remove player 2",
-  "joinNoPad": "Connect a controller for player 2."
+  "joinNoPad": "Connect a controller for player 2.",
+  "netTitle": "Play over the network",
+  "netIntro": "2–8 players in one Hanspaulka, everyone on their own device. One opens a room, the others enter its code.",
+  "netName": "Your name",
+  "netCreate": "Open a room",
+  "netCode": "Room code",
+  "netJoin": "Join",
+  "netCopy": "Copy the code",
+  "netShare": "Send the code to your friends.",
+  "netHost": "Host",
+  "netYou": "you",
+  "netStart": "Start",
+  "netNeedMore": "Waiting for another player",
+  "netWaitHost": "Waiting for the host to start.",
+  "netLeave": "Leave the game",
+  "netConnecting": "Connecting…",
+  "netOffline": "The server cannot be reached. Check your connection.",
+  "netVersion": "The others have another version of the game. Update it everywhere.",
+  "netNotFound": "There is no such room. Check the code.",
+  "netFull": "The room is full.",
+  "netRunning": "The game has already started.",
+  "netBusy": "The server is full, try again later.",
+  "netLost": "The connection was lost.",
+  "netOverTitle": "The game is over",
+  "netDrifted": "The game no longer runs the same for everyone. Better start again.",
+  "netPlayerLeft": "{name} left",
+  "@netPlayerLeft": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "netWaitingFor": "Waiting for {name}",
+  "@netWaitingFor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

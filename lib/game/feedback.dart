@@ -316,7 +316,8 @@ class FeedbackWatcher {
     _cool[c] = gap;
   }
 
-  FeedbackFrame frame(Sim sim, Iterable<SimEvent> events, double dt) {
+  /// [me] is the index of the player who listens.
+  FeedbackFrame frame(Sim sim, Iterable<SimEvent> events, double dt, {int me = 0}) {
     final out = FeedbackFrame();
     for (final k in _cool.keys.toList()) {
       _cool[k] = _cool[k]! - dt;
@@ -324,7 +325,7 @@ class FeedbackWatcher {
     _quipCool -= dt;
     _shoutCool -= dt;
     _idle += dt;
-    final p = sim.players.first;
+    final p = sim.players[me];
     final ear = p.pos;
 
     _weapons(sim, out, ear);

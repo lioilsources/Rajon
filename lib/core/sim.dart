@@ -1,3 +1,4 @@
+import 'dart:collection';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
@@ -291,6 +292,44 @@ class FerryState {
   double wait = Balance.ferryWait;
 }
 
+/// What happened since the last frame, and through whose hands. Over the network each
+/// device shows only its own player's messages (plan Z6b).
+class SimEvents extends ListBase<SimEvent> {
+  final List<SimEvent> _events = [];
+  final List<int?> _by = [];
+
+  /// Index of the player being stepped; null for the world's own doing.
+  int? by;
+
+  /// Events of player [i] and of nobody in particular.
+  List<SimEvent> of(int i) => [
+    for (final (k, e) in _events.indexed)
+      if (_by[k] == null || _by[k] == i) e,
+  ];
+
+  @override
+  int get length => _events.length;
+
+  /// Only shortens (a [clear]); [add] is the way to grow.
+  @override
+  set length(int n) {
+    _events.length = n;
+    _by.length = n;
+  }
+
+  @override
+  void add(SimEvent e) {
+    _events.add(e);
+    _by.add(by);
+  }
+
+  @override
+  SimEvent operator [](int i) => _events[i];
+
+  @override
+  void operator []=(int i, SimEvent e) => _events[i] = e;
+}
+
 /// The whole game simulation. Pure Dart, deterministic, fixed step.
 ///
 /// Rendering only reads it. Same seed + same intents = same [fingerprint].
@@ -371,7 +410,7 @@ class Sim implements TrafficHost, RailHost {
   int _nextVehicleId = 1;
 
   /// Events from the last steps; the caller drains them.
-  final List<SimEvent> events = [];
+  final SimEvents events = SimEvents();
 
   /// Steps run so far.
   int tick = 0;
@@ -576,11 +615,14 @@ class Sim implements TrafficHost, RailHost {
       if (v != null && v.spec.rail) p.pos = v.local(p.deckAlong, p.deckAcross);
     }
     for (var i = 0; i < players.length; i++) {
+      events.by = i;
       _stepPlayer(players[i], intents[i]);
       if (leashed && i > 0) _leash(players[i]);
     }
+    events.by = null;
     combat.step(intents);
     for (var i = 0; i < players.length; i++) {
+      events.by = i;
       final answer = intents[i].arrest;
       if (answer != null) law.answer(players[i], answer);
       final order = intents[i].order;
@@ -588,6 +630,7 @@ class Sim implements TrafficHost, RailHost {
       final job = intents[i].job;
       if (job != null) jobs.command(players[i], job);
     }
+    events.by = null;
     jobs.step(players.first, intents.first.interact);
     influence.step();
     base.step();

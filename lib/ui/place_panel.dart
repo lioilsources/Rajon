@@ -96,8 +96,7 @@ int? crewNameOf(ShopOrder o, Sim sim) {
 /// Roman numeral for an upgrade tier: tier 1 is "II".
 String tierMark(int tier) => const ['', 'II', 'III', 'IV'][tier.clamp(0, 3)];
 
-String itemName(AppLocalizations l, ShopOrder o, Sim sim) {
-  final p = sim.players.first;
+String itemName(AppLocalizations l, ShopOrder o, Sim sim, PlayerState p) {
   final crew = sim.combat.crew;
   final member = o.arg >= 0 && o.arg < crew.length ? crew[o.arg] : null;
   final record = o.arg >= 0 && o.arg < sim.combat.records.length ? sim.combat.records[o.arg] : null;
@@ -184,7 +183,7 @@ class PlaceButton extends StatelessWidget {
     return ValueListenableBuilder<int>(
       valueListenable: game.hudTick,
       builder: (context, _, _) {
-        final site = game.sim.shops.siteAt(game.sim.players.first);
+        final site = game.sim.shops.siteAt(game.self);
         if (site == null) return const SizedBox.shrink();
         return FilledButton.icon(
           key: const Key('placeButton'),
@@ -213,8 +212,9 @@ class PlacePanel extends StatefulWidget {
 class _PlacePanelState extends State<PlacePanel> {
   String? _note;
 
-  void _buy(ShopOrder o) {
-    final e = widget.game.buy(o);
+  Future<void> _buy(ShopOrder o) async {
+    final e = await widget.game.buy(o);
+    if (!mounted) return;
     final l = AppLocalizations.of(context);
     setState(() {
       _note = e == null
@@ -229,7 +229,7 @@ class _PlacePanelState extends State<PlacePanel> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final sim = widget.game.sim;
-    final p = sim.players.first;
+    final p = widget.game.self;
     final siteIndex = sim.world?.sites.indexOf(widget.site) ?? -1;
     final orders = widget.site.role == SiteRole.base
         ? baseOrders(sim, siteIndex)
@@ -302,7 +302,7 @@ class _PlacePanelState extends State<PlacePanel> {
                               final n? => Portrait(sim.wardrobe.crewFace(n), size: 28),
                               null => null,
                             },
-                      title: Text(itemName(l, o, sim), style: const TextStyle(color: Palette.text)),
+                      title: Text(itemName(l, o, sim, p), style: const TextStyle(color: Palette.text)),
                       trailing: Text(switch (sim.shops.price(p, o)) {
                         null => switch (sim.shops.reputationNeeded(p, o)) {
                           final r? => l.reputation(r.round().toString()),

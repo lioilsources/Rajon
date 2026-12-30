@@ -14,7 +14,8 @@ class ArrestPanel extends StatelessWidget {
   void _answer(BuildContext context, ArrestChoice c) {
     game.answerArrest(c);
     // Short of money for a bribe the offer stays; anything else closes the panel.
-    if (game.sim.law.arrest == null) Navigator.of(context).pop();
+    // Over the network the answer goes out with the next tick.
+    if (game.sim.law.arrest == null || game.net != null) Navigator.of(context).pop();
   }
 
   @override
@@ -22,7 +23,7 @@ class ArrestPanel extends StatelessWidget {
     final l = AppLocalizations.of(context);
     final a = game.sim.law.arrest;
     if (a == null) return const SizedBox.shrink();
-    final money = game.sim.players.first.money;
+    final money = game.self.money;
     final fine = a.fine.round().toString(), bribe = a.bribe.round().toString();
     final canBribe = money >= a.bribe;
     return SafeArea(

@@ -21,15 +21,15 @@ typedef MapSelf = ({Vec2 pos, double heading});
 class MapMarks {
   MapMarks._();
 
-  /// The first player, in a vehicle with the vehicle's heading.
-  static MapSelf self(Sim sim) {
-    final p = sim.players.first;
+  /// Player [me], in a vehicle with the vehicle's heading.
+  static MapSelf self(Sim sim, [int me = 0]) {
+    final p = sim.players[me];
     final v = sim.vehicleById(p.vehicleId);
     return v == null ? (pos: p.pos, heading: p.heading) : (pos: v.pos, heading: v.heading);
   }
 
   /// People within [reach] of [centre], walkers first so the rest draws on top.
-  static List<MapMark> of(Sim sim, Vec2 centre, double reach) {
+  static List<MapMark> of(Sim sim, Vec2 centre, double reach, {int me = 0}) {
     final out = <MapMark>[];
     bool near(Vec2 p) => (p - centre).length <= reach;
     for (final w in sim.pedestrians.walkers) {
@@ -50,7 +50,8 @@ class MapMarks {
         },
       ));
     }
-    for (final p in sim.players.skip(1)) {
+    for (final (i, p) in sim.players.indexed) {
+      if (i == me) continue;
       final pos = sim.vehicleById(p.vehicleId)?.pos ?? p.pos;
       if (near(pos)) out.add((pos: pos, kind: MarkKind.mate));
     }

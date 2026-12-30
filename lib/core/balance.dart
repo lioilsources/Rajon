@@ -1182,6 +1182,11 @@ abstract final class Balance {
   static const int maxNetPlayers = 8;
   static const int netTicksPerPacket = 3;
 
+  /// Input delay over the network: ticks added for an uneven line, and the most
+  /// it may ever be (half a second).
+  static const int netJitterTicks = 3;
+  static const int netDelayMax = 30;
+
   /// Metres apart before the second player is pulled back, and seconds apart until then.
   static const double coopLeash = 60, coopLeashTime = 4;
 

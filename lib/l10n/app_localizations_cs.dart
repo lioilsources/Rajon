@@ -1542,4 +1542,87 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get joinNoPad => 'Pro hráče 2 připoj ovladač.';
+
+  @override
+  String get netTitle => 'Hrát po síti';
+
+  @override
+  String get netIntro =>
+      '2–8 hráčů v jedné Hanspaulce, každý na svém zařízení. Jeden založí místnost, ostatní zadají její kód.';
+
+  @override
+  String get netName => 'Tvoje jméno';
+
+  @override
+  String get netCreate => 'Založit místnost';
+
+  @override
+  String get netCode => 'Kód místnosti';
+
+  @override
+  String get netJoin => 'Připojit';
+
+  @override
+  String get netCopy => 'Zkopírovat kód';
+
+  @override
+  String get netShare => 'Pošli kód kamarádům.';
+
+  @override
+  String get netHost => 'Zakladatel';
+
+  @override
+  String get netYou => 'ty';
+
+  @override
+  String get netStart => 'Spustit hru';
+
+  @override
+  String get netNeedMore => 'Čeká se na dalšího hráče';
+
+  @override
+  String get netWaitHost => 'Čeká se, až zakladatel spustí hru.';
+
+  @override
+  String get netLeave => 'Odejít ze hry';
+
+  @override
+  String get netConnecting => 'Připojuji…';
+
+  @override
+  String get netOffline => 'Server není dostupný. Zkontroluj připojení.';
+
+  @override
+  String get netVersion => 'Ostatní mají jinou verzi hry. Aktualizujte ji všude.';
+
+  @override
+  String get netNotFound => 'Taková místnost není. Zkontroluj kód.';
+
+  @override
+  String get netFull => 'Místnost je plná.';
+
+  @override
+  String get netRunning => 'Hra už začala.';
+
+  @override
+  String get netBusy => 'Server je plný, zkus to později.';
+
+  @override
+  String get netLost => 'Spojení se ztratilo.';
+
+  @override
+  String get netOverTitle => 'Hra skončila';
+
+  @override
+  String get netDrifted => 'Hra už neběží všem stejně. Radši začněte znovu.';
+
+  @override
+  String netPlayerLeft(String name) {
+    return '$name: odchod ze hry';
+  }
+
+  @override
+  String netWaitingFor(String name) {
+    return 'Čeká se na: $name';
+  }
 }

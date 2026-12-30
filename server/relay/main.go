@@ -13,6 +13,7 @@ import (
 	"os"
 	"os/signal"
 	"sync"
+	"sync/atomic"
 	"syscall"
 	"time"
 
@@ -24,7 +25,9 @@ type config struct {
 	maxRooms   int
 	maxPerIP   int
 	helloWait  time.Duration
-	silence    time.Duration // no message for this long: the player is gone
+	silence    time.Duration // nothing from a player for this long in a game: they are gone
+	loading    time.Duration // the same right after the start, while slow phones build the world
+	lobbyWait  time.Duration // the same in the lobby, where people leave the app to send the code
 	outBuffer  int
 	msgsPerSec float64
 	burst      float64
@@ -36,6 +39,8 @@ var defaults = config{
 	maxPerIP:   16,
 	helloWait:  5 * time.Second,
 	silence:    10 * time.Second,
+	loading:    30 * time.Second,
+	lobbyWait:  2 * time.Minute,
 	outBuffer:  1024,
 	msgsPerSec: 90,
 	burst:      300,
@@ -151,14 +156,16 @@ func (s *server) greet(ctx context.Context, conn *websocket.Conn, c *client) err
 
 func (s *server) read(ctx context.Context, conn *websocket.Conn, c *client) error {
 	tokens, last := s.cfg.burst, time.Now()
+	var seen atomic.Int64
+	seen.Store(last.UnixMilli())
+	go s.watch(ctx, c, &seen)
 	for {
-		rctx, cancel := context.WithTimeout(ctx, s.cfg.silence)
-		kind, data, err := conn.Read(rctx)
-		cancel()
+		kind, data, err := conn.Read(ctx)
 		if err != nil {
 			return err
 		}
 		now := time.Now()
+		seen.Store(now.UnixMilli())
 		tokens = min(s.cfg.burst, tokens+now.Sub(last).Seconds()*s.cfg.msgsPerSec) - 1
 		last = now
 		if tokens < 0 {
@@ -171,6 +178,30 @@ func (s *server) read(ctx context.Context, conn *websocket.Conn, c *client) erro
 		}
 		if err != nil {
 			return err
+		}
+	}
+}
+
+// watch disconnects a player who went silent: the others wait for their input.
+func (s *server) watch(ctx context.Context, c *client, seen *atomic.Int64) {
+	tick := time.NewTicker(min(time.Second, s.cfg.silence/2))
+	defer tick.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case now := <-tick.C:
+			limit := s.cfg.lobbyWait
+			switch running, loaded := c.room.playing(s.cfg.loading); {
+			case loaded:
+				limit = s.cfg.silence
+			case running:
+				limit = s.cfg.loading
+			}
+			if now.Sub(time.UnixMilli(seen.Load())) > limit {
+				c.stop()
+				return
+			}
 		}
 	}
 }

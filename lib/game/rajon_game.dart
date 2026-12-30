@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import '../core/net/lockstep.dart';
 import '../core/balance.dart';
 import '../core/combat/combat.dart';
 import '../core/fixed_step.dart';
@@ -79,20 +80,66 @@ class RajonGame extends FlameGame with KeyboardEvents {
     super.pauseEngine();
   }
 
-  RajonGame({required this.map, Sim? sim, DebugStats? stats, TouchInput? touch, PadReader? pad, PadReader? pad2})
-    : sim = sim ?? Sim(collision: map.collision, spawn: _spawn(map), world: map.world),
-      stats = stats ?? DebugStats(),
-      touch = touch ?? TouchInput(),
-      pad = pad ?? Pad.reader,
-      pad2 = pad2 ?? Pad.second {
+  /// Opens a panel over the game: it stops, except over the network, where the others
+  /// play on and only this player stands still.
+  void openPanel() {
+    if (net == null) return pauseEngine();
+    _panelOpen = true;
+    Pad.gameOwns.value = false;
+  }
+
+  void closePanel() {
+    if (net == null) return resumeEngine();
+    _panelOpen = false;
+    padResumed();
+    Pad.gameOwns.value = true;
+  }
+
+  bool _panelOpen = false;
+
+  RajonGame({
+    required this.map,
+    this.net,
+    Sim? sim,
+    DebugStats? stats,
+    TouchInput? touch,
+    PadReader? pad,
+    PadReader? pad2,
+  }) : sim = sim ?? newSim(map),
+       stats = stats ?? DebugStats(),
+       touch = touch ?? TouchInput(),
+       pad = pad ?? Pad.reader,
+       pad2 = pad2 ?? Pad.second {
     tiles = TileCache(map);
     renderer = WorldRenderer(tiles);
-    _rig = CameraRig(this.sim.players.first.pos);
+    _rig = CameraRig(self.pos);
     cameraPos.value = _rig.pos;
   }
 
   final MapAssets map;
   final Sim sim;
+
+  /// The game over the network (plan Z6b), or null when it runs on this device alone.
+  final Lockstep? net;
+
+  /// This device's own player and their index in [Sim.players].
+  int get myIndex => net?.myIndex ?? 0;
+  PlayerState get self => sim.players[myIndex];
+
+  /// Names of the players over the network, by index in [Sim.players].
+  List<String> netNames = const [];
+
+  /// How long the others' input has been missing, in seconds (the game stands still).
+  final ValueNotifier<double> netWait = ValueNotifier(0);
+
+  /// Purchases, jobs and answers for the next tick over the network.
+  ShopOrder? _netOrder;
+  JobCommand? _netJob;
+  ArrestChoice? _netArrest;
+
+  /// An answer to the police has been given and not played yet (over the network).
+  bool arrestAnswered = false;
+  Completer<SimEvent?>? _netBuy;
   final DebugStats stats;
   final TouchInput touch;
 
@@ -107,11 +154,12 @@ class RajonGame extends FlameGame with KeyboardEvents {
   PadFrame _pad2Frame = PadFrame.none;
 
   /// Two players on this device (plan Z6a).
-  bool get coop => sim.players.length > 1;
+  bool get coop => net == null && sim.players.length > 1;
 
   /// A second player joins with the second controller; with only one controller, it moves from
   /// the first player (who keeps touch, keyboard and mouse). False when there is none.
   bool joinSecond() {
+    if (net != null) return false;
     if (coop) return true;
     if (!pad2.connected && pad.connected) {
       final (id, name) = (pad.id!, pad.name);
@@ -207,12 +255,12 @@ class RajonGame extends FlameGame with KeyboardEvents {
 
   /// Debug stand-ins for the workshop and the bar (M5): plate, repair, hire.
   void debugArmor() {
-    final v = sim.vehicleById(sim.players.first.vehicleId);
+    final v = sim.vehicleById(self.vehicleId);
     if (v != null) sim.combat.armor(v);
   }
 
   void debugRepair() {
-    final v = sim.vehicleById(sim.players.first.vehicleId);
+    final v = sim.vehicleById(self.vehicleId);
     if (v != null) sim.combat.repair(v);
   }
 
@@ -222,7 +270,15 @@ class RajonGame extends FlameGame with KeyboardEvents {
 
   /// Buys at the place the player stands at: one fixed step with the order
   /// (the game is paused while a panel is open). Returns the outcome.
-  SimEvent? buy(ShopOrder order) {
+  /// Over the network the order goes with the next tick and the outcome comes later.
+  Future<SimEvent?> buy(ShopOrder order) {
+    if (net == null) return SynchronousFuture(_buyNow(order));
+    _netBuy?.complete(null);
+    _netOrder = order;
+    return (_netBuy = Completer()).future;
+  }
+
+  SimEvent? _buyNow(ShopOrder order) {
     sim.events.clear();
     sim.step([PlayerIntent(order: order)]);
     SimEvent? out;
@@ -237,6 +293,11 @@ class RajonGame extends FlameGame with KeyboardEvents {
 
   /// Answers the police (one fixed step, like [buy]); returns what came of it.
   SimEvent? answerArrest(ArrestChoice choice) {
+    if (net != null) {
+      _netArrest = choice;
+      arrestAnswered = true;
+      return null;
+    }
     sim.events.clear();
     sim.step([PlayerIntent(arrest: choice)]);
     SimEvent? out;
@@ -260,6 +321,10 @@ class RajonGame extends FlameGame with KeyboardEvents {
 
   /// Takes or drops a job at a dispatch (one fixed step, like [buy]).
   void jobCommand(JobCommand c) {
+    if (net != null) {
+      _netJob = c;
+      return;
+    }
     sim.events.clear();
     sim.step([PlayerIntent(job: c)]);
     _out.play(_feel.frame(sim, sim.events, 0));
@@ -277,6 +342,10 @@ class RajonGame extends FlameGame with KeyboardEvents {
 
   /// Screen height / width as the camera rig sees it (its width is the shorter side's).
   double get _rigAspect => size.x > 0 ? size.y / size.x * _wide : 2.0;
+
+  /// A new game on [map].
+  static Sim newSim(MapAssets map, {int seed = Balance.defaultWorldSeed}) =>
+      Sim(seed: seed, collision: map.collision, spawn: _spawn(map), world: map.world);
 
   static Vec2 _spawn(MapAssets map) =>
       nearestFree(map.collision, map.world.places['spawn'] ?? Vec2.zero, Balance.personRadius + 0.1);
@@ -304,13 +373,13 @@ class RajonGame extends FlameGame with KeyboardEvents {
     if (key == LogicalKeyboardKey.keyI) onPadInfo?.call();
     if (key == LogicalKeyboardKey.keyN && _driving) radio.step(1);
     if (key == LogicalKeyboardKey.keyF) {
-      final site = sim.shops.siteAt(sim.players.first);
+      final site = sim.shops.siteAt(self);
       if (site != null) onPadPlace?.call(site);
     }
   }
 
   bool get _driving {
-    final p = sim.players.first;
+    final p = self;
     return p.vehicleId != null && p.atHelm;
   }
 
@@ -319,7 +388,7 @@ class RajonGame extends FlameGame with KeyboardEvents {
 
   /// Street names while driving a road vehicle, refreshed a few times a second.
   void _streetNames() {
-    final p = sim.players.first;
+    final p = self;
     final car = sim.vehicleById(p.vehicleId);
     if (car == null || !p.atHelm || car.spec.boat || car.spec.rail) {
       renderer
@@ -358,7 +427,7 @@ class RajonGame extends FlameGame with KeyboardEvents {
 
   /// Taps lock the aim or clear it; a double tap fires there once.
   void _readTaps() {
-    final player = sim.players.first;
+    final player = self;
     if (_lockActor != null && (_lockActor!.dead || !sim.combat.actors.contains(_lockActor))) _lockActor = null;
     if (_lockPoint != null && (_lockPoint! - player.pos).length > Balance.aimReach * 1.6) _lockPoint = null;
     if (size.x <= 0) {
@@ -386,7 +455,7 @@ class RajonGame extends FlameGame with KeyboardEvents {
   /// Ignores controller buttons held now until released (call when a panel closes).
   void padResumed() => padControls.block(pad.buttons);
 
-  PadMode get _padMode => _padModeOf(sim.players.first);
+  PadMode get _padMode => _padModeOf(self);
 
   PadMode _padModeOf(PlayerState p) {
     final v = sim.vehicleById(p.vehicleId);
@@ -404,11 +473,11 @@ class RajonGame extends FlameGame with KeyboardEvents {
     padControls.invertAim = Settings.padInvertAim.value;
     final f = padControls.read(pad.axes, pad.buttons, _padMode);
     if (f.active && !padActive.value) padActive.value = true;
-    final atDoor = f.interact && !_padFrame.interact ? sim.shops.siteAt(sim.players.first) : null;
+    final atDoor = f.interact && !_padFrame.interact ? sim.shops.siteAt(self) : null;
     _padFrame = f;
     // L2 locks onto the nearest foe while held, and lets go on release.
     if (f.lock && !_padLocked) {
-      _lockActor = sim.combat.foeNear(sim.players.first.pos, Balance.padLockReach);
+      _lockActor = sim.combat.foeNear(self.pos, Balance.padLockReach);
       _lockPoint = null;
     } else if (!f.lock && _padLocked) {
       _lockActor = null;
@@ -431,7 +500,7 @@ class RajonGame extends FlameGame with KeyboardEvents {
     padControls2.invertAim = Settings.padInvertAim.value;
     final f = padControls2.read(pad2.axes, pad2.buttons, coop ? _padModeOf(sim.players[1]) : PadMode.foot);
     _pad2Frame = coop ? f : PadFrame.none;
-    if (f.pause) coop ? onPadPause?.call() : joinSecond();
+    if (f.pause) coop || net != null ? onPadPause?.call() : joinSecond();
   }
 
   /// The second player's intent, from their controller only. Places' panels stay the first's.
@@ -459,6 +528,36 @@ class RajonGame extends FlameGame with KeyboardEvents {
     );
   }
 
+  /// What goes out over the network: the controls (none while a panel is open) and
+  /// whatever was decided in a panel.
+  PlayerIntent _netIntent() {
+    final it = _panelOpen ? PlayerIntent.idle : _intent();
+    final out = _netOrder == null && _netJob == null && _netArrest == null
+        ? it
+        : PlayerIntent(order: _netOrder, job: _netJob, arrest: _netArrest);
+    _netOrder = null;
+    _netJob = null;
+    _netArrest = null;
+    return out;
+  }
+
+  /// Runs up to [steps] ticks with the others; stops where somebody's input is missing.
+  int _stepNet(Lockstep net, int steps, double dt) {
+    var ran = 0;
+    while (ran < steps && net.waitingFor.isEmpty) {
+      net.step(_netIntent());
+      _fireAt = null;
+      ran++;
+    }
+    netWait.value = steps > 0 && ran == 0 ? netWait.value + dt : (ran > 0 ? 0 : netWait.value);
+    for (final e in sim.events.of(myIndex)) {
+      if (e.kind != SimEventKind.paid && e.kind != SimEventKind.refused) continue;
+      _netBuy?.complete(e);
+      _netBuy = null;
+    }
+    return ran;
+  }
+
   PlayerIntent _intent() {
     final k = _keys.intent(driving: _driving);
     final g = _padFrame;
@@ -473,7 +572,7 @@ class RajonGame extends FlameGame with KeyboardEvents {
     // Keyboard keys win at the controls; else the controller's triggers, else the touch stick.
     final padDrives = k.throttle == null && g.throttle != null && touch.move.length == 0;
     // A at a place's door opens the panel instead of acting in the world.
-    final atDoor = sim.shops.siteAt(sim.players.first) != null;
+    final atDoor = sim.shops.siteAt(self) != null;
     final padInteract = g.interact && !atDoor;
     // The wheel: one notch is one press, held for this frame only.
     final wheel = touch.wheel;
@@ -521,7 +620,7 @@ class RajonGame extends FlameGame with KeyboardEvents {
     look = look + _padFrame.look * max;
     // Locked on with L2: the camera keeps the player and the foe in view.
     final foe = _lockActor;
-    if (_padLocked && foe != null && !_driving) look = look + (foe.pos - sim.players.first.pos) * 0.5;
+    if (_padLocked && foe != null && !_driving) look = look + (foe.pos - self.pos) * 0.5;
     if (look.length > max) look = look * (max / look.length);
     if (_keyLook.length > max) _keyLook = _keyLook * (max / _keyLook.length);
     return look;
@@ -539,7 +638,7 @@ class RajonGame extends FlameGame with KeyboardEvents {
     _readTaps();
     _readPad();
     _readPad2();
-    var intent = _intent();
+    var intent = net == null ? _intent() : PlayerIntent.idle;
     final fly = flyMode.value;
     // Hit stop: a few frames frozen after a blow lands; that time is not made up for.
     if (_hitStop > 0) {
@@ -548,7 +647,8 @@ class RajonGame extends FlameGame with KeyboardEvents {
     } else {
       _stepsRun = _stepper.advance(dt);
     }
-    for (var i = 0; i < _stepsRun; i++) {
+    if (net case final net?) _stepsRun = _stepNet(net, _stepsRun, dt);
+    for (var i = 0; i < _stepsRun && net == null; i++) {
       sim.dayNight = Settings.dayNight.value;
       sim.weatherOn = Settings.weather.value;
       sim.step([fly ? PlayerIntent.idle : intent, if (coop) fly ? PlayerIntent.idle : _intent2()]);
@@ -558,9 +658,12 @@ class RajonGame extends FlameGame with KeyboardEvents {
         intent = _intent();
       }
     }
-    for (final e in sim.events) {
+    // Over the network only what this player did or everyone can see.
+    final events = net == null ? sim.events : sim.events.of(myIndex);
+    for (final e in events) {
       if (e.kind == SimEventKind.punch || e.kind == SimEventKind.takedown) {
-        _hitStop = Balance.hitStopFrames;
+        // Standing still for a blow would hold up the others.
+        if (net == null) _hitStop = Balance.hitStopFrames;
         _shake = Balance.shakeTime;
       }
     }
@@ -569,18 +672,26 @@ class RajonGame extends FlameGame with KeyboardEvents {
     _streetNames();
     renderer.jobTarget = sim.jobs.active?.target ?? sim.gang.target;
     _watch.stop();
-    _out.play(_feel.frame(sim, sim.events, dt));
+    _out.play(_feel.frame(sim, events, dt, me: myIndex));
     radio.update(driving: _driving && !fly);
-    if (sim.events.isNotEmpty) {
-      final shown = sim.events.where((e) => !_silentEvents.contains(e.kind));
+    if (events.isNotEmpty) {
+      final shown = events.where(
+        (e) =>
+            !_silentEvents.contains(e.kind) &&
+            // Over the network the leaver is told by name (netPlayerLeft).
+            !(net != null && e.kind == SimEventKind.playerLeft),
+      );
       if (shown.isNotEmpty) lastEvent.value = shown.last;
-      sim.events.clear();
     }
-    if (sim.law.arrest != null && !_arrestOpen) {
+    sim.events.clear();
+    if (sim.law.arrest == null) _arrestOpen = false;
+    // The police go after the first player; over the network the others get no panel.
+    if (sim.law.arrest != null && !_arrestOpen && myIndex == 0) {
       _arrestOpen = true;
+      arrestAnswered = false;
       onArrest?.call();
     }
-    final p = sim.players.first;
+    final p = self;
     final car = sim.vehicleById(p.vehicleId);
     if (fly) {
       _flyCam =

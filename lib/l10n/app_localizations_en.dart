@@ -1545,4 +1545,87 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get joinNoPad => 'Connect a controller for player 2.';
+
+  @override
+  String get netTitle => 'Play over the network';
+
+  @override
+  String get netIntro =>
+      '2–8 players in one Hanspaulka, everyone on their own device. One opens a room, the others enter its code.';
+
+  @override
+  String get netName => 'Your name';
+
+  @override
+  String get netCreate => 'Open a room';
+
+  @override
+  String get netCode => 'Room code';
+
+  @override
+  String get netJoin => 'Join';
+
+  @override
+  String get netCopy => 'Copy the code';
+
+  @override
+  String get netShare => 'Send the code to your friends.';
+
+  @override
+  String get netHost => 'Host';
+
+  @override
+  String get netYou => 'you';
+
+  @override
+  String get netStart => 'Start';
+
+  @override
+  String get netNeedMore => 'Waiting for another player';
+
+  @override
+  String get netWaitHost => 'Waiting for the host to start.';
+
+  @override
+  String get netLeave => 'Leave the game';
+
+  @override
+  String get netConnecting => 'Connecting…';
+
+  @override
+  String get netOffline => 'The server cannot be reached. Check your connection.';
+
+  @override
+  String get netVersion => 'The others have another version of the game. Update it everywhere.';
+
+  @override
+  String get netNotFound => 'There is no such room. Check the code.';
+
+  @override
+  String get netFull => 'The room is full.';
+
+  @override
+  String get netRunning => 'The game has already started.';
+
+  @override
+  String get netBusy => 'The server is full, try again later.';
+
+  @override
+  String get netLost => 'The connection was lost.';
+
+  @override
+  String get netOverTitle => 'The game is over';
+
+  @override
+  String get netDrifted => 'The game no longer runs the same for everyone. Better start again.';
+
+  @override
+  String netPlayerLeft(String name) {
+    return '$name left';
+  }
+
+  @override
+  String netWaitingFor(String name) {
+    return 'Waiting for $name';
+  }
 }

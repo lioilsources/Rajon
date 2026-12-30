@@ -206,8 +206,10 @@ class Combat {
   void step(List<PlayerIntent> intents) {
     _tick++;
     for (var i = 0; i < sim.players.length; i++) {
+      sim.events.by = i;
       _player(sim.players[i], intents[i]);
     }
+    sim.events.by = null;
     _impacts();
     _shots();
     _mines();

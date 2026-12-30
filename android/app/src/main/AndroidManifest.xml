@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Playing over the network (docs/sit.md). -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="rajon"
         android:name="${applicationName}"
