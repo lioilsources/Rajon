@@ -8,7 +8,7 @@ Mobilní akční hra shora (iOS, Android, na výšku) na skutečné mapě Hanspa
 flutter analyze && flutter test            # gate před pushem
 flutter test integration_test -d <device>   # start appky na zařízení
 flutter run --profile -d macos              # lokálně vždy --profile
-.venv/bin/python -m pytest -q tool/map/tests tool/avatar/tests # mapa (docs/map-format.md), atributy
+.venv/bin/python -m pytest -q tool/map/tests tool/avatar/tests tool/sync # mapa (docs/map-format.md), atributy
 ```
 
 ## Mapa
@@ -23,6 +23,7 @@ flutter run --profile -d macos              # lokálně vždy --profile
 - `lib/game/figure/` figurky shora, `lib/ui/figure_lab_screen.dart` dílna figurek, `lib/core/look/` recept, šatna a obsazení, `tool/avatar/` atributy a portréty z Avataru (`docs/figurka.md`).
 - `tool/map/` stavba mapy z OSM (Python), `data/osm/` snímek a ruční doplňky, `assets/map/` výstup.
 - `lib/game/gamepad/` herní ovladač a druhý hráč, `lib/ui/pad_navigator.dart` panely ovladačem (`docs/gamepad.md`).
+- `lib/core/sync_probe.dart` test shody platforem pro hru po síti, `tool/sync/` porovnání (`docs/sit.md`).
 - `tool/audio/` výroba zvuků, hudby a hlášek do `assets/audio/` (`docs/zvuk.md`); `lib/game/feedback.dart` zvuk, hlášky a vibrace ze stavu hry, `radio.dart` rádio.
 
 ## Invarianty

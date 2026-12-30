@@ -55,7 +55,7 @@ jobs:
         run: pip install -r tool/map/requirements.txt
 
       - name: Test
-        run: python -m pytest -q tool/map/tests tool/avatar/tests
+        run: python -m pytest -q tool/map/tests tool/avatar/tests tool/sync
 
   build-android-debug:
     name: Android Debug Build
