@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'balance.dart';
 import 'map/collision_map.dart';
 import 'vec2.dart';
+import 'dmath.dart';
 
 /// Being thrown back and stunned (plan Z2a): players, hostiles, crew, the police and walkers.
 /// A stunned body slides with its push, which dies out, and does nothing else.
@@ -33,7 +34,7 @@ mixin Knock {
     if (stunLeft <= 0) return false;
     stunLeft = math.max(0, stunLeft - dt);
     if (slide && push.length > 0.05) pos = collision.move(pos, pos + push * dt, Balance.personRadius);
-    push = push * math.exp(-Balance.pushDecay * dt);
+    push = push * DMath.exp(-Balance.pushDecay * dt);
     if (stunLeft == 0) {
       push = Vec2.zero;
       down = false;

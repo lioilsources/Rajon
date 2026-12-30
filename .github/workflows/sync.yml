@@ -1,0 +1,209 @@
+# Plan Z6b, step 0: the same scripted 10 minutes of play must give the same state
+# fingerprints on every platform, or lockstep multiplayer cannot work (docs/sit.md).
+name: Sync
+
+on:
+  pull_request:
+    paths:
+      - 'lib/core/**'
+      - 'assets/map/world.bin'
+      - 'test/sync/**'
+      - 'integration_test/sync_probe_test.dart'
+      - 'tool/sync/**'
+      - '.github/workflows/sync.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'lib/core/**'
+      - 'assets/map/world.bin'
+  workflow_dispatch:
+
+env:
+  SYNC_SECONDS: '600'
+
+jobs:
+  desktop:
+    name: Sync ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: linux-x64, os: ubuntu-latest }
+          - { name: linux-arm64, os: ubuntu-24.04-arm }
+          - { name: windows-x64, os: windows-latest }
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: subosito/flutter-action@v2
+        if: matrix.name != 'linux-arm64'
+        with:
+          flutter-version: '3.50.x'
+          channel: stable
+          cache: true
+
+      # Flutter ships no Linux arm64 archive: run the SDK from git there.
+      - name: Flutter from git (Linux arm64)
+        if: matrix.name == 'linux-arm64'
+        run: |
+          git clone --depth 1 -b stable https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+
+      - run: flutter pub get
+
+      - name: Play 10 minutes
+        run: flutter test test/sync/sync_probe_test.dart
+        env:
+          SYNC_OUT: sync/${{ matrix.name }}.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sync-${{ matrix.name }}
+          path: sync/${{ matrix.name }}.*
+
+  android:
+    name: Sync android-x64 (emulator)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.x'
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+
+      - name: Play 10 minutes on the emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: flutter drive -d emulator-5554 --driver=test_driver/integration_test.dart --target=integration_test/sync_probe_test.dart --dart-define=SYNC_SECONDS=${{ env.SYNC_SECONDS }}
+
+      - name: Extract fingerprints
+        run: |
+          mkdir -p sync
+          python3 -c "import json; print(json.load(open('build/integration_response_data.json'))['sync'])" > sync/android-x64.txt
+          python3 -c "import json; print(json.load(open('build/integration_response_data.json'))['detail'])" > sync/android-x64.detail
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sync-android-x64
+          path: sync/android-x64.*
+
+  # macOS on the self-hosted M2 (vars.IOS_RUNNER) when the repo has one: hosted macOS
+  # runners queue until GitHub cancels the job. Never for pull requests from forks, which
+  # must not run code on our machine. No simulator here: simulators run only on the MacBook.
+  macos:
+    name: Sync macos-arm64
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ${{ fromJSON(vars.IOS_RUNNER || '"macos-15"') }}
+    timeout-minutes: 30
+
+    steps:
+      # Self-hosted only: pub cache inside this runner instance, not the Mac owner's home.
+      - name: Self-hosted environment
+        if: runner.environment == 'self-hosted'
+        run: echo "PUB_CACHE=$(dirname "$RUNNER_TEMP")/_cache/pub" >> "$GITHUB_ENV"
+
+      - uses: actions/checkout@v5
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.x'
+          channel: stable
+          # The SDK stays on the self-hosted disk; uploading it as a cache ran into the timeout.
+          cache: ${{ runner.environment != 'self-hosted' }}
+
+      - run: flutter pub get
+
+      - name: Play 10 minutes
+        run: flutter test test/sync/sync_probe_test.dart
+        env:
+          SYNC_OUT: sync/macos-arm64.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sync-macos-arm64
+          path: sync/macos-arm64.*
+
+  # Optional: a hosted macOS runner may never come; when it does, it must agree.
+  ios:
+    name: Sync ios-arm64 (simulator, optional)
+    runs-on: macos-15
+    timeout-minutes: 45
+    continue-on-error: true
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.x'
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+
+      - name: Boot a simulator
+        id: sim
+        run: |
+          udid=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k,v in d.items() if 'iOS' in k for x in v if x['name'].startswith('iPhone')))")
+          xcrun simctl boot "$udid"
+          echo "udid=$udid" >> "$GITHUB_OUTPUT"
+
+      - name: Play 10 minutes on the simulator
+        run: flutter drive -d ${{ steps.sim.outputs.udid }} --driver=test_driver/integration_test.dart --target=integration_test/sync_probe_test.dart --dart-define=SYNC_SECONDS=${{ env.SYNC_SECONDS }}
+
+      - name: Extract fingerprints
+        run: |
+          mkdir -p sync
+          python3 -c "import json; print(json.load(open('build/integration_response_data.json'))['sync'])" > sync/ios-arm64.txt
+          python3 -c "import json; print(json.load(open('build/integration_response_data.json'))['detail'])" > sync/ios-arm64.detail
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sync-ios-arm64
+          path: sync/ios-arm64.*
+
+  compare:
+    name: Compare fingerprints
+    runs-on: ubuntu-latest
+    needs: [desktop, android, macos, ios]
+    if: always()
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: sync-*
+          path: sync
+          merge-multiple: true
+
+      - name: Compare
+        run: |
+          python3 tool/sync/compare.py sync | tee -a "$GITHUB_STEP_SUMMARY"
+          for f in sync/*.detail; do echo "== $f"; cat "$f"; done
+          for r in linux-x64 linux-arm64 windows-x64 android-x64 macos-arm64; do
+            [ -f "sync/$r.txt" ] || { echo "missing run: $r" | tee -a "$GITHUB_STEP_SUMMARY"; exit 1; }
+          done

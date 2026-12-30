@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:rajon/core/balance.dart';
 import 'package:rajon/core/rng.dart';
+import 'package:rajon/core/dmath.dart';
 
 /// Seasons of the game year, in their order (M8).
 enum Season { spring, summer, autumn, winter }
@@ -35,7 +36,7 @@ class Calendar {
 
   /// How wintry the daylight is: 1 at the winter solstice (start of winter),
   /// -1 at the summer one, 0 at the equinoxes.
-  double get winterness => math.cos(2 * math.pi * (year - 0.75));
+  double get winterness => DMath.cos(2 * math.pi * (year - 0.75));
 }
 
 /// Weather: the sky, how strong it is, and snow on the ground (M8).

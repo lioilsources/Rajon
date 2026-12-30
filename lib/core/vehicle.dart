@@ -5,6 +5,7 @@ import 'combat/weapons.dart';
 import 'map/collision_map.dart';
 import 'map/world_data.dart';
 import 'vec2.dart';
+import 'dmath.dart';
 
 /// One vehicle in the world: parked, driven, or a ferry on its own.
 class VehicleState {
@@ -124,8 +125,8 @@ class VehicleState {
   }
 
   VehicleSpec get spec => Balance.vehicles[kind]!;
-  Vec2 get forward => Vec2(math.sin(heading), -math.cos(heading));
-  Vec2 get right => Vec2(math.cos(heading), math.sin(heading));
+  Vec2 get forward => Vec2(DMath.sin(heading), -DMath.cos(heading));
+  Vec2 get right => Vec2(DMath.cos(heading), DMath.sin(heading));
 
   /// Collision circles along the length: radius and offsets from the centre.
   double get circleRadius => spec.width / 2;
@@ -171,7 +172,7 @@ enum ZoneState { whole, dented, broken }
 (double throttle, double steer) stickDrive(VehicleState v, Vec2 stick) {
   final m = math.min(1.0, stick.length);
   if (m == 0) return (0, 0);
-  final want = math.atan2(stick.x, -stick.y);
+  final want = DMath.atan2(stick.x, -stick.y);
   final diff = wrapAngle(want - v.heading);
   if (diff.abs() <= Balance.stickReverseAngle) {
     return (m, (diff / Balance.stickSteerAngle).clamp(-1.0, 1.0));
@@ -252,12 +253,12 @@ class VehiclePhysics {
     final gs = hb ? g * Balance.handbrakeGrip : g;
     if (gs >= 1) {
       // Dry road: a slide left by the handbrake straightens quickly.
-      v.slide *= math.exp(-Balance.slideRecoverDry * dt);
+      v.slide *= DMath.exp(-Balance.slideRecoverDry * dt);
       if (v.slide.abs() < 1e-3) v.slide = 0;
     } else {
       // The car turns, its travel lags behind and catches up with the grip there is.
       v.slide = wrapAngle(v.slide - wrapAngle(v.heading - before));
-      v.slide *= math.exp(-Balance.slideRecover * gs / (1 - gs) * dt);
+      v.slide *= DMath.exp(-Balance.slideRecover * gs / (1 - gs) * dt);
     }
     if (throttle.abs() > 0.2 && v.speed.abs() > 3) {
       v.fuel = math.max(0, v.fuel - s.fuelUse * Balance.fuelUseFactor * dt * throttle.abs());
@@ -272,7 +273,7 @@ class VehiclePhysics {
     final dist = v.speed * dt;
     final r = v.circleRadius;
     final steps = math.max(1, (dist.abs() / (r * 0.6)).ceil());
-    final dir = v.slide == 0 ? v.forward : Vec2(math.sin(v.heading + v.slide), -math.cos(v.heading + v.slide));
+    final dir = v.slide == 0 ? v.forward : Vec2(DMath.sin(v.heading + v.slide), -DMath.cos(v.heading + v.slide));
     v.blocked = false;
     v.hitAt = null;
     v.hitOther = null;

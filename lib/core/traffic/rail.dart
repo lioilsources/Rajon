@@ -7,6 +7,7 @@ import '../vec2.dart';
 import '../vehicle.dart';
 import 'polyline.dart';
 import 'road_net.dart';
+import '../dmath.dart';
 
 /// What the rail traffic needs from the simulation.
 abstract interface class RailHost {
@@ -321,7 +322,7 @@ class Rail {
       final front = line.path.at(s), back = line.path.at(s - c.spec.length);
       c.pos = line.path.at(mid);
       final d = front - back;
-      if (d.length > 0.01) c.heading = math.atan2(d.x, -d.y);
+      if (d.length > 0.01) c.heading = DMath.atan2(d.x, -d.y);
       c.speed = t.speed;
       s -= c.spec.length + Balance.railCarGap;
     }

@@ -7,6 +7,7 @@ import '../map/world_data.dart';
 import '../sim.dart';
 import '../vec2.dart';
 import '../vehicle.dart';
+import '../dmath.dart';
 
 /// What can be built at a base (M9b; the wall with raids in M9c); prices in [Balance.baseUpgradePrice].
 enum BaseUpgrade { turret, medic, garage, wall }
@@ -66,7 +67,7 @@ class Base {
   Vec2 guardPost(int k) {
     final door = place!.door;
     final ang = k * 2.1;
-    return door + Vec2(math.sin(ang), -math.cos(ang)) * Balance.guardSpread;
+    return door + Vec2(DMath.sin(ang), -DMath.cos(ang)) * Balance.guardSpread;
   }
 
   /// The turret and the medic, once a step.

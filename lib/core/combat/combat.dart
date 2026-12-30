@@ -12,6 +12,7 @@ import '../traffic/pedestrians.dart';
 import '../vec2.dart';
 import '../vehicle.dart';
 import 'weapons.dart';
+import '../dmath.dart';
 
 part 'melee.dart';
 
@@ -366,7 +367,7 @@ class Combat {
       final len = d.length;
       if (len > bestD || len < 0.1) continue;
       final cos = (d.x * dir.x + d.y * dir.y) / len;
-      if (cos < math.cos(Balance.aimCone)) continue;
+      if (cos < DMath.cos(Balance.aimCone)) continue;
       if (!lineOfSight(from, a.pos)) continue;
       best = a;
       bestD = len;
@@ -448,7 +449,7 @@ class Combat {
     var d = dir;
     if (spec.spread > 0) {
       final a = (rng.nextDouble() * 2 - 1) * spec.spread * steadier;
-      final c = math.cos(a), s = math.sin(a);
+      final c = DMath.cos(a), s = DMath.sin(a);
       d = Vec2(d.x * c - d.y * s, d.x * s + d.y * c);
     }
     final shotKind = switch (kind) {
@@ -924,7 +925,7 @@ class Combat {
     final p = sim.players.first;
     final at = nearestFree(
       _collision,
-      p.pos - Vec2(math.sin(p.heading), -math.cos(p.heading)) * 1.5,
+      p.pos - Vec2(DMath.sin(p.heading), -DMath.cos(p.heading)) * 1.5,
       Balance.personRadius,
       maxDist: 6,
     );
@@ -1144,7 +1145,7 @@ class Combat {
     final s = a.stroll;
     if (s == null || (s - a.pos).length < 0.5) {
       final ang = rng.nextDouble() * 2 * math.pi;
-      a.stroll = a.home + Vec2(math.sin(ang), -math.cos(ang)) * (rng.nextDouble() * 12);
+      a.stroll = a.home + Vec2(DMath.sin(ang), -DMath.cos(ang)) * (rng.nextDouble() * 12);
       a.strollWait = 1 + rng.nextDouble() * 3;
       return;
     }
@@ -1280,7 +1281,7 @@ class Combat {
           final ang = rng.nextDouble() * 2 * math.pi;
           final at = nearestFree(
             _collision,
-            pa.centre + Vec2(math.sin(ang), -math.cos(ang)) * 2.5,
+            pa.centre + Vec2(DMath.sin(ang), -DMath.cos(ang)) * 2.5,
             Balance.personRadius,
             maxDist: 8,
           );

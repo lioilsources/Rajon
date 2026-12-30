@@ -5,6 +5,7 @@ import '../map/road_graph.dart';
 import '../vec2.dart';
 import '../vehicle.dart' show wrapAngle;
 import 'polyline.dart';
+import '../dmath.dart';
 
 enum Turn { straight, right, left, uturn }
 
@@ -444,10 +445,10 @@ class RoadNet {
         if (o1 == null || o2 == null) continue;
         final off = (o1 + o2) / 2;
         final half = gap / 2;
-        final dist = math.min(off / math.max(math.sin(half), 0.2), off * 3);
+        final dist = math.min(off / math.max(DMath.sin(half), 0.2), off * 3);
         final bis = h1 + half;
-        final corner = g.nodes[n].pos + Vec2(math.sin(bis), -math.cos(bis)) * dist;
-        final trim = math.max(0.0, dist * math.cos(half)) + 0.2;
+        final corner = g.nodes[n].pos + Vec2(DMath.sin(bis), -DMath.cos(bis)) * dist;
+        final trim = math.max(0.0, dist * DMath.cos(half)) + 0.2;
         (atA1 ? trimStart : trimEnd)[s1] = trim;
         (atA2 ? trimStart : trimEnd)[s2] = trim;
         corners.add((s1, atA1, corner, s2, atA2));
@@ -517,7 +518,7 @@ class RoadNet {
   }
 
   /// Heading: 0 north, clockwise.
-  static double _heading(Vec2 d) => math.atan2(d.x, -d.y);
+  static double _heading(Vec2 d) => DMath.atan2(d.x, -d.y);
 
   static double heading(Vec2 d) => _heading(d);
 

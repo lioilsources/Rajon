@@ -6,6 +6,7 @@ import '../map/world_data.dart';
 import '../rng.dart';
 import '../sim.dart';
 import '../vec2.dart';
+import '../dmath.dart';
 
 /// The five jobs of the prototype (plan §8.7), placed on the real map,
 /// [clear]: drive the gang out of a corner of its district (M9c), a fourth offer, and
@@ -222,7 +223,7 @@ class Jobs {
             sim.combat
                 .spawnActor(
                   ActorKind.hostile,
-                  o.a + Vec2(math.sin(ang), -math.cos(ang)) * 4,
+                  o.a + Vec2(DMath.sin(ang), -DMath.cos(ang)) * 4,
                   hp: Balance.hostileHp * _repShare(Balance.repHostileBonus),
                 )
                 .id,
@@ -347,7 +348,7 @@ class Jobs {
           final ang = r.nextDouble() * 2 * math.pi;
           sim.combat.spawnActor(
             ActorKind.hostile,
-            vip.pos + Vec2(math.sin(ang), -math.cos(ang)) * Balance.jobWaveDistance,
+            vip.pos + Vec2(DMath.sin(ang), -DMath.cos(ang)) * Balance.jobWaveDistance,
           );
         }
         if (j.timer <= 0) _pay(p, o.reward);

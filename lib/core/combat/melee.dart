@@ -7,7 +7,7 @@ extension _Melee on Combat {
     final target = it.fireAt ?? it.aimPoint;
     if (target != null && (target - p.pos).length > 0.3) return Combat._unit(target - p.pos);
     final d = it.aimDir;
-    return d != null && d.length > 0.2 ? Combat._unit(d) : Vec2(math.sin(p.heading), -math.cos(p.heading));
+    return d != null && d.length > 0.2 ? Combat._unit(d) : Vec2(DMath.sin(p.heading), -DMath.cos(p.heading));
   }
 
   /// [q] lies within [reach] of [from] and [cone] of [dir], with nothing in between.
@@ -16,7 +16,7 @@ extension _Melee on Combat {
     if (!Combat._near(q, from, reach)) return false;
     final len = d.length;
     if (len > reach) return false;
-    if (len > 1e-6 && (d.x * dir.x + d.y * dir.y) / len < math.cos(cone)) return false;
+    if (len > 1e-6 && (d.x * dir.x + d.y * dir.y) / len < DMath.cos(cone)) return false;
     return lineOfSight(from, q);
   }
 
@@ -144,8 +144,8 @@ extension _Melee on Combat {
     final len = d.length;
     if (len < 1e-6) return false;
     // The back points against the facing (0 = north, clockwise).
-    final bx = -math.sin(heading), by = math.cos(heading);
-    return (d.x * bx + d.y * by) / len >= math.cos(Balance.takedownCone);
+    final bx = -DMath.sin(heading), by = DMath.cos(heading);
+    return (d.x * bx + d.y * by) / len >= DMath.cos(Balance.takedownCone);
   }
 
   /// A hostile sees [q] ahead of it, or anywhere while alerted.
@@ -154,7 +154,7 @@ extension _Melee on Combat {
     final d = q - a.pos;
     final len = d.length;
     if (len < 1e-6) return true;
-    return (d.x * math.sin(a.heading) - d.y * math.cos(a.heading)) / len >= math.cos(Balance.hostileFront);
+    return (d.x * DMath.sin(a.heading) - d.y * DMath.cos(a.heading)) / len >= DMath.cos(Balance.hostileFront);
   }
 
   /// Gunfire alerts the hostiles that hear it.
