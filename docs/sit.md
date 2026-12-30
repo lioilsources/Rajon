@@ -40,3 +40,44 @@ a `exp` z `lib/core/dmath.dart` (polynomy fdlibm, jen `+ - * /`) a mocniny náso
 
 `Sim.fingerprintParts()` rozdělí otisk po systémech; `.detail` soubory z CI ukážou
 části na začátku, otisk každého kroku první sekundy a části po ní.
+
+## Relay (`server/relay`)
+
+Služba v Go, která jen přeposílá. Hru nepočítá, nic neukládá, nemá účty a jména hráčů
+nepíše do logu. Místnost má kód o 5 znacích a 2–8 hráčů. Běžící hra nikoho dalšího nepřijme.
+
+Spojení je WebSocket na `/ws`. Řídicí zprávy jsou JSON, vstupy binární:
+
+| Směr | Zpráva | Význam |
+|---|---|---|
+| hráč → | `hello` `{v, sim, room, name, info}` | první zpráva; prázdné `room` založí místnost; `sim` je verze pravidel, musí být u všech stejná; `info` (vzhled) relay nečte |
+| → hráč | `room` `{code, you, host, players}` | kdo je v místnosti a které místo mám já |
+| hostitel → | `start` `{data}` | spustí hru; `data` (semínko, zpoždění) dostanou všichni |
+| hráč → | binárně `u32 první krok, u8 počet, vstupy` | kroky musí navazovat, jinak relay hráče odpojí |
+| → hráč | binárně `u8 místo` + totéž | vstupy ostatních |
+| obojí | `hash` `{tick, fp}` | otisk stavu; porovnávají ho hráči |
+| → hráč | `left` `{slot, tick, host}` | hráč odešel; `tick` je první krok bez jeho vstupu |
+| obojí | `ping` / `pong` | měření odezvy |
+
+Odchod čísluje relay, protože jen on ví, které kroky hráče předal dál. Všichni tak přestanou
+s jeho vstupem počítat ve stejném kroku a hra se nerozejde. Kdo 10 s nic nepošle, odchází.
+Odmítnutí přijde jako důvod v uzavření spojení: `version`, `notFound`, `full`, `running`,
+`busy`, `bad`.
+
+```
+cd server/relay && go test -race ./...     # testy
+go run .                                   # místně na :8098
+deploy/deploy.sh                           # na NAS (Docker Compose, Cloudflare Tunnel)
+```
+
+## Lockstep v jádře (`lib/core/net`)
+
+- `intent_codec.dart`: vstup hráče na bajty (klid 3 bajty). Páčky se zaokrouhlí, proto
+  i odesílatel hraje dekódovaný vstup, ne původní. Cizí data ověřuje a vadná odmítne.
+- `lockstep.dart`: krok se spočítá, až když jsou k dispozici vstupy všech. Vlastní vstup platí
+  o `delay` kroků později. Tři kroky jdou v jednom paketu. Jednou za sekundu se porovná
+  otisk stavu a rozdíl se ohlásí (`onDesync`). O spojení nic neví.
+- Po síti neplatí svázání hráčů na 60 m (`Sim.leashed`), každý má svou kameru.
+
+`test/core/net/lockstep_test.dart` hraje tři zařízení na nepravidelné lince včetně odchodu
+jednoho hráče. Spojení s relayem a obrazovka místnosti zatím chybí.

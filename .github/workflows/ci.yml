@@ -57,6 +57,30 @@ jobs:
       - name: Test
         run: python -m pytest -q tool/map/tests tool/avatar/tests tool/sync
 
+  # Deviation from the Distribution template: the multiplayer relay (server/relay) is Go.
+  relay:
+    name: Relay tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server/relay
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: server/relay/go.mod
+          cache-dependency-path: server/relay/go.sum
+
+      - name: Vet
+        run: go vet ./...
+
+      - name: Test
+        run: go test -race ./...
+
   build-android-debug:
     name: Android Debug Build
     runs-on: ubuntu-latest

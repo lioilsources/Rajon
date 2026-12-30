@@ -1,0 +1,44 @@
+# Rajón relay on the NAS, reachable only through its Cloudflare Tunnel.
+# No ports are published on the host. Deploy from the Mac: deploy/deploy.sh
+name: rajon
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: "5m", max-file: "2" }
+
+services:
+  relay:
+    build: .
+    image: rajon-relay:latest
+    container_name: rajon-relay
+    restart: unless-stopped
+    environment:
+      RELAY_ADDR: ":8098"
+      RELAY_TRUST_PROXY: "1" # cloudflared sets CF-Connecting-IP
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 128m
+    healthcheck:
+      test: ["CMD", "/relay", "check"]
+      interval: 60s
+      timeout: 5s
+    logging: *logging
+    networks: [rajon]
+
+  # config.yml and the tunnel credentials live in ./cloudflared/ on the NAS only.
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: rajon-cloudflared
+    restart: unless-stopped
+    command: tunnel --no-autoupdate --config /etc/cloudflared/config.yml run
+    volumes:
+      - ./cloudflared:/etc/cloudflared:ro
+    mem_limit: 128m
+    logging: *logging
+    networks: [rajon]
+    depends_on: [relay]
+
+networks:
+  rajon:
+    name: rajon

@@ -1177,6 +1177,11 @@ abstract final class Balance {
   /// Players on one device: the first and one who joins with a controller.
   static const int maxPlayers = 2;
 
+  /// Players in one network game (plan Z6b; the relay's limit too) and how many
+  /// ticks of input travel in one packet.
+  static const int maxNetPlayers = 8;
+  static const int netTicksPerPacket = 3;
+
   /// Metres apart before the second player is pulled back, and seconds apart until then.
   static const double coopLeash = 60, coopLeashTime = 4;
 
