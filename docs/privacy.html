@@ -37,7 +37,7 @@
   <p>Versions with statistics turned on send our own server a few counts: which screens and features are used, how long a session lasts, that a game started or a job was finished, the app version, platform and language. There is no identifier of you or your device, no names, no text and no location, and we do not link the counts to anyone. You can switch them off at any time in Settings (“Anonymous statistics”); anything not sent yet is deleted. The full list is in the <a href="https://github.com/lioilsources/Rajon/blob/main/docs/telemetry.md">game's public source</a>.</p>
 
   <h2>Playing Over the Network</h2>
-  <p>Only if you open or join a room, the game connects to our relay server. It passes to the other players in the room the name you typed, the look of your character and your control input during the game. An imported portrait stays on your device. The relay keeps this in memory only while the room exists; it stores nothing on disk and does not write names to its logs. The connection goes through Cloudflare, which, like any network provider, processes your IP address; the relay uses the address only to limit the number of connections. You do not have to use your real name.</p>
+  <p>Only if you open or join a room, the game connects to our relay server. It passes to the other players in the room the name you typed, the look of your character and your control input during the game. An imported portrait stays on your device. The relay keeps this in memory only while the room exists; it stores nothing on disk and does not write names to its logs. It runs on Cloudflare, which, like any network provider, processes your IP address; the relay uses the address only to limit the number of new connections. You do not have to use your real name.</p>
 
   <h2>Third-Party Services</h2>
   <p>Rajón does not integrate any third-party analytics, advertising or tracking SDKs, and it needs no network connection to play alone.</p>
@@ -56,7 +56,7 @@
     <li><strong>V zařízení.</strong> Nastavení a uložená hra jsou jen v telefonu. Smazáním appky zmizí.</li>
     <li><strong>Síť.</strong> K samostatné hře není potřeba připojení.</li>
     <li><strong>Anonymní statistiky.</strong> Verze se zapnutými statistikami posílají na náš server pár počtů: použité obrazovky a funkce, délku hraní, začátek hry a dokončenou zakázku, verzi, platformu a jazyk. Bez identifikátoru, jmen, textů a polohy, s nikým je nespojujeme. Vypneš je v Nastavení a neodeslané údaje se smažou.</li>
-    <li><strong>Hra po síti.</strong> Když založíš místnost nebo se do ní připojíš, náš server předá ostatním hráčům v místnosti jméno, které zadáš, vzhled postavy a tvoje ovládání během hry. Nahraný portrét zůstává v zařízení. Server drží tyto údaje jen v paměti, dokud místnost existuje, nic neukládá na disk a jména nepíše do logu. Spojení jde přes Cloudflare, který zpracovává IP adresu; server ji používá jen k omezení počtu spojení. Pravé jméno uvádět nemusíš.</li>
+    <li><strong>Hra po síti.</strong> Když založíš místnost nebo se do ní připojíš, náš server předá ostatním hráčům v místnosti jméno, které zadáš, vzhled postavy a tvoje ovládání během hry. Nahraný portrét zůstává v zařízení. Server drží tyto údaje jen v paměti, dokud místnost existuje, nic neukládá na disk a jména nepíše do logu. Server běží u firmy Cloudflare, která zpracovává IP adresu; používáme ji jen k omezení počtu nových spojení. Pravé jméno uvádět nemusíš.</li>
   </ul>
   <p>Kontakt: <a href="mailto:business@olin.now">business@olin.now</a></p>
 

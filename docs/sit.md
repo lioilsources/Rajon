@@ -43,14 +43,14 @@ a `exp` z `lib/core/dmath.dart` (polynomy fdlibm, jen `+ - * /`) a mocniny náso
 
 ## Relay (`server/relay`)
 
-Služba v Go, která jen přeposílá. Hru nepočítá, nic neukládá, nemá účty a jména hráčů
+Cloudflare Worker, který jen přeposílá. Každá místnost je jeden Durable Object a drží ji jen v paměti. Hru nepočítá, nic neukládá, nemá účty a jména hráčů
 nepíše do logu. Místnost má kód o 5 znacích a 2–8 hráčů. Běžící hra nikoho dalšího nepřijme.
 
-Spojení je WebSocket na `/ws`. Řídicí zprávy jsou JSON, vstupy binární:
+Spojení je WebSocket: `/ws` založí místnost, `/ws?room=KÓD` do ní vstoupí. Řídicí zprávy jsou JSON, vstupy binární:
 
 | Směr | Zpráva | Význam |
 |---|---|---|
-| hráč → | `hello` `{v, sim, room, name, info}` | první zpráva; prázdné `room` založí místnost; `sim` je verze pravidel, musí být u všech stejná; `info` (vzhled) relay nečte |
+| hráč → | `hello` `{v, sim, name, info}` | první zpráva; `sim` je verze pravidel, musí být u všech stejná; `info` (vzhled) relay nečte |
 | → hráč | `room` `{code, you, host, players}` | kdo je v místnosti a které místo mám já |
 | hostitel → | `start` `{data}` | spustí hru; `data` (semínko, zpoždění) dostanou všichni |
 | hráč → | binárně `u32 první krok, u8 počet, vstupy` | kroky musí navazovat, jinak relay hráče odpojí |
@@ -66,14 +66,29 @@ Odmítnutí přijde jako důvod v uzavření spojení: `version`, `notFound`, `f
 `busy`, `bad`.
 
 ```
-cd server/relay && go test -race ./...     # testy
-go run .                                   # místně na :8098
-deploy/deploy.sh                           # na NAS (Docker Compose, Cloudflare Tunnel)
-LIVE_RELAY=wss://rajon-relay.ol1n.com/ws flutter test test/net/live_relay_test.dart   # minuta přes nasazený relay
+cd server/relay && npm ci
+npm test                                   # testy v běhovém prostředí Workers
+npm run dev                                # místně na :8098
+npm run deploy                             # nasazení (přihlášení: npx wrangler login)
+LIVE_RELAY=wss://rajon-net.ol1n.com/ws flutter test test/net/live_relay_test.dart   # minuta přes nasazený relay
 ```
 
-Nasazeno 30. 12. 2026 na `wss://rajon-relay.ol1n.com/ws`. Rozsah adres pro síť Dockeru je
-v `.env` na NAS (vzor `deploy/.env.example`). Při nasazení se běžící hry přeruší.
+Nasazeno 30. 12. 2026 na `wss://rajon-net.ol1n.com/ws`. Nové nasazení přeruší běžící hry.
+Nic se neplatí: bezplatný tarif dá 100 000 požadavků denně, tedy odhadem 25 hodin hraní
+jednoho hráče (20 příchozích zpráv = 1 požadavek). Po vyčerpání nejde do půlnoci UTC hrát po síti.
+Z jedné adresy jde otevřít nejvýš 60 spojení za minutu.
+
+Původní verze v Go běžela na NAS. Domácí linka při vytížení zdržovala zprávy o sekundy,
+proto se server přesunul.
+
+`node tool/latency.mjs wss://rajon-net.ol1n.com/ws` změří odezvu serveru vedle obyčejných dotazů
+na okraj Cloudflare. Mají-li špičky obě řady, dělá je linka. Změřeno 30. 12. 2026:
+
+| Odkud | medián | 99 % zpráv do | nejhůř |
+|---|---|---|---|
+| GitHub (USA), 3 × 40 s | 6–22 ms | 27 ms | 289 ms |
+| domácí linka, Wi-Fi, 3 × 30 s | 39–42 ms | 591 ms | 769 ms |
+| dřív přes NAS a tunel, vytížená linka | 2,7 s | – | 14,6 s |
 
 ## Lockstep v jádře (`lib/core/net`)
 
@@ -103,5 +118,5 @@ jednoho hráče.
 
 Omezení: hledanost, zatčení a postup zakázek se počítají podle prvního hráče.
 
-Testy: `test/net/relay_game_test.dart` (dvě hry přes skutečný relay, potřebuje Go) a průchod
-`integration_test/net_tour_test.dart` (na Macu musí běžet `cd server/relay && go run .`).
+Testy: `test/net/relay_game_test.dart` (dvě hry přes skutečný relay, potřebuje `npm ci` v `server/relay`) a průchod
+`integration_test/net_tour_test.dart` (na Macu musí běžet `cd server/relay && npm run dev`).

@@ -1,0 +1,16 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "rajon-relay",
+  "main": "src/relay.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "rajon-net.ol1n.com", "custom_domain": true }],
+  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }] },
+  // The free plan has only the SQLite backend; the rooms store nothing in it.
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],
+  // New connections from one address; a room code cannot be guessed at this pace.
+  "ratelimits": [{ "name": "CONNECTS", "namespace_id": "8098", "simple": { "limit": 60, "period": 60 } }],
+  // No request logs: the relay keeps nothing about its players.
+  "observability": { "enabled": false }
+}
