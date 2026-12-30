@@ -131,7 +131,8 @@ jobs:
         with:
           flutter-version: '3.50.x'
           channel: stable
-          cache: true
+          # The SDK stays on the self-hosted disk; uploading it as a cache ran into the timeout.
+          cache: ${{ runner.environment != 'self-hosted' }}
 
       - run: flutter pub get
 
