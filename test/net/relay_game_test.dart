@@ -13,38 +13,37 @@ import 'package:rajon/core/sim.dart';
 import 'package:rajon/core/vec2.dart';
 import 'package:rajon/game/net/net_session.dart';
 
-/// The whole way over the network (plan Z6b): two games through the real relay, which
-/// this test builds from server/relay. Skipped where there is no Go.
+/// The whole way over the network (plan Z6b): two games through the real relay from
+/// server/relay in the local Workers runtime. Skipped without `npm ci` there.
 void main() {
-  final go = Process.runSync(Platform.isWindows ? 'where' : 'which', ['go']).exitCode == 0;
+  const wrangler = 'node_modules/wrangler/bin/wrangler.js';
+  final ready = File('server/relay/$wrangler').existsSync();
   late Process relay;
   late String url;
-  late Directory tmp;
 
   setUpAll(() async {
-    if (!go) return;
-    tmp = Directory.systemTemp.createTempSync('relay');
-    final built = Process.runSync('go', ['build', '-o', '${tmp.path}/relay', '.'], workingDirectory: 'server/relay');
-    expect(built.exitCode, 0, reason: '${built.stderr}');
-    final free = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
-    final port = free.port;
-    await free.close();
-    relay = await Process.start('${tmp.path}/relay', const [], environment: {'RELAY_ADDR': '127.0.0.1:$port'});
-    await relay.stderr.transform(utf8.decoder).firstWhere((l) => l.contains('listening'));
-    url = 'ws://127.0.0.1:$port/ws';
-    for (var i = 0; i < 100; i++) {
-      try {
-        (await Socket.connect('127.0.0.1', port)).destroy();
-        break;
-      } on SocketException {
-        await Future<void>.delayed(const Duration(milliseconds: 20));
-      }
+    if (!ready) return;
+    relay = await Process.start(
+      'node',
+      [wrangler, 'dev', '--ip', '127.0.0.1', '--port', '0', '--inspector-port', '0'],
+      workingDirectory: 'server/relay',
+      environment: {'WRANGLER_SEND_METRICS': 'false', 'WRANGLER_HIDE_BANNER': 'true', 'CI': 'true'},
+    );
+    final log = StringBuffer();
+    relay.stdout.transform(utf8.decoder).listen(log.write);
+    relay.stderr.transform(utf8.decoder).listen(log.write);
+    // The relay picks a free port and tells it.
+    final told = RegExp(r'Ready on http://127\.0\.0\.1:(\d+)');
+    for (var i = 0; !told.hasMatch('$log'); i++) {
+      if (i > 300) fail('the relay did not start: $log');
+      await Future<void>.delayed(const Duration(milliseconds: 100));
     }
+    url = 'ws://127.0.0.1:${told.firstMatch('$log')![1]}/ws';
   });
-  tearDownAll(() {
-    if (!go) return;
+  tearDownAll(() async {
+    if (!ready) return;
     relay.kill();
-    tmp.deleteSync(recursive: true);
+    await relay.exitCode;
   });
 
   Future<void> until(bool Function() ok, String what) async {
@@ -111,7 +110,7 @@ void main() {
     expect(left, [(1, 'Bob')]);
     expect(ga.sim.players, hasLength(1));
     expect(b.error, isNull);
-  }, skip: go ? false : 'no Go here');
+  }, skip: ready ? false : 'no relay here (npm ci in server/relay)');
 
   test('refusals come with their reason', () async {
     final none = NetSession(name: 'Anna', url: url, room: 'ZZZZZ');
@@ -131,7 +130,7 @@ void main() {
     addTearDown(off.dispose);
     await until(() => off.phase == NetPhase.closed, 'giving up');
     expect(off.error, 'offline');
-  }, skip: go ? false : 'no Go here');
+  }, skip: ready ? false : 'no relay here (npm ci in server/relay)');
 
   test('the input delay follows the two slowest lines', () {
     expect(NetSession.delayFor([0, 0]), 6);

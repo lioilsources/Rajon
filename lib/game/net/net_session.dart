@@ -62,7 +62,7 @@ class NetSession extends ChangeNotifier {
   }
 
   /// The relay; tests put their own here.
-  static String defaultUrl = const String.fromEnvironment('RELAY_URL', defaultValue: 'wss://rajon-relay.ol1n.com/ws');
+  static String defaultUrl = const String.fromEnvironment('RELAY_URL', defaultValue: 'wss://rajon-net.ol1n.com/ws');
   static const int _protocol = 1;
 
   /// The relay's limits.
@@ -103,7 +103,9 @@ class NetSession extends ChangeNotifier {
 
   Future<void> _open() async {
     try {
-      final socket = await WebSocket.connect(url).timeout(const Duration(seconds: 10));
+      // The code is in the address: it leads the connection to the room's own server.
+      final to = room.isEmpty ? url : '$url?room=${Uri.encodeQueryComponent(room)}';
+      final socket = await WebSocket.connect(to).timeout(const Duration(seconds: 10));
       if (phase == NetPhase.closed) return unawaited(socket.close());
       _socket = socket;
       socket.listen(_onMessage, onDone: () => _close(_reason(socket)), onError: (_) => _close('lost'));
@@ -111,7 +113,6 @@ class NetSession extends ChangeNotifier {
         't': 'hello',
         'v': _protocol,
         'sim': rules,
-        'room': room,
         'name': name,
         'info': {'look': look.toJson(), 'face': face == Wardrobe.ownFace ? '' : face},
       });

@@ -31,6 +31,11 @@ jobs:
         working-directory: .
         run: flutter analyze --no-fatal-infos
 
+      # test/net/relay_game_test.dart plays through the real relay.
+      - name: Install the relay
+        working-directory: server/relay
+        run: npm ci
+
       - name: Test
         working-directory: .
         run: flutter test
@@ -57,7 +62,7 @@ jobs:
       - name: Test
         run: python -m pytest -q tool/map/tests tool/avatar/tests tool/sync
 
-  # Deviation from the Distribution template: the multiplayer relay (server/relay) is Go.
+  # Deviation from the Distribution template: the multiplayer relay (server/relay) is a Cloudflare Worker.
   relay:
     name: Relay tests
     runs-on: ubuntu-latest
@@ -69,17 +74,21 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v5
 
-      - name: Set up Go
-        uses: actions/setup-go@v6
+      - name: Set up Node
+        uses: actions/setup-node@v5
         with:
-          go-version-file: server/relay/go.mod
-          cache-dependency-path: server/relay/go.sum
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: server/relay/package-lock.json
 
-      - name: Vet
-        run: go vet ./...
+      - name: Install
+        run: npm ci
 
       - name: Test
-        run: go test -race ./...
+        run: npm test
+
+      - name: Check the deploy bundle
+        run: npx wrangler deploy --dry-run
 
   build-android-debug:
     name: Android Debug Build

@@ -1,4 +1,0 @@
-relay
-cloudflared/config.yml
-cloudflared/*.json
-.env
