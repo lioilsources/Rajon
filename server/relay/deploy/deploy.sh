@@ -7,9 +7,9 @@ RELAY_HOST=${RELAY_HOST:-rajon-relay.ol1n.com}
 
 (cd .. && GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o deploy/relay .)
 ssh "$NAS" 'mkdir -p ~/deploy/Rajon'
-rsync -a --exclude 'cloudflared/*.json' --exclude cloudflared/config.yml ./ "$NAS":deploy/Rajon/
+rsync -a --exclude 'cloudflared/*.json' --exclude cloudflared/config.yml --exclude .env ./ "$NAS":deploy/Rajon/
 
-ssh "$NAS" RELAY_HOST="$RELAY_HOST" bash -s <<'REMOTE'
+ssh "$NAS" RELAY_HOST="$RELAY_HOST" WHO="$USER@$(hostname -s)" bash -s <<'REMOTE'
 set -euo pipefail
 cd ~/deploy/Rajon
 if [ ! -f cloudflared/config.yml ]; then
@@ -24,8 +24,10 @@ if [ ! -f cloudflared/config.yml ]; then
   cf route dns "$ID" "$RELAY_HOST"
   sed "s/<TUNNEL-ID>/$ID/g; s/<HOSTNAME>/$RELAY_HOST/" cloudflared/config.yml.example > cloudflared/config.yml
 fi
+[ -f .env ] || { echo "~/deploy/Rajon/.env is missing, see .env.example" >&2; exit 1; }
 docker compose up -d --build
 docker compose ps
+echo "{\"action\":\"deploy\",\"repo\":\"Rajon\",\"ts\":\"$(date -u +%FT%TZ)\",\"who\":\"$WHO\",\"note\":\"relay\"}" >> ~/deploy/events.jsonl
 REMOTE
 
 curl -sS -m 10 --retry 5 --retry-delay 3 --retry-all-errors "https://$RELAY_HOST/healthz"

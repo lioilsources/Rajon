@@ -69,7 +69,11 @@ Odmítnutí přijde jako důvod v uzavření spojení: `version`, `notFound`, `f
 cd server/relay && go test -race ./...     # testy
 go run .                                   # místně na :8098
 deploy/deploy.sh                           # na NAS (Docker Compose, Cloudflare Tunnel)
+LIVE_RELAY=wss://rajon-relay.ol1n.com/ws flutter test test/net/live_relay_test.dart   # minuta přes nasazený relay
 ```
+
+Nasazeno 30. 12. 2026 na `wss://rajon-relay.ol1n.com/ws`. Rozsah adres pro síť Dockeru je
+v `.env` na NAS (vzor `deploy/.env.example`). Při nasazení se běžící hry přeruší.
 
 ## Lockstep v jádře (`lib/core/net`)
 
