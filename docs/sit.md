@@ -69,3 +69,15 @@ cd server/relay && go test -race ./...     # testy
 go run .                                   # místně na :8098
 deploy/deploy.sh                           # na NAS (Docker Compose, Cloudflare Tunnel)
 ```
+
+## Lockstep v jádře (`lib/core/net`)
+
+- `intent_codec.dart`: vstup hráče na bajty (klid 3 bajty). Páčky se zaokrouhlí, proto
+  i odesílatel hraje dekódovaný vstup, ne původní. Cizí data ověřuje a vadná odmítne.
+- `lockstep.dart`: krok se spočítá, až když jsou k dispozici vstupy všech. Vlastní vstup platí
+  o `delay` kroků později. Tři kroky jdou v jednom paketu. Jednou za sekundu se porovná
+  otisk stavu a rozdíl se ohlásí (`onDesync`). O spojení nic neví.
+- Po síti neplatí svázání hráčů na 60 m (`Sim.leashed`), každý má svou kameru.
+
+`test/core/net/lockstep_test.dart` hraje tři zařízení na nepravidelné lince včetně odchodu
+jednoho hráče. Spojení s relayem a obrazovka místnosti zatím chybí.
