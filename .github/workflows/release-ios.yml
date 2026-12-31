@@ -75,7 +75,9 @@ jobs:
         with:
           flutter-version: '3.50.x'
           channel: stable
-          cache: true
+          # The SDK stays on the self-hosted disk; uploading it takes longer than the build
+          # and holds up the runner's queue.
+          cache: ${{ runner.environment != 'self-hosted' }}
 
       - name: Install dependencies
         working-directory: .
