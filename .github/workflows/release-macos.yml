@@ -51,11 +51,18 @@ jobs:
         working-directory: .
         run: flutter build macos --release --dart-define=TELEMETRY_KEY=${{ secrets.TELEMETRY_KEY }} --dart-define=TELEMETRY_HOST=${{ secrets.TELEMETRY_HOST }}
 
+      # ditto keeps the frameworks' symlinks; `zip -r` follows them, which triples the
+      # size and breaks the signature.
       - name: Package as ZIP
         run: |
-          cd "./build/macos/Build/Products/Release"
-          lipo -archs rajon.app/Contents/MacOS/rajon
-          zip -r "$OLDPWD/Rajon-${GITHUB_REF_NAME//\//-}-macOS.zip" "rajon.app"
+          APP=build/macos/Build/Products/Release/rajon.app
+          lipo -archs "$APP/Contents/MacOS/rajon"
+          ZIP="Rajon-${GITHUB_REF_NAME//\//-}-macOS.zip"
+          ditto -c -k --keepParent "$APP" "$ZIP"
+          ditto -x -k "$ZIP" "$RUNNER_TEMP/unzipped"
+          codesign --verify --deep --strict "$RUNNER_TEMP/unzipped/rajon.app"
+          rm -rf "$RUNNER_TEMP/unzipped"
+          ls -lh "$ZIP"
 
       - name: Upload trial build
         if: github.ref_type != 'tag'
