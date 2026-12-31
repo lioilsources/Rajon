@@ -30,4 +30,17 @@ void main() {
     p.vehicleId = car.id;
     expect(MapMarks.self(sim), (pos: car.pos, heading: 2.0));
   });
+
+  test('in "Na špiona" the maps show other players as walkers until they are found out', () {
+    final sim = Sim(populate: false);
+    sim
+      ..join()
+      ..startSpy('');
+    sim.players[1].pos = const Vec2(3, 0);
+    MarkKind other() => MapMarks.of(sim, Vec2.zero, 100).single.kind;
+    expect(other(), MarkKind.walker);
+    sim.spy!.agents[1].revealed = 1;
+    expect(other(), MarkKind.mate);
+    expect(MapMarks.area(sim), (sim.spy!.centre, sim.spy!.radius));
+  });
 }

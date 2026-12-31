@@ -27,7 +27,7 @@ class WeaponBar extends StatelessWidget {
       key: const Key('weaponBar'),
       mainAxisSize: MainAxisSize.min,
       children: [
-        for (var i = 0; i < weaponSlots.length; i++)
+        for (var i = 0; i < (game.sim.spy == null ? weaponSlots.length : spySlots); i++)
           Padding(
             padding: const EdgeInsets.only(right: 4),
             child: GestureDetector(

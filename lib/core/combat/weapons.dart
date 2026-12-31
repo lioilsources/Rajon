@@ -64,6 +64,10 @@ const List<WeaponKind> weaponSlots = [WeaponKind.fists, ...handWeapons];
 /// The slot the game starts with (the pistol).
 const int startSlot = 1;
 
+/// The one gun of "Na špiona" (plan Z6c), and how many slots of the bar the mode uses.
+const WeaponKind weaponOfSpies = WeaponKind.pistol;
+const int spySlots = 2;
+
 /// Hand weapons that take ammunition, in cycling order (shops, pickups, upgrades).
 const List<WeaponKind> handWeapons = [
   WeaponKind.pistol,

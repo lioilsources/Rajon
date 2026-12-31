@@ -28,6 +28,21 @@ class MapMarks {
     return v == null ? (pos: p.pos, heading: p.heading) : (pos: v.pos, heading: v.heading);
   }
 
+  /// The area of "Na špiona" (plan Z6c), if it is played.
+  static (Vec2, double)? area(Sim sim) => switch (sim.spy) {
+    final s? => (s.centre, s.radius),
+    null => null,
+  };
+
+  static void paintArea(Canvas canvas, Offset c, double r) => canvas.drawCircle(
+    c,
+    r,
+    Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2
+      ..color = Palette.warm,
+  );
+
   /// People within [reach] of [centre], walkers first so the rest draws on top.
   static List<MapMark> of(Sim sim, Vec2 centre, double reach, {int me = 0}) {
     final out = <MapMark>[];
@@ -53,7 +68,9 @@ class MapMarks {
     for (final (i, p) in sim.players.indexed) {
       if (i == me) continue;
       final pos = sim.vehicleById(p.vehicleId)?.pos ?? p.pos;
-      if (near(pos)) out.add((pos: pos, kind: MarkKind.mate));
+      // In "Na špiona" the map does not tell players from walkers.
+      final kind = sim.spy?.shown(i) ?? true ? MarkKind.mate : MarkKind.walker;
+      if (near(pos)) out.add((pos: pos, kind: kind));
     }
     return out;
   }

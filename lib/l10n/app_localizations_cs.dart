@@ -1637,4 +1637,76 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get contactAuthor => 'Napsat autorovi';
+
+  @override
+  String get modeFree => 'Volná jízda';
+
+  @override
+  String get modeFreeHint => 'Celé město, společné zakázky i policie.';
+
+  @override
+  String get modeSpy => 'Na špiona';
+
+  @override
+  String get spyDistrict => 'Čtvrť';
+
+  @override
+  String get spyRules =>
+      'Vypadáš jako náhodný chodec a ostatní hráči taky. Najdi je a potichu je slož zezadu (2 body, jinak 1). Splynout: jdeš po chodníku jako ostatní. Za chodce ztratíš bod a 10 s tě všichni vidí.';
+
+  @override
+  String get btnBlend => 'Splynout';
+
+  @override
+  String get spyHidden => 'splýváš s davem';
+
+  @override
+  String get spyOpen => 'nápadný pohyb';
+
+  @override
+  String spySeen(String seconds) {
+    return 'všichni tě vidí: $seconds s';
+  }
+
+  @override
+  String get spyOutside => 'vrať se do oblasti';
+
+  @override
+  String get spyOver => 'Konec kola';
+
+  @override
+  String spyNext(String seconds) {
+    return 'Konec kola · další za $seconds s';
+  }
+
+  @override
+  String spyWins(String count) {
+    return 'vyhraná kola: $count';
+  }
+
+  @override
+  String msgSpyRound(String round) {
+    return 'Kolo $round: hledej ostatní hráče';
+  }
+
+  @override
+  String msgSpyKill(String killer, String victim, String points) {
+    return '$killer → $victim (+$points)';
+  }
+
+  @override
+  String msgSpyOut(String victim) {
+    return '$victim: vyřazení bez bodu';
+  }
+
+  @override
+  String msgSpyWrong(String name) {
+    return '$name: to byl jen chodec';
+  }
+
+  @override
+  String get msgSpyBlend => 'Splýváš s davem';
+
+  @override
+  String get msgSpyNoWalk => 'Poblízku není chodník';
 }

@@ -11,6 +11,7 @@ import 'law/law.dart';
 import 'look/wardrobe.dart';
 import 'map/collision_map.dart';
 import 'map/world_data.dart';
+import 'modes/spy.dart';
 import 'places/base.dart';
 import 'places/districts.dart';
 import 'places/gang.dart';
@@ -151,6 +152,11 @@ class PlayerState with Knock {
   /// The roof the player stands on (index into the world's roofs), if any.
   int? roof;
 
+  /// The walker this player goes as while blended in (plan Z6c), and whether the stick was
+  /// already pushed when it began (it takes over only after a release).
+  Walker? guise;
+  bool guiseHeld = false;
+
   // Previous button states, to act on presses only.
   bool _prevVehicle = false, _prevJump = false, _prevDeck = false, _prevInteract = false, _prevHorn = false;
   bool prevNext = false, prevPrev = false, prevMine = false, prevDrop = false, prevReload = false;
@@ -239,6 +245,15 @@ enum SimEventKind {
   districtHated,
   megaphone,
   wantedCleared,
+
+  /// "Na špiona" (plan Z6c): a round begins and ends, [SimEvent.player] took out
+  /// [SimEvent.other] or killed a walker, blended in, or found no sidewalk to do it on.
+  spyRound,
+  spyOver,
+  spyKill,
+  spyWrong,
+  spyBlend,
+  spyNoWalk,
 }
 
 class SimEvent {
@@ -255,7 +270,12 @@ class SimEvent {
     this.atBase = false,
     this.at,
     this.shout,
+    this.player,
+    this.other,
   });
+
+  /// Players it is about, by index at that moment.
+  final int? player, other;
 
   final SimEventKind kind;
   final VehicleKind? vehicle;
@@ -373,6 +393,26 @@ class Sim implements TrafficHost, RailHost {
 
   /// Wanted level, witnesses, the police and arrests (plan Z3).
   late final Law law;
+
+  /// The game of "Na špiona" (plan Z6c), or null in the ordinary game.
+  Spy? spy;
+
+  /// Turns this new game into "Na špiona" in [district] with the players in it now.
+  void startSpy(String district) {
+    combat.activePickups.clear();
+    spy = Spy(this, district);
+  }
+
+  /// The player no longer goes as a walker.
+  void dropGuise(PlayerState p) {
+    final g = p.guise;
+    if (g == null) return;
+    pedestrians.release(g);
+    p
+      ..guise = null
+      ..vel = Vec2.zero
+      ..pos = nearestFree(collision, g.pos, Balance.personRadius, maxDist: 5);
+  }
 
   /// The rival gang: raids and its seat (M9c).
   late final Gang gang;
@@ -513,7 +553,7 @@ class Sim implements TrafficHost, RailHost {
   @override
   Iterable<Vec2> get peopleInRoad sync* {
     for (final p in players) {
-      if (p.vehicleId == null) yield p.pos;
+      if (p.vehicleId == null && p.guise == null) yield p.pos;
     }
     yield* pedestrians.inRoad;
   }
@@ -612,6 +652,8 @@ class Sim implements TrafficHost, RailHost {
   /// Advances exactly one fixed step. [intents] has one entry per player.
   void step(List<PlayerIntent> intents) {
     assert(intents.length == players.length);
+    final spy = this.spy;
+    if (spy != null && spy.paused) intents = [for (final _ in players) PlayerIntent.idle];
     for (final f in ferries) {
       _runFerry(f);
     }
@@ -630,6 +672,20 @@ class Sim implements TrafficHost, RailHost {
     }
     events.by = null;
     combat.step(intents);
+    if (spy != null) {
+      spy.step();
+    } else {
+      _stepTown(intents);
+    }
+    if (tick % Balance.ticksPerSecond == 0) _clearAbandoned();
+    tick++;
+    clock += _dt;
+    if (weather.step(_dt, season, hour) && weatherOn) events.add(const SimEvent(SimEventKind.thunder));
+    physics.grip = weatherOn ? weather.grip : 1;
+  }
+
+  /// Shops, jobs, gangs and the police: everything a mode of its own leaves out.
+  void _stepTown(List<PlayerIntent> intents) {
     for (var i = 0; i < players.length; i++) {
       events.by = i;
       final answer = intents[i].arrest;
@@ -645,11 +701,6 @@ class Sim implements TrafficHost, RailHost {
     base.step();
     gang.step();
     law.step();
-    if (tick % Balance.ticksPerSecond == 0) _clearAbandoned();
-    tick++;
-    clock += _dt;
-    if (weather.step(_dt, season, hour) && weatherOn) events.add(const SimEvent(SimEventKind.thunder));
-    physics.grip = weatherOn ? weather.grip : 1;
   }
 
   /// Traffic cars whose drivers ran off pile up as the traffic sends new ones:
@@ -693,7 +744,9 @@ class Sim implements TrafficHost, RailHost {
   /// The player at [index] leaves, by default the last who joined; one always stays.
   void leave([int? index]) {
     if (players.length <= 1) return;
-    players.removeAt(index ?? players.length - 1);
+    final i = index ?? players.length - 1;
+    spy?.leave(i);
+    players.removeAt(i);
     events.add(const SimEvent(SimEventKind.playerLeft));
   }
 
@@ -717,7 +770,7 @@ class Sim implements TrafficHost, RailHost {
   }
 
   void _stepPlayer(PlayerState p, PlayerIntent intent) {
-    final vehiclePress = intent.vehicle && !p._prevVehicle;
+    final vehiclePress = intent.vehicle && !p._prevVehicle && spy == null;
     final jumpPress = intent.jump && !p._prevJump;
     final deckPress = intent.deck && !p._prevDeck;
     p._prevVehicle = intent.vehicle;
@@ -731,6 +784,7 @@ class Sim implements TrafficHost, RailHost {
     if (p.rollCooldown > 0) p.rollCooldown = math.max(0, p.rollCooldown - _dt);
     p.strikeAge += _dt;
 
+    if (spy != null && _stepGuise(p, intent, interactPress)) return;
     final v = vehicleById(p.vehicleId);
     if (v != null) {
       p
@@ -748,7 +802,7 @@ class Sim implements TrafficHost, RailHost {
       _onRoof(p, intent, jumpPress, interactPress);
       return;
     }
-    if (v == null && interactPress && !p.jumping && !p.rolling && _climb(p)) return;
+    if (v == null && spy == null && interactPress && !p.jumping && !p.rolling && _climb(p)) return;
     if (v == null) {
       if (p.jumping) {
         _continueJump(p);
@@ -833,6 +887,39 @@ class Sim implements TrafficHost, RailHost {
     if (vehiclePress) {
       boat ? _stepOff(p, v) : _leaveLand(p, v);
     }
+  }
+
+  /// Blending in (plan Z6c): one button makes the player one of the walkers and back; the
+  /// stick, a blow or a roll ends it as well. True when the walker went for the player.
+  bool _stepGuise(PlayerState p, PlayerIntent intent, bool press) {
+    var g = p.guise;
+    if (g != null) {
+      final pushed = intent.move.length > Balance.spyBlendStick;
+      if (!pushed) p.guiseHeld = false;
+      if (press || intent.fire || intent.fireAt != null || intent.jump || (pushed && !p.guiseHeld)) {
+        dropGuise(p);
+        return false;
+      }
+    } else {
+      if (!press || p.stunned || p.jumping || p.rolling) return false;
+      g = pedestrians.lead(p.pos, p.heading, spy!.of(p).look, collision);
+      if (g == null) {
+        events.add(const SimEvent(SimEventKind.spyNoWalk));
+        return false;
+      }
+      p
+        ..guise = g
+        ..guiseHeld = true
+        ..vel = Vec2.zero
+        ..sprinting = false;
+      events.add(const SimEvent(SimEventKind.spyBlend));
+    }
+    p
+      ..pos = g.pos
+      ..heading = g.heading
+      ..stamina = math.min(Balance.sprintTime, p.stamina + Balance.sprintRecover * _dt);
+    if (p.stamina >= Balance.sprintRestart) p.tired = false;
+    return true;
   }
 
   List<Roof> get roofs => world?.roofs ?? const [];
@@ -1320,6 +1407,7 @@ class Sim implements TrafficHost, RailHost {
         h.addInt(p.loaded[w] ?? -1);
       }
     }
+    if (spy case final spy?) spy.fingerprint(at('spy').addInt, at('spy').addDouble);
     h = at('traffic');
     traffic.fingerprint(h.addInt, h.addDouble);
     h = at('pedestrians');

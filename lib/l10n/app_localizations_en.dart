@@ -1640,4 +1640,76 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get contactAuthor => 'Write to the author';
+
+  @override
+  String get modeFree => 'Free ride';
+
+  @override
+  String get modeFreeHint => 'The whole town, with shared jobs and police.';
+
+  @override
+  String get modeSpy => 'Spies';
+
+  @override
+  String get spyDistrict => 'District';
+
+  @override
+  String get spyRules =>
+      'You look like any walker, and so do the other players. Find them and take them down from behind (2 points, otherwise 1). Blend in: you walk the pavement like the rest. Killing a walker costs a point and everybody sees you for 10 s.';
+
+  @override
+  String get btnBlend => 'Blend in';
+
+  @override
+  String get spyHidden => 'blended in';
+
+  @override
+  String get spyOpen => 'standing out';
+
+  @override
+  String spySeen(String seconds) {
+    return 'everybody sees you: $seconds s';
+  }
+
+  @override
+  String get spyOutside => 'go back to the area';
+
+  @override
+  String get spyOver => 'End of the round';
+
+  @override
+  String spyNext(String seconds) {
+    return 'End of the round · next in $seconds s';
+  }
+
+  @override
+  String spyWins(String count) {
+    return 'rounds won: $count';
+  }
+
+  @override
+  String msgSpyRound(String round) {
+    return 'Round $round: find the other players';
+  }
+
+  @override
+  String msgSpyKill(String killer, String victim, String points) {
+    return '$killer → $victim (+$points)';
+  }
+
+  @override
+  String msgSpyOut(String victim) {
+    return '$victim: out, no points';
+  }
+
+  @override
+  String msgSpyWrong(String name) {
+    return '$name: that was just a walker';
+  }
+
+  @override
+  String get msgSpyBlend => 'You blend in';
+
+  @override
+  String get msgSpyNoWalk => 'No pavement nearby';
 }

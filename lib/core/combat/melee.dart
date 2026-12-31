@@ -42,8 +42,10 @@ extension _Melee on Combat {
   /// The player's blow: the next of the combo, or the butt; it turns to the nearest foe first.
   void _strike(PlayerState p, PlayerIntent it, {required bool butt}) {
     var dir = _aimOf(p, it);
-    final foe = _foeAhead(p.pos, dir, Balance.meleeTurnReach, Balance.meleeTurnCone);
-    if (foe != null) dir = Combat._unit(foe.pos - p.pos);
+    final foe = sim.spy != null
+        ? _personAhead(p, dir, Balance.meleeTurnReach, Balance.meleeTurnCone)
+        : _foeAhead(p.pos, dir, Balance.meleeTurnReach, Balance.meleeTurnCone)?.pos;
+    if (foe != null) dir = Combat._unit(foe - p.pos);
     p.heading = Sim.headingOf(dir);
     if (p.comboLeft <= 0) p.combo = 0;
     final move = butt ? Strike.butt : Strike.values[p.combo];
@@ -54,6 +56,12 @@ extension _Melee on Combat {
       ..strikeAge = 0
       ..comboLeft = Balance.comboWindow
       ..fireCool = kick ? Balance.kickRecover : Balance.meleeGap;
+    if (sim.spy != null) {
+      final hit = _spyBlow(p, dir, move);
+      // No "taken down" here: whether it was a player is told by the score.
+      sim.events.add(SimEvent(hit ? SimEventKind.punch : SimEventKind.swing, at: p.pos));
+      return;
+    }
     final (hits, silent) = _blowAt(
       p.pos,
       dir,
@@ -69,6 +77,54 @@ extension _Melee on Combat {
     } else {
       sim.events.add(SimEvent(hits > 0 ? SimEventKind.punch : SimEventKind.swing, at: p.pos));
     }
+  }
+
+  /// The nearest person ahead of [p], walkers and players alike: which one it is does not show.
+  Vec2? _personAhead(PlayerState p, Vec2 dir, double reach, double cone) {
+    Vec2? best;
+    var bestD = double.infinity;
+    void look(Vec2 q) {
+      final d = (q - p.pos).length;
+      if (d < bestD && _ahead(p.pos, dir, q, reach, cone)) {
+        best = q;
+        bestD = d;
+      }
+    }
+
+    for (final w in sim.pedestrians.walkers) {
+      if (!w.dead) look(w.pos);
+    }
+    for (final o in sim.players) {
+      if (!identical(o, p)) look(o.pos);
+    }
+    return best;
+  }
+
+  /// A blow in "Na špiona" (plan Z6c): only the nearest person ahead takes it, and from behind
+  /// it is their last. True if it hit anybody.
+  bool _spyBlow(PlayerState p, Vec2 dir, Strike move) {
+    final at = _personAhead(p, dir, Balance.meleeReach + Balance.personRadius, Balance.meleeCone);
+    if (at == null) return false;
+    final kick = move == Strike.kick;
+    final damage = Balance.comboDamage[move.index];
+    final push = kick ? Balance.kickPush : Balance.meleePush, stun = kick ? Balance.kickStun : Balance.stunTime;
+    final away = Combat._unit(at - p.pos);
+    for (final o in sim.players) {
+      if (identical(o, p) || !identical(o.pos, at)) continue;
+      if (o.untouchable) return true;
+      final behind = _fromBehind(o.pos, o.heading, p.pos);
+      hurtPlayer(o, behind ? Balance.playerMaxHp + o.armor : damage, by: p, silent: behind);
+      if (!behind) o.knock(away, push, stun, fall: kick);
+      return true;
+    }
+    for (final w in sim.pedestrians.walkers) {
+      if (w.dead || !identical(w.pos, at)) continue;
+      final behind = _fromBehind(w.pos, w.heading, p.pos);
+      if (!behind) sim.pedestrians.knock(w, p.pos, away, push, stun, fall: kick);
+      _hurtWalker(w, behind ? w.hp : damage, byPlayer: true, by: p);
+      return true;
+    }
+    return false;
   }
 
   /// A blow from [from] along [dir] by [team]: everyone of the other side in the sector is hurt,
@@ -167,7 +223,11 @@ extension _Melee on Combat {
   /// A player walking into walkers shoves them aside.
   void _shove(PlayerState p) {
     if (p.vel.length < 0.5 || p.roof != null) return;
-    for (final w in sim.pedestrians.walkers) {
+    // Players blended in stagger like the rest.
+    for (final w
+        in sim.pedestrians.led.isEmpty
+            ? sim.pedestrians.walkers
+            : [...sim.pedestrians.walkers, ...sim.pedestrians.led]) {
       if (w.dead || w.stunned || !Combat._near(w.pos, p.pos, Balance.shoveReach)) continue;
       if ((w.pos - p.pos).length > Balance.shoveReach) continue;
       sim.pedestrians.knock(w, p.pos, Combat._unit(w.pos - p.pos), Balance.shovePush, Balance.shoveStun);

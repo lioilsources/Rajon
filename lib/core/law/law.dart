@@ -137,6 +137,7 @@ class Law {
   /// A deed at [at]; counts when somebody saw (or, for gunfire, heard) it, or [seen] says so.
   /// Returns whether it counted.
   bool crime(Crime c, Vec2 at, {bool seen = false}) {
+    if (sim.spy != null) return false;
     if (_free.isEmpty) return false;
     switch (c) {
       case Crime.gunfire:

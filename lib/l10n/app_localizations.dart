@@ -3070,6 +3070,120 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Write to the author'**
   String get contactAuthor;
+
+  /// No description provided for @modeFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Free ride'**
+  String get modeFree;
+
+  /// No description provided for @modeFreeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The whole town, with shared jobs and police.'**
+  String get modeFreeHint;
+
+  /// No description provided for @modeSpy.
+  ///
+  /// In en, this message translates to:
+  /// **'Spies'**
+  String get modeSpy;
+
+  /// No description provided for @spyDistrict.
+  ///
+  /// In en, this message translates to:
+  /// **'District'**
+  String get spyDistrict;
+
+  /// No description provided for @spyRules.
+  ///
+  /// In en, this message translates to:
+  /// **'You look like any walker, and so do the other players. Find them and take them down from behind (2 points, otherwise 1). Blend in: you walk the pavement like the rest. Killing a walker costs a point and everybody sees you for 10 s.'**
+  String get spyRules;
+
+  /// No description provided for @btnBlend.
+  ///
+  /// In en, this message translates to:
+  /// **'Blend in'**
+  String get btnBlend;
+
+  /// No description provided for @spyHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'blended in'**
+  String get spyHidden;
+
+  /// No description provided for @spyOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'standing out'**
+  String get spyOpen;
+
+  /// No description provided for @spySeen.
+  ///
+  /// In en, this message translates to:
+  /// **'everybody sees you: {seconds} s'**
+  String spySeen(String seconds);
+
+  /// No description provided for @spyOutside.
+  ///
+  /// In en, this message translates to:
+  /// **'go back to the area'**
+  String get spyOutside;
+
+  /// No description provided for @spyOver.
+  ///
+  /// In en, this message translates to:
+  /// **'End of the round'**
+  String get spyOver;
+
+  /// No description provided for @spyNext.
+  ///
+  /// In en, this message translates to:
+  /// **'End of the round · next in {seconds} s'**
+  String spyNext(String seconds);
+
+  /// No description provided for @spyWins.
+  ///
+  /// In en, this message translates to:
+  /// **'rounds won: {count}'**
+  String spyWins(String count);
+
+  /// No description provided for @msgSpyRound.
+  ///
+  /// In en, this message translates to:
+  /// **'Round {round}: find the other players'**
+  String msgSpyRound(String round);
+
+  /// No description provided for @msgSpyKill.
+  ///
+  /// In en, this message translates to:
+  /// **'{killer} → {victim} (+{points})'**
+  String msgSpyKill(String killer, String victim, String points);
+
+  /// No description provided for @msgSpyOut.
+  ///
+  /// In en, this message translates to:
+  /// **'{victim}: out, no points'**
+  String msgSpyOut(String victim);
+
+  /// No description provided for @msgSpyWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: that was just a walker'**
+  String msgSpyWrong(String name);
+
+  /// No description provided for @msgSpyBlend.
+  ///
+  /// In en, this message translates to:
+  /// **'You blend in'**
+  String get msgSpyBlend;
+
+  /// No description provided for @msgSpyNoWalk.
+  ///
+  /// In en, this message translates to:
+  /// **'No pavement nearby'**
+  String get msgSpyNoWalk;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

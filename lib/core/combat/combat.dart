@@ -118,6 +118,9 @@ class Shot {
   /// Fired from a roof: it flies over walls.
   bool overWalls = false;
 
+  /// The player who fired it, where players may hit each other (plan Z6c).
+  PlayerState? owner;
+
   /// Damage and blast radius shares (weapon tiers), and the crew member who
   /// fired it (an actor id, -1 for anyone else).
   double power = 1, reach = 1;
@@ -215,8 +218,8 @@ class Combat {
     _mines();
     _vehicles();
     _actors();
-    if (_tick % 30 == 5) _patrol();
-    if (_tick % 6 == 0) _pickups();
+    if (_tick % 30 == 5 && sim.spy == null) _patrol();
+    if (_tick % 6 == 0 && sim.spy == null) _pickups();
     for (final b in blasts) {
       b.age += _dt;
     }
@@ -237,10 +240,11 @@ class Combat {
     p.prevPrev = it.prevWeapon;
     p.prevMine = it.mine;
     p.prevDrop = it.dropCrew;
-    if (nextPress) p.weaponSlot = (p.weaponSlot + 1) % weaponSlots.length;
-    if (prevPress) p.weaponSlot = (p.weaponSlot - 1 + weaponSlots.length) % weaponSlots.length;
+    final slots = sim.spy == null ? weaponSlots.length : spySlots;
+    if (nextPress) p.weaponSlot = (p.weaponSlot + 1) % slots;
+    if (prevPress) p.weaponSlot = (p.weaponSlot - 1 + slots) % slots;
     final pick = it.weaponSlot;
-    if (pick != null && pick >= 0 && pick < weaponSlots.length) p.weaponSlot = pick;
+    if (pick != null && pick >= 0 && pick < slots) p.weaponSlot = pick;
     if (p.comboLeft > 0) p.comboLeft = math.max(0, p.comboLeft - _dt);
     _stepReload(p);
 
@@ -317,6 +321,7 @@ class Combat {
         power: power,
         reach: reach,
         steadier: 1 - Balance.tierSteadier * t,
+        owner: sim.spy == null ? null : p,
       );
     }
     if (mag > 0) {
@@ -400,6 +405,7 @@ class Combat {
 
   /// Wakes the player at the nearest bistro and takes the fine (plan M5).
   void _die(PlayerState p) {
+    if (sim.spy case final spy?) return spy.fallen(p);
     if (identical(sim.law.arrest?.player, p)) sim.law.arrest = null;
     final v = sim.vehicleById(p.vehicleId);
     if (v != null) _crewOut(v.id);
@@ -424,8 +430,10 @@ class Combat {
   }
 
   /// Damage to a player on foot (a vest takes a share while it lasts).
-  void hurtPlayer(PlayerState p, double amount) {
+  /// [by] is the player who did it, in a mode where they fight each other.
+  void hurtPlayer(PlayerState p, double amount, {PlayerState? by, bool silent = false}) {
     if (amount <= 0 || p.untouchable) return;
+    sim.spy?.hit(p, by, silent: silent);
     final soak = math.min(p.armor, amount * Balance.vestShare);
     p.armor -= soak;
     p.hp = math.max(0, p.hp - (amount - soak));
@@ -445,6 +453,7 @@ class Combat {
     double steadier = 1,
     int shooter = -1,
     bool lawful = false,
+    PlayerState? owner,
   }) {
     final spec = Balance.weapons[kind]!;
     if (team == Team.player && !lawful) sim.law.crime(Crime.gunfire, from);
@@ -467,7 +476,8 @@ class Combat {
         ..overWalls = overWalls
         ..power = power
         ..reach = reach
-        ..shooter = shooter,
+        ..shooter = shooter
+        ..owner = owner,
     );
     _heard(from, kind == WeaponKind.flamer ? Balance.gunfireHeard * 0.5 : Balance.gunfireHeard);
   }
@@ -563,13 +573,19 @@ class Combat {
         if (p.vehicleId == null && !p.untouchable) person(p.pos, 0.5, () => hurtPlayer(p, damage));
       }
     }
+    if (s.owner != null) {
+      for (final p in sim.players) {
+        if (identical(p, s.owner) || p.untouchable) continue;
+        person(p.pos, 0.45, () => hurtPlayer(p, damage, by: s.owner));
+      }
+    }
     for (final ac in actors) {
       if (ac.dead || ac.vehicleId != null || ac.team == s.team) continue;
       person(ac.pos, 0.5, () => _hurtActor(ac, damage, s.team, s.shooter));
     }
     for (final w in sim.pedestrians.walkers) {
       if (w.dead) continue;
-      person(w.pos, 0.45, () => _hurtWalker(w, damage, byPlayer: s.team == Team.player));
+      person(w.pos, 0.45, () => _hurtWalker(w, damage, byPlayer: s.team == Team.player, by: s.owner));
     }
     // Vehicles: walk the segment.
     for (final v in sim.vehicles) {
@@ -782,9 +798,15 @@ class Combat {
 
   /// Hurts a walker; the player's doing is a deed for the police, and a death costs the
   /// district's goodwill and money for the family (plan Z3).
-  void _hurtWalker(Walker w, double amount, {bool byPlayer = false}) {
+  void _hurtWalker(Walker w, double amount, {bool byPlayer = false, PlayerState? by}) {
     if (w.dead || amount <= 0) return;
     w.hp -= amount;
+    if (sim.spy case final spy?) {
+      if (w.hp > 0) return;
+      sim.pedestrians.kill(w);
+      if (by != null) spy.wrong(by);
+      return;
+    }
     if (w.hp > 0) {
       if (byPlayer) sim.law.crime(Crime.walkerHit, w.pos);
       return;
