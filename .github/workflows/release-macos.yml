@@ -4,6 +4,8 @@ on:
   push:
     tags:
       - 'v*'
+  # A trial build: the ZIP becomes an artifact of the run, nothing is released.
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -11,9 +13,25 @@ permissions:
 jobs:
   build-macos:
     name: Build & Release macOS
-    runs-on: macos-15
+    # The self-hosted M2 (vars.IOS_RUNNER), as in release-ios.yml: hosted Macs queue for long.
+    runs-on: ${{ fromJSON(vars.IOS_RUNNER || '"macos-15"') }}
+    timeout-minutes: 60
 
     steps:
+      # Self-hosted only: Xcode through DEVELOPER_DIR, caches inside this runner instance
+      # instead of the Mac owner's home.
+      - name: Self-hosted environment
+        if: runner.environment == 'self-hosted'
+        env:
+          IOS_DEVELOPER_DIR: ${{ vars.IOS_DEVELOPER_DIR }}
+        run: |
+          DIR=${IOS_DEVELOPER_DIR:-${DEVELOPER_DIR:-}}
+          [ -x "$DIR/usr/bin/xcodebuild" ] || { echo "::error::No Xcode at '$DIR'"; exit 1; }
+          {
+            echo "DEVELOPER_DIR=$DIR"
+            echo "PUB_CACHE=$(dirname "$RUNNER_TEMP")/_cache/pub"
+          } >> "$GITHUB_ENV"
+
       - name: Checkout
         uses: actions/checkout@v5
 
@@ -22,7 +40,8 @@ jobs:
         with:
           flutter-version: '3.50.x'
           channel: stable
-          cache: true
+          # The SDK stays on the self-hosted disk; uploading it takes longer than the build.
+          cache: ${{ runner.environment != 'self-hosted' }}
 
       - name: Install dependencies
         working-directory: .
@@ -35,9 +54,19 @@ jobs:
       - name: Package as ZIP
         run: |
           cd "./build/macos/Build/Products/Release"
-          zip -r "$OLDPWD/Rajon-${{ github.ref_name }}-macOS.zip" "rajon.app"
+          lipo -archs rajon.app/Contents/MacOS/rajon
+          zip -r "$OLDPWD/Rajon-${GITHUB_REF_NAME//\//-}-macOS.zip" "rajon.app"
+
+      - name: Upload trial build
+        if: github.ref_type != 'tag'
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-trial
+          path: Rajon-*-macOS.zip
+          retention-days: 3
 
       - name: Upload to GitHub Release
+        if: github.ref_type == 'tag'
         uses: softprops/action-gh-release@v2
         with:
           files: Rajon-${{ github.ref_name }}-macOS.zip
