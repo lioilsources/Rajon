@@ -941,5 +941,79 @@
   "statsToggle": "Anonymous statistics",
   "statsHint": "Counts of what gets used, no identifier and nothing personal.",
   "rateApp": "Rate the game",
-  "contactAuthor": "Write to the author"
+  "contactAuthor": "Write to the author",
+  "modeFree": "Free ride",
+  "modeFreeHint": "The whole town, with shared jobs and police.",
+  "modeSpy": "Spies",
+  "spyDistrict": "District",
+  "spyRules": "You look like any walker, and so do the other players. Find them and take them down from behind (2 points, otherwise 1). Blend in: you walk the pavement like the rest. Killing a walker costs a point and everybody sees you for 10 s.",
+  "btnBlend": "Blend in",
+  "spyHidden": "blended in",
+  "spyOpen": "standing out",
+  "spySeen": "everybody sees you: {seconds} s",
+  "@spySeen": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "spyOutside": "go back to the area",
+  "spyOver": "End of the round",
+  "spyNext": "End of the round · next in {seconds} s",
+  "@spyNext": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "spyWins": "rounds won: {count}",
+  "@spyWins": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "msgSpyRound": "Round {round}: find the other players",
+  "@msgSpyRound": {
+    "placeholders": {
+      "round": {
+        "type": "String"
+      }
+    }
+  },
+  "msgSpyKill": "{killer} → {victim} (+{points})",
+  "@msgSpyKill": {
+    "placeholders": {
+      "killer": {
+        "type": "String"
+      },
+      "victim": {
+        "type": "String"
+      },
+      "points": {
+        "type": "String"
+      }
+    }
+  },
+  "msgSpyOut": "{victim}: out, no points",
+  "@msgSpyOut": {
+    "placeholders": {
+      "victim": {
+        "type": "String"
+      }
+    }
+  },
+  "msgSpyWrong": "{name}: that was just a walker",
+  "@msgSpyWrong": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "msgSpyBlend": "You blend in",
+  "msgSpyNoWalk": "No pavement nearby"
 }

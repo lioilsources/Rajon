@@ -41,7 +41,15 @@ String vehicleName(AppLocalizations l, VehicleKind k) => switch (k) {
   VehicleKind.carriage => l.vehCarriage,
 };
 
-String eventText(AppLocalizations l, SimEvent e) => switch (e.kind) {
+/// What the message bar says; [names] are the players' over the network.
+String eventText(AppLocalizations l, SimEvent e, [List<String> names = const []]) => switch (e.kind) {
+  SimEventKind.spyRound => l.msgSpyRound('${e.amount.round()}'),
+  SimEventKind.spyOver => l.spyOver,
+  SimEventKind.spyKill when e.player == null => l.msgSpyOut(_nameOf(names, e.other)),
+  SimEventKind.spyKill => l.msgSpyKill(_nameOf(names, e.player), _nameOf(names, e.other), '${e.amount.round()}'),
+  SimEventKind.spyWrong => l.msgSpyWrong(_nameOf(names, e.player)),
+  SimEventKind.spyBlend => l.msgSpyBlend,
+  SimEventKind.spyNoWalk => l.msgSpyNoWalk,
   SimEventKind.carjacked => l.msgCarjacked,
   SimEventKind.boarded => l.msgBoarded(vehicleName(l, e.vehicle!)),
   SimEventKind.leftVehicle => l.msgLeft,
@@ -110,6 +118,8 @@ String eventText(AppLocalizations l, SimEvent e) => switch (e.kind) {
   SimEventKind.wantedCleared => l.msgWantedCleared,
 };
 
+String _nameOf(List<String> names, int? i) => i != null && i < names.length ? names[i] : '?';
+
 String jobName(AppLocalizations l, JobKind k) => switch (k) {
   JobKind.taxi => l.jobTaxi,
   JobKind.deliver => l.jobDeliver,
@@ -143,6 +153,7 @@ class JobHud extends StatelessWidget {
     return ValueListenableBuilder<int>(
       valueListenable: game.hudTick,
       builder: (context, _, _) {
+        if (game.sim.spy != null) return SpyHud(game: game);
         final j = game.sim.jobs.active;
         if (j == null) return const SizedBox.shrink();
         return _Panel(
@@ -186,6 +197,7 @@ class PlayerHud extends StatelessWidget {
     return ValueListenableBuilder<int>(
       valueListenable: game.hudTick,
       builder: (context, _, _) {
+        if (index > 0 && game.sim.spy != null) return SpyScores(game: game);
         if (index > 0 && game.net != null && game.sim.players.length > 1) return NetPlayersHud(game: game);
         if (index >= game.sim.players.length) return const SizedBox.shrink();
         final p = index == 0 ? game.self : game.sim.players[index];
@@ -199,13 +211,16 @@ class PlayerHud extends StatelessWidget {
               const SizedBox(height: 4),
               _Bar(icon: Icons.shield, value: p.armor / Balance.vestMax, colour: const Color(0xFF6E8FA8)),
               const SizedBox(height: 4),
-              Text(l.money(p.money.round().toString()), style: _style.copyWith(color: Palette.warm)),
+              if (game.sim.spy == null)
+                Text(l.money(p.money.round().toString()), style: _style.copyWith(color: Palette.warm)),
               // One level for everybody.
               if (game.sim.law.wanted > 0) ...[
                 const SizedBox(height: 4),
                 WantedStars(level: game.sim.law.wanted, seen: game.sim.law.unseen == 0),
               ],
-              if (game.sim.dayNight) ...[
+              if (game.sim.spy != null)
+                SpyState(game: game)
+              else if (game.sim.dayNight) ...[
                 const SizedBox(height: 4),
                 _Clock(
                   hour: game.sim.hour,
@@ -286,6 +301,141 @@ class NetPlayersHud extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// Everybody's points in "Na špiona" (plan Z6c), the best first.
+class SpyScores extends StatelessWidget {
+  const SpyScores({super.key, required this.game, this.wins = false});
+
+  final RajonGame game;
+
+  /// Everybody, with the rounds won.
+  final bool wins;
+
+  static const int _rows = 3;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final agents = game.sim.spy!.agents;
+    final order = [for (var i = 0; i < agents.length; i++) i]
+      ..sort((a, b) {
+        final c = agents[b].score.compareTo(agents[a].score);
+        return c != 0 ? c : a.compareTo(b);
+      });
+    // During the round only the best and this player: more rows would reach over the messages.
+    if (!wins && order.length > _rows) {
+      final mine = order.indexOf(game.myIndex);
+      order.removeRange(_rows, order.length);
+      if (mine >= _rows) order.last = game.myIndex;
+    }
+    return _Panel(
+      child: SizedBox(
+        width: wins ? 230 : 120,
+        child: Column(
+          key: Key(wins ? 'spyResults' : 'spyScores'),
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final i in order)
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      _nameOf(game.netNames, i),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: _style.copyWith(
+                        fontSize: wins ? 14 : 12,
+                        color: i == game.myIndex ? Palette.accent : Palette.text,
+                      ),
+                    ),
+                  ),
+                  Text('${agents[i].score}', style: _style.copyWith(fontWeight: FontWeight.w800)),
+                  if (wins)
+                    SizedBox(
+                      width: 90,
+                      child: Text(l.spyWins('${agents[i].wins}'), textAlign: TextAlign.end, style: _small),
+                    ),
+                ],
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// "Na špiona" (plan Z6c), below the player's figure: the rules at the start and the
+/// scores in the break.
+class SpyHud extends StatelessWidget {
+  const SpyHud({super.key, required this.game});
+
+  final RajonGame game;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final spy = game.sim.spy!;
+    final rules = spy.round == 1 && Balance.spyRound - spy.left < Balance.spyRulesShown;
+    if (!spy.paused && !rules) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 90),
+      child: spy.paused
+          ? Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _Panel(
+                  child: Text(l.spyNext('${spy.left.ceil()}'), style: _style.copyWith(color: Palette.warm)),
+                ),
+                const SizedBox(height: 6),
+                SpyScores(game: game, wins: true),
+              ],
+            )
+          : _Panel(
+              child: Text(l.spyRules, key: const Key('spyRules'), style: _style),
+            ),
+    );
+  }
+}
+
+/// Time left of the round and how well this player is hidden (plan Z6c).
+class SpyState extends StatelessWidget {
+  const SpyState({super.key, required this.game});
+
+  final RajonGame game;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final spy = game.sim.spy!;
+    final me = spy.agents[game.myIndex];
+    final s = spy.paused ? 0 : spy.left.ceil();
+    final (String state, Color colour) = me.outside > 0
+        ? (l.spyOutside, Palette.accent)
+        : me.revealed > 0
+        ? (l.spySeen('${me.revealed.ceil()}'), Palette.accent)
+        : game.self.guise != null
+        ? (l.spyHidden, const Color(0xFF8BC34A))
+        : (l.spyOpen, Palette.warm);
+    return SizedBox(
+      width: 120,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '${s ~/ 60}:${(s % 60).toString().padLeft(2, '0')}',
+            style: _style.copyWith(fontWeight: FontWeight.w800),
+          ),
+          if (!spy.paused)
+            Text(
+              state,
+              key: const Key('spyState'),
+              style: _style.copyWith(color: colour),
+            ),
+        ],
+      ),
+    );
+  }
 }
 
 /// The wanted level as five badges (plan Z3); they blink while the police sees the player.
@@ -441,7 +591,7 @@ class _MessageHudState extends State<MessageHud> {
   @override
   Widget build(BuildContext context) {
     final e = _shown;
-    final text = _note ?? (e == null ? null : eventText(AppLocalizations.of(context), e));
+    final text = _note ?? (e == null ? null : eventText(AppLocalizations.of(context), e, widget.game.netNames));
     return AnimatedOpacity(
       opacity: text == null ? 0 : 1,
       duration: const Duration(milliseconds: 200),
@@ -623,18 +773,27 @@ class ActionButtons extends StatelessWidget {
                 size: 56,
                 onHeld: (v) => touch.nextWeapon = v,
               ),
-            HoldButton(key: const Key('btnAct'), label: l.btnAct, size: 56, onHeld: (v) => touch.interact = v),
+            if (game.sim.spy != null)
+              HoldButton(
+                key: const Key('btnBlend'),
+                label: l.btnBlend,
+                highlight: p.guise != null,
+                onHeld: (v) => touch.interact = v,
+              )
+            else
+              HoldButton(key: const Key('btnAct'), label: l.btnAct, size: 56, onHeld: (v) => touch.interact = v),
             if (driving)
               HoldButton(key: const Key('btnHandbrake'), label: l.btnHandbrake, onHeld: (v) => touch.handbrake = v)
             else
               HoldButton(key: const Key('btnJump'), label: l.btnJump, onHeld: (v) => touch.jump = v),
-            HoldButton(
-              key: const Key('btnVehicle'),
-              label: l.btnVehicle,
-              size: 64,
-              highlight: car != null,
-              onHeld: (v) => touch.vehicle = v,
-            ),
+            if (game.sim.spy == null)
+              HoldButton(
+                key: const Key('btnVehicle'),
+                label: l.btnVehicle,
+                size: 64,
+                highlight: car != null,
+                onHeld: (v) => touch.vehicle = v,
+              ),
             HoldButton(
               key: const Key('btnFire'),
               label: l.btnFire,

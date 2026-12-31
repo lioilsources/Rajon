@@ -267,6 +267,11 @@ class _MinimapPainter extends CustomPainter {
       if (shown(o)) SiteStyle.paintBadge(canvas, o, 6, s.role);
     }
     final world = sim?.call();
+    if (world != null) {
+      if (MapMarks.area(world) case (final c, final r)?) {
+        MapMarks.paintArea(canvas, at(c), r / map.world.overviewMetresPerPixel * k);
+      }
+    }
     if (world != null) MapMarks.paint(canvas, MapMarks.of(world, position.value, span * 0.75, me: me?.call() ?? 0), at);
     final t = target?.call();
     if (t != null) {
@@ -298,7 +303,11 @@ class MapScreen extends StatefulWidget {
     this.marks = const [],
     this.influence = const [],
     this.gangSeat,
+    this.area,
   });
+
+  /// The area of "Na špiona" (plan Z6c), if it is played.
+  final (Vec2, double)? area;
 
   final MapAssets map;
   final Vec2 player;
@@ -428,6 +437,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
                       widget.heading,
                       widget.marks,
                       _picked,
+                      widget.area,
                     ),
                   ),
                 ),
@@ -527,7 +537,10 @@ class _BigMapPainter extends CustomPainter {
     this.heading,
     this.marks,
     this.picked,
+    this.area,
   );
+
+  final (Vec2, double)? area;
 
   final ui.Image image;
   final Offset player;
@@ -572,6 +585,9 @@ class _BigMapPainter extends CustomPainter {
         ..drawCircle(s, 10, Paint()..color = const Color(0xCC000000))
         ..drawCircle(s, 8, Paint()..color = Palette.gang);
       _label(canvas, s, l.mapGangSeat(l.gangName));
+    }
+    if (area case (final c, final r)?) {
+      MapMarks.paintArea(canvas, overviewPoint(map, c), r / map.world.overviewMetresPerPixel);
     }
     MapMarks.paint(canvas, marks, (p) => overviewPoint(map, p), scale: 0.8);
     final pick = picked;

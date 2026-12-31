@@ -107,6 +107,7 @@ class Shops {
 
   /// The place whose door the player is at, if any.
   Site? siteAt(PlayerState p) {
+    if (sim.spy != null) return null;
     final at = _standing(p);
     if (at == null) return null;
     Site? best;

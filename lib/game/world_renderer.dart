@@ -18,6 +18,7 @@ import 'figure/figure_painter.dart';
 import 'figure_animator.dart';
 import '../core/map/tile_data.dart';
 import '../core/map/world_data.dart';
+import '../core/modes/spy.dart';
 import '../core/sim.dart';
 import '../core/traffic/road_net.dart';
 import '../core/vec2.dart';
@@ -68,6 +69,9 @@ class WorldRenderer {
     const [0, 0.5, 1],
   );
   final CombatPainter _combat = CombatPainter();
+
+  /// Index of this device's player (set by the game).
+  int me = 0;
 
   /// Where the player's aim is locked, drawn as a crosshair (set by the game).
   Vec2? aimMark;
@@ -159,6 +163,16 @@ class WorldRenderer {
     }
     canvas.restore();
 
+    if (sim.spy case final spy?) {
+      canvas.drawCircle(
+        Offset(v.sx(spy.centre.x, 0), v.sy(spy.centre.y, 0)),
+        spy.radius * scale,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 0.4 * scale
+          ..color = Palette.warm.withValues(alpha: 0.6),
+      );
+    }
     _combat.ground(canvas, v, sim, x0, y0, x1, y1);
     // Posters stand on the pavement: cars and people pass in front of them.
     _drawPosters(canvas, v, sim, x0, y0, x1, y1);
@@ -191,6 +205,7 @@ class WorldRenderer {
       final s = _anim.state(FigureAnimator.walkerKey(w.id), w.pos, FigureAnimator.knocked(w));
       _drawPerson(canvas, v, w.pos, w.heading, 0, s, _look(FigureAnimator.walkerKey(w.id), w.id), scale: 0.85, body: w);
     }
+    if (sim.spy case final spy?) _drawSpies(canvas, v, sim, spy);
     _combat.actors(sim, x0, y0, x1, y1, (a, colour, held) {
       final key = FigureAnimator.actorKey(a.id);
       final move =
@@ -218,7 +233,7 @@ class WorldRenderer {
     _drawHorns(canvas, v, sim, x0, y0, x1, y1);
     for (final p in sim.players) {
       final inside = p.vehicleId != null && p.atHelm;
-      if (inside || p.roof != null) continue;
+      if (inside || p.roof != null || sim.spy != null) continue;
       final z = p.vehicleId != null ? 1.4 : (p.jumping ? 0.8 * math.sin(math.pi * p.jumpLeft / Balance.jumpTime) : 0.0);
       if (p.rolling) _drawDust(canvas, v, p);
       _drawPlayer(canvas, v, sim, p, z);
@@ -288,24 +303,55 @@ class WorldRenderer {
     }
   }
 
+  /// The players in "Na špiona" (plan Z6c): drawn among the walkers and just like them. Only
+  /// what they do gives them away, a gun in hand, or the ring everybody sees after a mistake.
+  void _drawSpies(Canvas canvas, ViewProjection v, Sim sim, Spy spy) {
+    for (final (i, p) in sim.players.indexed) {
+      final shown = spy.shown(i);
+      if (shown || i == me) {
+        canvas.drawCircle(
+          Offset(v.sx(p.pos.x, 0), v.sy(p.pos.y, 0)),
+          (shown ? 1.0 + 0.15 * math.sin(sim.time * 6) : 0.7) * v.scale,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = (shown ? 0.22 : 0.08) * v.scale
+            ..color = shown ? Palette.accent : Palette.text.withValues(alpha: 0.7),
+        );
+      }
+      final look = spy.agents[i].look;
+      final key = FigureAnimator.walkerKey(look);
+      final guise = p.guise;
+      if (guise == null && p.rolling) _drawDust(canvas, v, p);
+      _drawPerson(
+        canvas,
+        v,
+        p.pos,
+        p.heading,
+        guise == null && p.jumping ? 0.8 * math.sin(math.pi * p.jumpLeft / Balance.jumpTime) : 0,
+        _anim.state(key, p.pos, guise != null ? FigureAnimator.knocked(guise) : _moveOf(p)),
+        _look(key, look),
+        scale: 0.85,
+        held: FigureAnimator.held(guise == null ? p.weapon : null),
+        body: guise ?? p,
+      );
+    }
+  }
+
+  /// What a player on foot does now, or null for walking.
+  FigureMove? _moveOf(PlayerState p) {
+    if (p.jumping) return FigureMove.jump;
+    if (p.rolling) return FigureMove.roll;
+    final move = FigureAnimator.knocked(p) ?? FigureAnimator.blow(p.strike, p.strikeAge);
+    if (move != null || p.weapon == WeaponKind.fists || p.fireCool <= 0) return move;
+    final since = 1 / Balance.weapons[p.weapon]!.rate - p.fireCool;
+    return since < recoilTime ? FigureMove.recoil : FigureMove.aim;
+  }
+
   /// The player's figure: a jump, a roll, being knocked about, a blow, firing, or walking.
   void _drawPlayer(Canvas canvas, ViewProjection v, Sim sim, PlayerState p, double z) {
     final i = sim.players.indexOf(p);
     final weapon = p.vehicleId == null ? p.weapon : null;
-    FigureMove? move;
-    if (p.vehicleId != null) {
-      move = FigureMove.stand;
-    } else if (p.jumping) {
-      move = FigureMove.jump;
-    } else if (p.rolling) {
-      move = FigureMove.roll;
-    } else {
-      move = FigureAnimator.knocked(p) ?? FigureAnimator.blow(p.strike, p.strikeAge);
-      if (move == null && weapon != null && weapon != WeaponKind.fists && p.fireCool > 0) {
-        final since = 1 / Balance.weapons[weapon]!.rate - p.fireCool;
-        move = since < recoilTime ? FigureMove.recoil : FigureMove.aim;
-      }
-    }
+    final move = p.vehicleId != null ? FigureMove.stand : _moveOf(p);
     final key = FigureAnimator.playerKey(i < 0 ? 0 : i);
     // Two players (plan Z6a): each stands on a ring of their own colour.
     if (sim.players.length > 1 && p.vehicleId == null && i >= 0) {

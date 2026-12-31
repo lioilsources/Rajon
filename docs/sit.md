@@ -121,5 +121,12 @@ kdokoli, každý část, a plnou odměnu i pověst dostanou všichni.
 
 Omezení: parta chodí za prvním hráčem.
 
+## Režimy
+
+Zakladatel v místnosti vybere režim. Cestuje v `start` (`spy` = čtvrť), relay ho nečte.
+
+- **Volná jízda**: celé město, společné zakázky a policie.
+- **Na špiona**: `docs/spion.md`.
+
 Testy: `test/net/relay_game_test.dart` (dvě hry přes skutečný relay, potřebuje `npm ci` v `server/relay`) a průchod
 `integration_test/net_tour_test.dart` (na Macu musí běžet `cd server/relay && npm run dev`).

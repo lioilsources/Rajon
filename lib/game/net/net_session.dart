@@ -39,16 +39,24 @@ class NetPlayer {
 
 /// What the host chose for everyone when starting.
 class NetStart {
-  const NetStart({required this.seed, required this.dayNight, required this.weather});
+  const NetStart({required this.seed, required this.dayNight, required this.weather, this.spy});
 
   factory NetStart.fromJson(Object? j) => j is Map
-      ? NetStart(seed: j['seed'] as int? ?? 0, dayNight: j['dayNight'] == true, weather: j['weather'] == true)
+      ? NetStart(
+          seed: j['seed'] as int? ?? 0,
+          dayNight: j['dayNight'] == true,
+          weather: j['weather'] == true,
+          spy: j['spy'] as String?,
+        )
       : throw const FormatException('start');
 
   final int seed;
   final bool dayNight, weather;
 
-  Map<String, Object> toJson() => {'seed': seed, 'dayNight': dayNight, 'weather': weather};
+  /// The district for "Na špiona" (plan Z6c), or null for the free ride.
+  final String? spy;
+
+  Map<String, Object> toJson() => {'seed': seed, 'dayNight': dayNight, 'weather': weather, 'spy': ?spy};
 }
 
 enum NetPhase { connecting, lobby, playing, closed }
@@ -220,6 +228,9 @@ class NetSession extends ChangeNotifier {
         if (drifted.add(slot)) notifyListeners();
       },
     );
+    // With everybody in: the mode places them itself.
+    if (s.spy case final district?) sim.startSpy(district);
+    sim.events.clear();
     _game = g;
     try {
       for (final m in _early) {

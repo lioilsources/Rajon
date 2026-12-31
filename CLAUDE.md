@@ -19,6 +19,7 @@ flutter run --profile -d macos              # lokálně vždy --profile
 - `lib/core/map/` čtení mapy a kolize; `lib/game/` dlaždice a kreslení.
 - `lib/core/traffic/` doprava a chodci (`docs/doprava.md`).
 - `lib/core/combat/` zbraně, poškození, nepřátelé, parta, nálezy (`docs/boj.md`).
+- `lib/core/modes/` režimy hry po síti, „Na špiona“ (`docs/spion.md`).
 - `lib/core/law/` hledanost, svědci, policie, dopadení (`docs/policie.md`).
 - `lib/game/figure/` figurky shora, `lib/ui/figure_lab_screen.dart` dílna figurek, `lib/core/look/` recept, šatna a obsazení, `tool/avatar/` atributy a portréty z Avataru (`docs/figurka.md`).
 - `tool/map/` stavba mapy z OSM (Python), `data/osm/` snímek a ruční doplňky, `assets/map/` výstup.

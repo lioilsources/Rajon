@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import '../balance.dart';
+import '../dmath.dart';
 import '../knock.dart';
 import '../map/collision_map.dart';
 import '../rng.dart';
@@ -49,6 +50,9 @@ class Walker with Knock {
   double timer = 0;
   Vec2 fleeFrom = Vec2.zero;
 
+  /// Seconds held up by somebody in the way (only counted in a confined crowd).
+  double jam = 0;
+
   double hp = Balance.walkerHp;
   bool dead = false;
   double deadAge = 0;
@@ -61,6 +65,27 @@ class Pedestrians {
   final RoadNet net;
   final Rng rng;
   final List<Walker> walkers = [];
+
+  /// Walkers that are players blended in (plan Z6c): they go like any other, but the player
+  /// stands for them everywhere else. Not in [walkers].
+  final List<Walker> led = [];
+  Iterable<Walker> get _all => led.isEmpty ? walkers : walkers.followedBy(led);
+
+  /// Walkers keep to this area, [_crowd] of them; null: round the players.
+  Vec2? _within;
+  double _reach = 0;
+  int _crowd = 0;
+
+  void confine(Vec2 centre, double radius, int crowd) {
+    // Whoever walked about before makes room for a new crowd.
+    walkers
+      ..forEach(_leaveCrossing)
+      ..clear();
+    _within = centre;
+    _reach = radius;
+    _crowd = crowd;
+  }
+
   bool autoSpawn = true;
   int _nextId = 1, _tick = 0;
 
@@ -77,7 +102,7 @@ class Pedestrians {
 
   /// Walkers in the roadway outside crossings (running away).
   Iterable<Vec2> get inRoad sync* {
-    for (final w in walkers) {
+    for (final w in _all) {
       if (w.mode == WalkerMode.flee && !w.dead) yield w.pos;
     }
   }
@@ -108,6 +133,69 @@ class Pedestrians {
     walkers.add(w);
     return w;
   }
+
+  /// An id no walker has: somebody dressed as nobody else here.
+  int freshId() => _nextId++;
+
+  /// A walker led for a player, on [walk] at [s], looking like [id].
+  Walker leadOn(int walk, double s, int id) {
+    final w = _ledWalker(id, walk, s, rng.nextDouble() < 0.5 ? 1 : -1)
+      ..track = rng.nextInt(net.walks[walk].tracks.length);
+    w.lat = net.walks[walk].tracks[w.track];
+    _placeOnWalk(w);
+    return w;
+  }
+
+  /// A walker led for a player standing at [pos] and facing [heading]: it goes to the nearest
+  /// sidewalk in reach and along it. Null when there is none.
+  Walker? lead(Vec2 pos, double heading, int id, CollisionMap collision) {
+    (int, double)? best;
+    var bestD = Balance.spyBlendReach;
+    for (final i in net.walksNear(pos, bestD)) {
+      final path = net.walks[i].path;
+      final (s, _) = path.project(pos);
+      final d = (path.at(s) - pos).length;
+      if (d >= bestD || !collision.clearLine(pos, path.at(s))) continue;
+      best = (i, s);
+      bestD = d;
+    }
+    if (best == null) return null;
+    final (walk, s) = best;
+    final along = net.walks[walk].path.dirAt(s);
+    final ahead = along.x * DMath.sin(heading) - along.y * DMath.cos(heading);
+    final w = _ledWalker(id, walk, s, ahead >= 0 ? 1 : -1)
+      ..pos = pos
+      ..heading = heading
+      ..mode = WalkerMode.route
+      ..nextWalk = walk
+      ..nextS = s;
+    w
+      ..nextDir = w.dir
+      ..route.add(net.walks[walk].path.at(s));
+    return w;
+  }
+
+  Walker _ledWalker(int id, int walk, double s, int dir) {
+    final speed = Balance.pedSpeedMin + rng.nextDouble() * (Balance.pedSpeedMax - Balance.pedSpeedMin);
+    final w = Walker(id, walk, s, dir, 0, speed);
+    led.add(w);
+    return w;
+  }
+
+  /// The player takes over from [w] again.
+  void release(Walker w) {
+    _leaveCrossing(w);
+    led.remove(w);
+  }
+
+  /// Somebody who looked like walker [id] lies dead at [pos].
+  void addBody(int id, Vec2 pos, double heading) => walkers.add(
+    Walker(id, -1, 0, 1, 0, 0)
+      ..pos = pos
+      ..heading = heading
+      ..hp = 0
+      ..dead = true,
+  );
 
   /// A walker standing at [crossing] on [walk], waiting to go over (tests).
   Walker addWaiting(int walk, int crossing) {
@@ -146,7 +234,7 @@ class Pedestrians {
 
   /// Gunfire at [at]: walkers within [radius] run away.
   void alarm(Vec2 at, double radius) {
-    for (final w in walkers) {
+    for (final w in _all) {
       if (w.dead || (w.pos - at).length > radius) continue;
       _leaveCrossing(w);
       w
@@ -162,10 +250,10 @@ class Pedestrians {
   void step(TrafficHost host, Traffic traffic, CollisionMap collision) {
     _tick++;
     _onWalk.clear();
-    for (final w in walkers) {
+    for (final w in _all) {
       if (w.mode == WalkerMode.walk && !w.dead) (_onWalk[w.walk] ??= []).add(w);
     }
-    for (final w in walkers) {
+    for (final w in _all) {
       if (w.dead) {
         w.deadAge += _dt;
         continue;
@@ -198,6 +286,12 @@ class Pedestrians {
     final wk = net.walks[w.walk];
     final tracks = wk.tracks;
     if (w.track >= tracks.length) w.track = tracks.length - 1;
+    // At the edge of the area they turn round.
+    final c = _within;
+    if (c != null && !_near(w.pos, c, _reach * 0.7) && (w.pos - c).length > _reach) {
+      final d = wk.path.dirAt(w.s), back = c - w.pos;
+      if ((d.x * back.x + d.y * back.y) * w.dir < 0) w.dir = -w.dir;
+    }
     // Someone in the way on our track: move to a free one, else wait.
     var speed = w.speed;
     bool blocked(int track) {
@@ -208,7 +302,8 @@ class Pedestrians {
         if (ahead > 0 && ahead < 1.2 && (o.lat - lat).abs() < 0.55) return true;
       }
       for (final p in host.viewers) {
-        if (!_near(p, w.pos, 2)) continue;
+        // A player blended in is one of the viewers too: not in their own way.
+        if (!_near(p, w.pos, 2) || (p.x == w.pos.x && p.y == w.pos.y)) continue;
         final (ps, plat) = wk.path.project(p);
         final ahead = (ps - w.s) * w.dir;
         if (ahead > 0 && ahead < 1.2 && (plat - lat).abs() < 0.6) return true;
@@ -223,8 +318,13 @@ class Pedestrians {
       if (free.isNotEmpty) {
         w.track = free.first;
       } else {
-        speed = 0;
+        // In a dense crowd two who meet on a narrow pavement would stand there for good:
+        // after a moment they squeeze past.
+        if (_within != null) w.jam += _dt;
+        if (w.jam <= Balance.spyJam) speed = 0;
       }
+    } else {
+      w.jam = 0;
     }
     final target = tracks[w.track];
     final dl = target - w.lat;
@@ -433,13 +533,19 @@ class Pedestrians {
   void _cull(TrafficHost host) {
     walkers.removeWhere((w) {
       if (w.dead && w.deadAge > Balance.deadBodyTime) return true;
-      if (_nearestViewer(host, w.pos) <= Balance.bubbleRadius + 10) return false;
+      final c = _within;
+      if (c != null
+          ? (w.pos - c).length <= _reach + Balance.pedSpawnMinDistance
+          : _nearestViewer(host, w.pos) <= Balance.bubbleRadius + 10) {
+        return false;
+      }
       _leaveCrossing(w);
       return true;
     });
   }
 
   int target(TrafficHost host) {
+    if (_within != null) return _crowd;
     var want = 0.0;
     final seen = <int>{};
     for (final p in host.viewers) {
@@ -461,8 +567,8 @@ class Pedestrians {
     final cand = <int>[];
     final weight = <double>[];
     final seen = <int>{};
-    for (final p in host.viewers) {
-      for (final id in net.walksNear(p, Balance.bubbleRadius)) {
+    for (final p in _within != null ? [_within!] : host.viewers) {
+      for (final id in net.walksNear(p, _within != null ? _reach : Balance.bubbleRadius)) {
         if (!seen.add(id)) continue;
         final w = net.walks[id];
         if (w.length < 3) continue;
@@ -485,7 +591,11 @@ class Pedestrians {
       final wk = net.walks[cand[k]];
       final s = rng.nextDouble() * wk.length;
       final d = _nearestViewer(host, wk.path.at(s));
-      if (d < minD || d > Balance.bubbleRadius) continue;
+      if (_within case final c?) {
+        if (d < minD || (wk.path.at(s) - c).length > _reach) continue;
+      } else if (d < minD || d > Balance.bubbleRadius) {
+        continue;
+      }
       add(wk.id, s, dir: rng.nextDouble() < 0.5 ? 1 : -1);
       budget--;
     }
@@ -493,7 +603,7 @@ class Pedestrians {
 
   void fingerprint(void Function(int) addInt, void Function(double) addDouble) {
     addInt(rng.state);
-    for (final w in walkers) {
+    for (final w in _all) {
       addInt(w.id);
       addInt(w.mode.index);
       addDouble(w.pos.x);

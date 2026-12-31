@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../core/balance.dart';
 import '../core/look/wardrobe.dart';
 import '../game/input_scheme.dart';
 import '../game/net/net_session.dart';
@@ -12,6 +13,7 @@ import '../game/portraits.dart';
 import '../game/save_store.dart';
 import '../l10n/app_localizations.dart';
 import 'game_screen.dart';
+import 'site_names.dart';
 
 /// Why a network game did not start or ended, in the player's language.
 String netErrorText(AppLocalizations l, String reason) => switch (reason) {
@@ -42,6 +44,10 @@ class _NetScreenState extends State<NetScreen> {
   NetSession? _session;
   String? _error;
   bool _busy = false;
+
+  /// The host's choice: "Na špiona" (plan Z6c) and where.
+  bool _spy = false;
+  String _district = Balance.spyDistricts.first;
 
   @override
   void dispose() {
@@ -227,7 +233,33 @@ class _NetScreenState extends State<NetScreen> {
         trailing: p.slot == s.me ? Text(l.netYou, style: const TextStyle(color: Palette.muted)) : null,
       ),
     const SizedBox(height: 20),
-    if (s.isHost)
+    if (s.isHost) ...[
+      SegmentedButton<bool>(
+        key: const Key('netMode'),
+        segments: [
+          ButtonSegment(value: false, label: Text(l.modeFree)),
+          ButtonSegment(value: true, label: Text(l.modeSpy)),
+        ],
+        selected: {_spy},
+        onSelectionChanged: (v) => setState(() => _spy = v.first),
+      ),
+      const SizedBox(height: 8),
+      Text(
+        _spy ? l.spyRules : l.modeFreeHint,
+        key: const Key('netModeHint'),
+        style: const TextStyle(color: Palette.muted),
+      ),
+      if (_spy) ...[
+        const SizedBox(height: 12),
+        DropdownButtonFormField<String>(
+          key: const Key('netDistrict'),
+          initialValue: _district,
+          decoration: InputDecoration(labelText: l.spyDistrict, border: const OutlineInputBorder()),
+          items: [for (final d in Balance.spyDistricts) DropdownMenuItem(value: d, child: Text(districtName(l, d)))],
+          onChanged: (d) => setState(() => _district = d ?? _district),
+        ),
+      ],
+      const SizedBox(height: 20),
       FilledButton(
         key: const Key('netStart'),
         onPressed: s.canStart
@@ -236,12 +268,13 @@ class _NetScreenState extends State<NetScreen> {
                   seed: math.Random().nextInt(1 << 30),
                   dayNight: Settings.dayNight.value,
                   weather: Settings.weather.value,
+                  spy: _spy ? _district : null,
                 ),
               )
             : null,
         child: Text(s.players.length > 1 ? l.netStart : l.netNeedMore),
-      )
-    else
+      ),
+    ] else
       Text(l.netWaitHost, textAlign: TextAlign.center),
     TextButton(key: const Key('netLeave'), onPressed: _leave, child: Text(l.netLeave)),
   ];

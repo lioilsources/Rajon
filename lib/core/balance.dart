@@ -1191,6 +1191,56 @@ abstract final class Balance {
   static const int netJitterTicks = 3;
   static const int netDelayMax = 30;
 
+  // ---------------------------------------------------------------- "Na špiona" (plan Z6c)
+
+  /// Districts with enough sidewalks to hide on, by their map ids; the first is the default.
+  static const List<String> spyDistricts = [
+    'hanspaulka',
+    'dejvice',
+    'bubenec',
+    'old_bubenec',
+    'orechovka',
+    'baba',
+    'podbaba',
+    'lysolaje',
+    'podhori',
+    'sarka',
+  ];
+
+  /// A round and the break after it, seconds.
+  static const double spyRound = 300, spyBreak = 12;
+
+  /// The rules stay on the screen this long at the start.
+  static const double spyRulesShown = 12;
+
+  /// The area's radius and the walkers in it, plus so much for every player.
+  static const double spyRadius = 50, spyRadiusPerPlayer = 8;
+  static const int spyCrowd = 60, spyCrowdPerPlayer = 8;
+
+  /// Seconds two walkers in each other's way stand before they squeeze past.
+  static const double spyJam = 1;
+
+  /// Places looked at for the area, and spots for a player coming in.
+  static const int spyAreaTries = 12, spySpotTries = 24;
+
+  /// Points for a player taken down from behind and in any other way, and lost for a walker,
+  /// after which everybody sees the player for [spyReveal] s.
+  static const int spySilent = 2, spyLoud = 1, spyWrong = 1;
+  static const double spyReveal = 10;
+
+  /// Metres beyond the edge still fine, and seconds out there before everybody sees the player.
+  static const double spyEdge = 5, spyOutside = 4;
+
+  /// A hit counts for whoever dealt it this long.
+  static const double spyHitCounts = 10;
+
+  /// Rounds in the pistol for one life; health coming back while blended in, per second.
+  static const int spyRounds = 6;
+  static const double spyHeal = 4;
+
+  /// Blending in: a sidewalk this near; the stick pushed this far takes over again.
+  static const double spyBlendReach = 15, spyBlendStick = 0.3;
+
   /// Metres apart before the second player is pulled back, and seconds apart until then.
   static const double coopLeash = 60, coopLeashTime = 4;
 

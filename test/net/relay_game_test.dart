@@ -112,6 +112,38 @@ void main() {
     expect(b.error, isNull);
   }, skip: ready ? false : 'no relay here (npm ci in server/relay)');
 
+  test('"Na špiona" starts alike for everybody and stays so', () async {
+    final a = NetSession(name: 'Anna', url: url);
+    addTearDown(a.dispose);
+    await until(() => a.phase == NetPhase.lobby, 'the room');
+    final b = NetSession(name: 'Bob', url: url, room: a.code);
+    addTearDown(b.dispose);
+    await until(() => a.players.length == 2, 'both in the room');
+    a.startGame(const NetStart(seed: 4, dayNight: true, weather: true, spy: 'baba'));
+    await until(() => a.phase == NetPhase.playing && b.phase == NetPhase.playing, 'the start');
+    final games = [
+      for (final s in [a, b]) s.begin(newSim(s.start!.seed)),
+    ];
+    expect([for (final g in games) g.sim.spy!.district], ['baba', 'baba']);
+    final hands = [Random(1), Random(2)];
+    await until(() {
+      for (final (i, g) in games.indexed) {
+        for (var k = 0; k < 10 && g.tick < 600; k++) {
+          final r = hands[i];
+          final press = PlayerIntent(
+            move: g.tick % 200 < 100 ? Vec2(r.nextDouble() * 2 - 1, r.nextDouble() * 2 - 1).clampedToUnit() : Vec2.zero,
+            fire: r.nextInt(9) == 0,
+            interact: r.nextInt(60) == 0,
+          );
+          if (!g.step(press)) break;
+        }
+      }
+      return games.every((g) => g.tick == 600);
+    }, 'the end');
+    expect(games[0].sim.fingerprint(), games[1].sim.fingerprint());
+    expect([a.drifted, b.drifted], [isEmpty, isEmpty]);
+  }, skip: ready ? false : 'no relay here (npm ci in server/relay)');
+
   test('refusals come with their reason', () async {
     final none = NetSession(name: 'Anna', url: url, room: 'ZZZZZ');
     addTearDown(none.dispose);

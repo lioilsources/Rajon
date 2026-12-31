@@ -138,6 +138,7 @@ class _GameViewState extends State<_GameView> {
   /// The district the player stands in and their influence there (M9a).
   String? _districtLine(AppLocalizations l) {
     final sim = _game.sim;
+    if (sim.spy != null) return null;
     final i = sim.influence.at(_game.self.pos);
     if (i < 0) return null;
     final v = sim.influence.values[i];
@@ -289,8 +290,9 @@ class _GameViewState extends State<_GameView> {
             Balance.minimapSpanMax,
             me: _game.myIndex,
           ),
-          influence: List.of(_game.sim.influence.values),
-          gangSeat: _game.sim.gang.hq,
+          influence: _game.sim.spy == null ? List.of(_game.sim.influence.values) : const [],
+          gangSeat: _game.sim.spy == null ? _game.sim.gang.hq : null,
+          area: MapMarks.area(_game.sim),
         ),
       ),
     );
