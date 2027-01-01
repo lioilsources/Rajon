@@ -3023,6 +3023,42 @@ abstract class AppLocalizations {
   /// **'The connection was lost.'**
   String get netLost;
 
+  /// No description provided for @netCreateLan.
+  ///
+  /// In en, this message translates to:
+  /// **'Open over Wi-Fi without the internet'**
+  String get netCreateLan;
+
+  /// No description provided for @netLanHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Without the internet, the same Wi-Fi or a hotspot from one of you is enough. The host must stay in the app, the game runs through their device.'**
+  String get netLanHint;
+
+  /// No description provided for @netShareLan.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell the code to players on the same Wi-Fi. Keep the app open.'**
+  String get netShareLan;
+
+  /// No description provided for @netOtherCodes.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot connect? Try: {codes}'**
+  String netOtherCodes(String codes);
+
+  /// No description provided for @netNoWifi.
+  ///
+  /// In en, this message translates to:
+  /// **'This device is on no Wi-Fi. Connect it or turn on a hotspot.'**
+  String get netNoWifi;
+
+  /// No description provided for @netLanOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'The host\'s device does not answer. You must be on the same Wi-Fi, and the app needs access to the local network.'**
+  String get netLanOffline;
+
   /// No description provided for @netOverTitle.
   ///
   /// In en, this message translates to:

@@ -25,7 +25,7 @@ flutter run --profile -d macos              # lokálně vždy --profile
 - `tool/map/` stavba mapy z OSM (Python), `data/osm/` snímek a ruční doplňky, `assets/map/` výstup.
 - `lib/game/gamepad/` herní ovladač a druhý hráč, `lib/ui/pad_navigator.dart` panely ovladačem (`docs/gamepad.md`).
 - `lib/core/sync_probe.dart` test shody platforem pro hru po síti, `tool/sync/` porovnání (`docs/sit.md`).
-- `lib/core/net/` lockstep, `lib/game/net/` a `lib/ui/net_screen.dart` hra po síti. Po změně jádra nebo mapy `dart run tool/net/rules.dart`.
+- `lib/core/net/` lockstep, `lib/game/net/` (i relay v appce pro hru po Wi-Fi) a `lib/ui/net_screen.dart` hra po síti. Po změně jádra nebo mapy `dart run tool/net/rules.dart`.
 - `server/relay/` přeposílání vstupů pro hru po síti jako Cloudflare Worker (`docs/sit.md`); testy `cd server/relay && npm ci && npm test`.
 - `lib/game/measure.dart` anonymní statistiky a žádost o hodnocení (`docs/telemetry.md`).
 - `tool/audio/` výroba zvuků, hudby a hlášek do `assets/audio/` (`docs/zvuk.md`); `lib/game/feedback.dart` zvuk, hlášky a vibrace ze stavu hry, `radio.dart` rádio.

@@ -260,7 +260,8 @@ Loupež se nejdřív odehraje v panelu místa (časomíra, hluk, kořist), jako 
 | Z5c | pokřiky nepřátel | v0.12.1-alpha | hotovo (`docs/zvuk.md`) |
 | Z6a | dva hráči na jednom zařízení | v0.12.3-alpha | hotovo (`docs/gamepad.md`) |
 | Z6b | test shody platforem, síť, volná jízda a co-op | v0.13.0-alpha | hotovo (`docs/sit.md`) |
-| Z6c | režimy po jednom, první „Na špiona“ | průběžně | |
+| Z6c | režimy po jednom, první „Na špiona“ | průběžně | „Na špiona“ v0.14.0-alpha (`docs/spion.md`) |
+| Z6d | hra po Wi-Fi bez internetu | v0.15.0-alpha | hotovo (`docs/sit.md`) |
 | Z7 | zátah, volba čtvrti, prstence mapy | směr 1.0 | |
 
 ## 11. Rozhodnuto (Olin 18. 12. 2026: „1 b 2 a 3 ano 4 ano 5 ano“)

@@ -18,6 +18,8 @@
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
 	<string>$(FLUTTER_BUILD_NAME)</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Hra po stejné Wi-Fi bez internetu: spojení se zařízeními spoluhráčů. / Playing on the same Wi-Fi without the internet: connecting to the other players' devices.</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSMinimumSystemVersion</key>

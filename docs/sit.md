@@ -90,6 +90,23 @@ na okraj Cloudflare. Mají-li špičky obě řady, dělá je linka. Změřeno 30
 | domácí linka, Wi-Fi, 3 × 30 s | 39–42 ms | 591 ms | 769 ms |
 | dřív přes NAS a tunel, vytížená linka | 2,7 s | – | 14,6 s |
 
+## Bez internetu, po Wi-Fi
+
+Zakladatel zvolí „Založit přes Wi-Fi bez internetu“ a přeposílání běží přímo v jeho appce
+(`lib/game/net/lan_relay.dart`). Protokol i pravidla jsou stejná jako v `server/relay/src/relay.js`;
+změna patří do obou. Stačí společná Wi-Fi nebo hotspot jednoho z hráčů, funguje i telefon s počítačem.
+
+- Kód má 7 znaků místo 5 a nese adresu zakladatele a port (`lib/game/net/lan_code.dart`, porty
+  47311–47316). V síti se proto nic nehledá a iOS nepotřebuje povolení pro multicast. Kód mimo
+  adresy domácích sítí appka odmítne, překlep ji nepošle na cizí server.
+- Je-li zařízení ve více sítích, místnost ukáže i další kódy. Mobilní data, VPN a virtuální
+  sítě se vynechají.
+- Hra stojí na zařízení zakladatele: když odejde nebo appku opustí, končí všem.
+- Připojení na Wi-Fi si vyžádá povolení místní sítě (iOS, macOS); appka to 15 s zkouší, než hráč
+  odpoví. Na Windows se zakladatele ptá firewall. Android povolení nechce, dokud appka cílí na
+  SDK 36; od SDK 37 bude potřeba `ACCESS_LOCAL_NETWORK`.
+- Wi-Fi v kavárnách a hotelech často zařízení odděluje. Pomůže hotspot.
+
 ## Lockstep v jádře (`lib/core/net`)
 
 - `intent_codec.dart`: vstup hráče na bajty (klid 3 bajty). Páčky se zaokrouhlí, proto
@@ -128,5 +145,5 @@ Zakladatel v místnosti vybere režim. Cestuje v `start` (`spy` = čtvrť), rela
 - **Volná jízda**: celé město, společné zakázky a policie.
 - **Na špiona**: `docs/spion.md`.
 
-Testy: `test/net/relay_game_test.dart` (dvě hry přes skutečný relay, potřebuje `npm ci` v `server/relay`) a průchod
-`integration_test/net_tour_test.dart` (na Macu musí běžet `cd server/relay && npm run dev`).
+Testy: `test/net/relay_game_test.dart` (dvě hry přes skutečný relay, potřebuje `npm ci` v `server/relay`, a znovu
+přes ten v appce), `test/net/lan_relay_test.dart` a průchod `integration_test/net_tour_test.dart` (hra po Wi-Fi, server nepotřebuje).

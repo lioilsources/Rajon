@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import '../core/balance.dart';
 import '../core/look/wardrobe.dart';
 import '../game/input_scheme.dart';
+import '../game/net/lan_code.dart';
 import '../game/net/net_session.dart';
 import '../game/palette.dart';
 import '../game/portraits.dart';
@@ -23,6 +24,8 @@ String netErrorText(AppLocalizations l, String reason) => switch (reason) {
   'full' => l.netFull,
   'running' => l.netRunning,
   'busy' => l.netBusy,
+  'noWifi' => l.netNoWifi,
+  'lanOffline' => l.netLanOffline,
   _ => l.netLost,
 };
 
@@ -57,7 +60,7 @@ class _NetScreenState extends State<NetScreen> {
     super.dispose();
   }
 
-  Future<void> _connect(String room) async {
+  Future<void> _connect(String room, {bool lan = false}) async {
     final name = _name.text.trim();
     if (name.isEmpty || _busy) return;
     setState(() {
@@ -68,7 +71,7 @@ class _NetScreenState extends State<NetScreen> {
     // Dressed as in the saved game, if there is one.
     final Wardrobe w = await SaveStore.wardrobe();
     if (!mounted) return;
-    final s = NetSession(name: name, room: room, look: w.player(0), face: w.face(0), url: widget.url);
+    final s = NetSession(name: name, room: room, lan: lan, look: w.player(0), face: w.face(0), url: widget.url);
     s.addListener(() => _onSession(s));
     setState(() {
       _session = s;
@@ -154,6 +157,14 @@ class _NetScreenState extends State<NetScreen> {
       onPressed: _name.text.trim().isEmpty ? null : () => _connect(''),
       child: Text(l.netCreate),
     ),
+    const SizedBox(height: 8),
+    OutlinedButton(
+      key: const Key('netCreateLan'),
+      onPressed: _name.text.trim().isEmpty ? null : () => _connect('', lan: true),
+      child: Text(l.netCreateLan),
+    ),
+    const SizedBox(height: 8),
+    Text(l.netLanHint, style: const TextStyle(color: Palette.muted)),
     const SizedBox(height: 24),
     Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -167,7 +178,7 @@ class _NetScreenState extends State<NetScreen> {
             textCapitalization: TextCapitalization.characters,
             inputFormatters: [
               FilteringTextInputFormatter.allow(RegExp('[a-zA-Z0-9]')),
-              LengthLimitingTextInputFormatter(NetSession.codeLength),
+              LengthLimitingTextInputFormatter(LanCode.length),
               TextInputFormatter.withFunction((_, v) => v.copyWith(text: v.text.toUpperCase())),
             ],
             decoration: InputDecoration(labelText: l.netCode, border: const OutlineInputBorder()),
@@ -179,7 +190,8 @@ class _NetScreenState extends State<NetScreen> {
           height: 56,
           child: OutlinedButton(
             key: const Key('netJoin'),
-            onPressed: _name.text.trim().isEmpty || _code.text.length != NetSession.codeLength
+            onPressed:
+                _name.text.trim().isEmpty || !const [NetSession.codeLength, LanCode.length].contains(_code.text.length)
                 ? null
                 : () => _connect(_code.text),
             child: Text(l.netJoin),
@@ -219,10 +231,17 @@ class _NetScreenState extends State<NetScreen> {
       ],
     ),
     Text(
-      l.netShare,
+      s.lan ? l.netShareLan : l.netShare,
       textAlign: TextAlign.center,
       style: const TextStyle(color: Palette.muted),
     ),
+    if (s.otherCodes.isNotEmpty)
+      Text(
+        l.netOtherCodes(s.otherCodes.join(', ')),
+        key: const Key('netOtherCodes'),
+        textAlign: TextAlign.center,
+        style: const TextStyle(color: Palette.muted),
+      ),
     const SizedBox(height: 20),
     for (final p in s.players)
       ListTile(
