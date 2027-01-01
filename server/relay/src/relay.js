@@ -8,6 +8,9 @@
 // all stop using that player's input from the same tick on, or their worlds drift
 // apart. The relay is the one place that knows which ticks it passed on.
 //
+// lib/game/net/lan_relay.dart is the same relay inside the app, for a game over Wi-Fi:
+// a change of the rules here belongs there too.
+//
 // One Durable Object is one room, found by its code. Everything lives in memory: open
 // sockets keep the object there, and a room without players is worth nothing.
 

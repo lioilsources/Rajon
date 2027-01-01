@@ -12,6 +12,8 @@ import '../../core/look/wardrobe.dart';
 import '../../core/net/lockstep.dart';
 import '../../core/net/rules.dart';
 import '../../core/sim.dart';
+import 'lan_code.dart';
+import 'lan_relay.dart';
 
 /// Somebody in the room, as the relay tells it.
 class NetPlayer {
@@ -63,9 +65,17 @@ enum NetPhase { connecting, lobby, playing, closed }
 
 /// The connection to the relay (docs/sit.md): first a room, then a [Lockstep] game.
 class NetSession extends ChangeNotifier {
-  NetSession({required this.name, this.room = '', Recipe? look, this.face = '', String? url, this.rules = rulesVersion})
-    : look = look ?? Wardrobe.defaultPlayer,
-      url = url ?? defaultUrl {
+  NetSession({
+    required this.name,
+    this.room = '',
+    this.lan = false,
+    Recipe? look,
+    this.face = '',
+    String? url,
+    this.rules = rulesVersion,
+    this.lanAddresses,
+  }) : look = look ?? Wardrobe.defaultPlayer,
+       url = url ?? defaultUrl {
     unawaited(_open());
   }
 
@@ -73,11 +83,25 @@ class NetSession extends ChangeNotifier {
   static String defaultUrl = const String.fromEnvironment('RELAY_URL', defaultValue: 'wss://rajon-net.ol1n.com/ws');
   static const int _protocol = 1;
 
+  /// How long to look for a host on the Wi-Fi; tests are in a hurry.
+  static Duration lanPatience = const Duration(seconds: 15);
+
   /// The relay's limits.
   static const int nameMax = 24, codeLength = 5;
 
   final String name, room, face, url, rules;
   final Recipe look;
+
+  /// Opens the room on this device, for others on the same Wi-Fi; no internet needed.
+  /// Joining needs no flag, the code tells.
+  final bool lan;
+
+  /// Instead of this device's real addresses (tests).
+  final List<InternetAddress>? lanAddresses;
+  LanRelay? _relay;
+
+  /// Codes that lead here when [code] does not: the device is on more networks.
+  List<String> get otherCodes => _relay?.codes.skip(1).toList() ?? const [];
 
   NetPhase phase = NetPhase.connecting;
   String code = '';
@@ -86,7 +110,7 @@ class NetSession extends ChangeNotifier {
   NetStart? start;
 
   /// Why the session ended: a reason from the relay, `offline` when it could not be
-  /// reached, `lost` when the line broke; null when we left ourselves.
+  /// reached (`lanOffline` on the Wi-Fi), `noWifi` when there is nobody to host for, `lost` when the line broke; null when we left ourselves.
   String? error;
 
   /// Slots whose world went another way than ours; empty in a healthy game.
@@ -110,10 +134,23 @@ class NetSession extends ChangeNotifier {
   String nameOf(int slot) => players.where((p) => p.slot == slot).firstOrNull?.name ?? '';
 
   Future<void> _open() async {
+    final toLan = room.length == LanCode.length;
     try {
-      // The code is in the address: it leads the connection to the room's own server.
-      final to = room.isEmpty ? url : '$url?room=${Uri.encodeQueryComponent(room)}';
-      final socket = await WebSocket.connect(to).timeout(const Duration(seconds: 10));
+      final WebSocket socket;
+      if (lan) {
+        final relay = await LanRelay.open(addresses: lanAddresses);
+        if (relay == null) return _close('noWifi');
+        if (phase == NetPhase.closed) return unawaited(relay.close());
+        _relay = relay;
+        socket = await _connect(relay.url);
+      } else if (toLan) {
+        final at = LanCode.decode(room);
+        if (at == null) return _close('notFound');
+        socket = await _connectLan('ws://${at.$1.address}:${at.$2}/ws?room=${room.toUpperCase()}');
+      } else {
+        // The code is in the address: it leads the connection to the room's own server.
+        socket = await _connect(room.isEmpty ? url : '$url?room=${Uri.encodeQueryComponent(room)}');
+      }
       if (phase == NetPhase.closed) return unawaited(socket.close());
       _socket = socket;
       socket.listen(_onMessage, onDone: () => _close(_reason(socket)), onError: (_) => _close('lost'));
@@ -126,7 +163,30 @@ class NetSession extends ChangeNotifier {
       });
       _ping = Timer.periodic(const Duration(seconds: 1), (_) => _sendPing());
     } on Exception {
-      _close('offline');
+      _close(lan || toLan ? 'lanOffline' : 'offline');
+    }
+  }
+
+  static Future<WebSocket> _connect(String to) => WebSocket.connect(to).timeout(const Duration(seconds: 10));
+
+  /// Apple refuses the first tries while the player reads its question about the local
+  /// network, so this one keeps trying for a while. Past any proxy: it is next door.
+  Future<WebSocket> _connectLan(String to) async {
+    final client = HttpClient()
+      ..findProxy = ((_) => 'DIRECT')
+      ..connectionTimeout = const Duration(seconds: 4);
+    final since = Stopwatch()..start();
+    try {
+      while (true) {
+        try {
+          return await WebSocket.connect(to, customClient: client).timeout(const Duration(seconds: 6));
+        } on Exception {
+          if (phase == NetPhase.closed || since.elapsed > lanPatience) rethrow;
+          await Future<void>.delayed(const Duration(milliseconds: 700));
+        }
+      }
+    } finally {
+      client.close();
     }
   }
 
@@ -249,6 +309,7 @@ class NetSession extends ChangeNotifier {
     error = why;
     _ping?.cancel();
     unawaited(_socket?.close());
+    unawaited(_relay?.close());
     if (!_disposed) notifyListeners();
   }
 

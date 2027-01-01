@@ -1614,6 +1614,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String get netLost => 'The connection was lost.';
 
   @override
+  String get netCreateLan => 'Open over Wi-Fi without the internet';
+
+  @override
+  String get netLanHint =>
+      'Without the internet, the same Wi-Fi or a hotspot from one of you is enough. The host must stay in the app, the game runs through their device.';
+
+  @override
+  String get netShareLan => 'Tell the code to players on the same Wi-Fi. Keep the app open.';
+
+  @override
+  String netOtherCodes(String codes) {
+    return 'Cannot connect? Try: $codes';
+  }
+
+  @override
+  String get netNoWifi => 'This device is on no Wi-Fi. Connect it or turn on a hotspot.';
+
+  @override
+  String get netLanOffline =>
+      'The host\'s device does not answer. You must be on the same Wi-Fi, and the app needs access to the local network.';
+
+  @override
   String get netOverTitle => 'The game is over';
 
   @override

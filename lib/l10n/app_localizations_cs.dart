@@ -1611,6 +1611,28 @@ class AppLocalizationsCs extends AppLocalizations {
   String get netLost => 'Spojení se ztratilo.';
 
   @override
+  String get netCreateLan => 'Založit přes Wi-Fi bez internetu';
+
+  @override
+  String get netLanHint =>
+      'Bez internetu stačí stejná Wi-Fi nebo hotspot jednoho z vás. Zakladatel nesmí z appky odejít, hra běží přes jeho zařízení.';
+
+  @override
+  String get netShareLan => 'Řekni kód hráčům na stejné Wi-Fi. Appku nech otevřenou.';
+
+  @override
+  String netOtherCodes(String codes) {
+    return 'Nejde se připojit? Zkuste: $codes';
+  }
+
+  @override
+  String get netNoWifi => 'Tohle zařízení není na Wi-Fi. Připoj ho, nebo zapni hotspot.';
+
+  @override
+  String get netLanOffline =>
+      'Zařízení zakladatele neodpovídá. Musíte být na stejné Wi-Fi a appka musí mít povolenou místní síť.';
+
+  @override
   String get netOverTitle => 'Hra skončila';
 
   @override

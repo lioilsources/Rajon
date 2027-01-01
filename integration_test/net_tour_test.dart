@@ -19,14 +19,14 @@ import 'package:rajon/ui/hud.dart';
 
 /// A network game (plan Z6b): the app opens a room, a second player (played by this test
 /// in the same process) enters its code, both walk the streets and the second one leaves.
-/// Needs a relay on this Mac: `cd server/relay && npm ci && npm run dev`
+/// The room is one over Wi-Fi, so no relay is needed; the second player comes in through
+/// this device's own address in the network.
 /// `SHOT <name>` marks screenshots.
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   const hold = int.fromEnvironment('TOUR_HOLD', defaultValue: 1);
 
   testWidgets('network tour', timeout: const Timeout(Duration(minutes: 5)), (tester) async {
-    NetSession.defaultUrl = 'ws://127.0.0.1:8098/ws';
     app.main();
     Future<void> until(bool Function() ok, String what) async {
       for (var i = 0; !ok(); i++) {
@@ -56,9 +56,13 @@ void main() {
     for (var i = 0; i < 60; i++) {
       await tester.pump(const Duration(milliseconds: 16));
     }
-    await tester.ensureVisible(find.byKey(const Key('netCreate')));
+    debugPrint('SHOT zalozeni');
+    for (var i = 0; i < hold * 60; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await tester.ensureVisible(find.byKey(const Key('netCreateLan')));
     await tester.pump(const Duration(milliseconds: 100));
-    await tester.tap(find.byKey(const Key('netCreate')));
+    await tester.tap(find.byKey(const Key('netCreateLan')));
     await until(() => find.byKey(const Key('netRoomCode')).evaluate().isNotEmpty, 'the room');
     FocusManager.instance.primaryFocus?.unfocus();
 
@@ -71,6 +75,9 @@ void main() {
     }
 
     final map = await MapAssets.load();
+    // On its side the button is below the edge.
+    await tester.ensureVisible(find.byKey(const Key('netStart')));
+    await tester.pump(const Duration(milliseconds: 100));
     await tester.tap(find.byKey(const Key('netStart')));
     await until(() => bot.phase == NetPhase.playing, 'the start');
     final Lockstep other = bot.begin(RajonGame.newSim(map, seed: bot.start!.seed));
