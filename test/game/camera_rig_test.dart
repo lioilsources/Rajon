@@ -34,6 +34,20 @@ void main() {
     expect(carScreenY, closeTo(Balance.leadScreenTop, 0.01));
   });
 
+  test('the zoom widens the view, up to a limit at speed', () {
+    double widthAt(double zoom, double speed) {
+      final rig = CameraRig(Vec2.zero);
+      for (var i = 0; i < 600; i++) {
+        rig.update(1 / 60, Vec2.zero, velocity: Vec2(0, speed), maxSpeed: 30, aspect: 2, zoom: zoom);
+      }
+      return rig.width;
+    }
+
+    expect(widthAt(1.5, 0), closeTo(Balance.viewWidthOnFoot * 1.5, 0.01));
+    expect(widthAt(Balance.zoomMin, 0), closeTo(Balance.viewWidthOnFoot * Balance.zoomMin, 0.01));
+    expect(widthAt(Balance.zoomMax, 30), closeTo(Balance.viewWidthZoomMax, 0.01));
+  });
+
   test('look-around adds its offset', () {
     final rig = CameraRig(Vec2.zero);
     rig.update(1 / 60, Vec2.zero, aspect: 2, look: const Vec2(10, 0));

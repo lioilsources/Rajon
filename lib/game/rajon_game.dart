@@ -372,6 +372,9 @@ class RajonGame extends FlameGame with KeyboardEvents {
     _keys = keyboardFrom(keysPressed);
     padActive.value = false;
     if (event is KeyDownEvent) _keyPress(event.logicalKey);
+    // Held keys repeat, so the zoom goes on.
+    final zoom = event is KeyUpEvent ? 0 : zoomKey(event);
+    if (zoom != 0) Settings.zoomBy(zoom);
     if (!kReleaseMode && event is KeyDownEvent && event.logicalKey == LogicalKeyboardKey.keyV) {
       if (!flyMode.value) _flyCam = _rig.pos;
       flyMode.value = !flyMode.value;
@@ -501,6 +504,7 @@ class RajonGame extends FlameGame with KeyboardEvents {
     if (f.map) onPadMap?.call();
     if (f.info) onPadInfo?.call();
     if (f.radio != 0) radio.step(f.radio);
+    if (f.zoom) Settings.nextZoomStep();
     if (atDoor != null) onPadPlace?.call(atDoor);
   }
 
@@ -724,6 +728,7 @@ class RajonGame extends FlameGame with KeyboardEvents {
         maxSpeed: shared ? car.spec.maxSpeed : 0,
         aspect: _rigAspect,
         look: _look(dt),
+        zoom: Settings.zoom.value,
         frame: Vec2((p.pos.x - q.x).abs(), (p.pos.y - q.y).abs()),
       );
     } else {
@@ -734,6 +739,7 @@ class RajonGame extends FlameGame with KeyboardEvents {
         maxSpeed: car?.spec.maxSpeed ?? 0,
         aspect: _rigAspect,
         look: _look(dt),
+        zoom: Settings.zoom.value,
       );
     }
     cameraPos.value = _rig.pos;

@@ -94,6 +94,29 @@ void main() {
     await key(LogicalKeyboardKey.keyC);
     expect(p.weaponSlot, slot, reason: 'C went back');
 
+    // The camera zoom: Ctrl + wheel leaves the weapon alone, Page Up goes back closer.
+    final zoom = Settings.zoom.value, width = game.viewWidth;
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendEventToBinding(mouse.scroll(const Offset(0, 40)));
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await frames(60);
+    expect(Settings.zoom.value, greaterThan(zoom));
+    expect(game.viewWidth, greaterThan(width * 1.05), reason: 'more of the city in view');
+    expect(p.weaponSlot, slot);
+    await key(LogicalKeyboardKey.pageUp);
+    expect(Settings.zoom.value, closeTo(zoom, 1e-9));
+
+    // Two fingers coming together: wider, and no tap locks the aim.
+    final one = await tester.startGesture(const Offset(500, 300), pointer: 11);
+    final two = await tester.startGesture(const Offset(700, 300), pointer: 12);
+    await two.moveTo(const Offset(640, 300));
+    await one.up();
+    await two.up();
+    await frames();
+    expect(Settings.zoom.value, closeTo(zoom * 200 / 140, 1e-6));
+    expect(game.aimLock, isNull);
+    await Settings.setZoom(zoom);
+
     // The weapon bar (plan Z1): 3 picks the third slot, a tap the fifth.
     await key(LogicalKeyboardKey.digit3);
     expect(p.weaponSlot, 2);

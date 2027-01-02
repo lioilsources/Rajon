@@ -36,6 +36,20 @@ void main() {
     expect(find.byKey(const Key('aimStick')), findsNothing);
   });
 
+  test('camera zoom clamps, persists and steps round', () async {
+    SharedPreferences.setMockInitialValues({});
+    await Settings.load();
+    expect(Settings.zoom.value, Balance.zoomDefault);
+    await Settings.setZoom(9);
+    expect(Settings.zoom.value, Balance.zoomMax);
+    await Settings.nextZoomStep();
+    expect(Settings.zoom.value, Balance.zoomSteps.first);
+    await Settings.nextZoomStep();
+    await Settings.load();
+    expect(Settings.zoom.value, Balance.zoomSteps[1], reason: 'kept');
+    await Settings.setZoom(Balance.zoomDefault);
+  });
+
   test('building height setting defaults, clamps and persists', () async {
     SharedPreferences.setMockInitialValues({});
     await Settings.load();

@@ -57,6 +57,22 @@ class KeyboardState {
   }
 }
 
+/// The camera zoom: Page Down or − wider (1), Page Up or + closer (−1), else 0. The main row's two
+/// keys go by position: on a Czech layout the character + is the key of the first weapon slot.
+int zoomKey(KeyEvent e) {
+  if (e.logicalKey == LogicalKeyboardKey.pageDown ||
+      e.logicalKey == LogicalKeyboardKey.numpadSubtract ||
+      e.physicalKey == PhysicalKeyboardKey.minus) {
+    return 1;
+  }
+  if (e.logicalKey == LogicalKeyboardKey.pageUp ||
+      e.logicalKey == LogicalKeyboardKey.numpadAdd ||
+      e.physicalKey == PhysicalKeyboardKey.equal) {
+    return -1;
+  }
+  return 0;
+}
+
 KeyboardState keyboardFrom(Set<LogicalKeyboardKey> keys) {
   var x = 0.0;
   var y = 0.0;

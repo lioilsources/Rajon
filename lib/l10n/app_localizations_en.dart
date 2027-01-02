@@ -81,6 +81,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get schemeHint => 'Look around: drag across the map. On a keyboard, Shift and a direction.';
 
   @override
+  String get zoomLabel => 'Camera view';
+
+  @override
+  String get zoomHint =>
+      'How much of the city you see around you. During play: Ctrl + wheel, Page Up / Page Down, two fingers on the screen or R3 on a controller.';
+
+  @override
   String get heightLabel => 'Building height';
 
   @override
@@ -956,6 +963,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get kbWheel => 'Wheel, Q / C, 1–6';
+
+  @override
+  String get kbZoomKeys => 'Ctrl + wheel, Page Up / Down, + / −';
+
+  @override
+  String get padZoom => 'camera zoom';
 
   @override
   String get kbSpace => 'Space';

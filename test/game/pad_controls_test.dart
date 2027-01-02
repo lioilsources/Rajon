@@ -37,6 +37,14 @@ void main() {
     expect(f.fire, isFalse);
   });
 
+  test('R3 steps the camera zoom once per press', () {
+    final c = PadControls();
+    expect(read(c, pad(b: {PadIdx.r3: 1000})).zoom, isTrue);
+    expect(read(c, pad(b: {PadIdx.r3: 1000})).zoom, isFalse, reason: 'still held');
+    read(c, pad());
+    expect(read(c, pad(b: {PadIdx.r3: 1000}), PadMode.car).zoom, isTrue);
+  });
+
   test('on foot: A acts, B jumps, Y boards, R1 and the d-pad switch weapons, L2 does nothing', () {
     final c = PadControls();
     final f = read(

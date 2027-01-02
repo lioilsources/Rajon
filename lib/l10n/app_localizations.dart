@@ -221,6 +221,18 @@ abstract class AppLocalizations {
   /// **'Look around: drag across the map. On a keyboard, Shift and a direction.'**
   String get schemeHint;
 
+  /// Setting: how wide the camera sees
+  ///
+  /// In en, this message translates to:
+  /// **'Camera view'**
+  String get zoomLabel;
+
+  /// Hint under the camera view setting
+  ///
+  /// In en, this message translates to:
+  /// **'How much of the city you see around you. During play: Ctrl + wheel, Page Up / Page Down, two fingers on the screen or R3 on a controller.'**
+  String get zoomHint;
+
   /// No description provided for @heightLabel.
   ///
   /// In en, this message translates to:
@@ -1798,6 +1810,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Wheel, Q / C, 1–6'**
   String get kbWheel;
+
+  /// Keys table: the keys of the camera zoom
+  ///
+  /// In en, this message translates to:
+  /// **'Ctrl + wheel, Page Up / Down, + / −'**
+  String get kbZoomKeys;
+
+  /// Controls table: the camera zoom
+  ///
+  /// In en, this message translates to:
+  /// **'camera zoom'**
+  String get padZoom;
 
   /// Keyboard table: the space bar.
   ///

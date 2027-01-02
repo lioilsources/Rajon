@@ -21,7 +21,8 @@ class CameraRig {
   /// Eases towards the target. [velocity] is the vehicle's (zero on foot),
   /// [maxSpeed] its top speed; [aspect] is screen height / width; [look] is
   /// the look-around offset in metres; [frame] is the extent (width, height in metres) that
-  /// must stay in view round [target], for two players (plan Z6a).
+  /// must stay in view round [target], for two players (plan Z6a); [zoom] is the player's own
+  /// widening of the view.
   void update(
     double dt,
     Vec2 target, {
@@ -30,10 +31,12 @@ class CameraRig {
     required double aspect,
     Vec2 look = Vec2.zero,
     Vec2 frame = Vec2.zero,
+    double zoom = 1,
   }) {
     final f = maxSpeed > 0 ? math.min(1.0, velocity.length / maxSpeed) : 0.0;
     var wantWidth = Balance.viewWidthOnFoot + (Balance.viewWidthMaxInVehicle - Balance.viewWidthOnFoot) * f;
-    wantWidth = math.max(wantWidth, fitWidth(frame, aspect, wantWidth));
+    final zoomed = math.min(wantWidth * zoom, Balance.viewWidthZoomMax);
+    wantWidth = math.max(zoomed, fitWidth(frame, aspect, wantWidth));
     final ease = 1 - math.exp(-Balance.cameraEase * dt);
     width += (wantWidth - width) * ease;
     final viewH = width * aspect;
