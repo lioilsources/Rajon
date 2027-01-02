@@ -208,6 +208,15 @@ abstract final class Balance {
   /// Camera in a vehicle: widest view (m) and look-ahead along the way of travel.
   static const double viewWidthMaxInVehicle = 48;
 
+  /// The player's zoom (dogfood 2. 1.): the view is this many times wider than the camera would
+  /// choose. Desktop starts wider. Past [viewWidthZoomMax] metres people would be seen appearing.
+  static const double zoomMin = 0.8, zoomMax = 2, zoomDefault = 1, zoomDefaultDesktop = 1.4;
+  static const double viewWidthZoomMax = 62;
+
+  /// One wheel notch or key press, and the steps R3 on a controller goes round.
+  static const double zoomNotch = 1.1;
+  static const List<double> zoomSteps = [1, 1.4, 2];
+
   /// Street names while driving (dogfood 17. 12.): the street under the car counts within this
   /// many metres beyond its kerb; its name sits this far ahead; side streets at junctions within
   /// [streetLabelReach] are named this far into them.

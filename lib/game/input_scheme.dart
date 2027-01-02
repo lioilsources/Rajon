@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -16,6 +18,30 @@ class Settings {
   /// Cap on drawn building height, see [Balance.maxDrawHeightFactor].
   static final ValueNotifier<double> buildingHeight = ValueNotifier(Balance.maxDrawHeightFactor);
   static const _heightKey = 'building_height';
+
+  /// The camera's zoom, times the usual view width: changed during play and kept.
+  static final ValueNotifier<double> zoom = ValueNotifier(defaultZoom);
+  static const _zoomKey = 'camera_zoom';
+
+  /// A desktop has a large screen and no thumbs over it, so it starts wider than a phone.
+  static double get defaultZoom => switch (defaultTargetPlatform) {
+    TargetPlatform.macOS || TargetPlatform.windows || TargetPlatform.linux => Balance.zoomDefaultDesktop,
+    _ => Balance.zoomDefault,
+  };
+
+  static double clampZoom(double v) => v.clamp(Balance.zoomMin, Balance.zoomMax).toDouble();
+
+  static Future<void> setZoom(double v) async {
+    zoom.value = clampZoom(v);
+    await (await SharedPreferences.getInstance()).setDouble(_zoomKey, zoom.value);
+  }
+
+  /// Wider by [notches] (negative = closer).
+  static Future<void> zoomBy(int notches) => setZoom(zoom.value * math.pow(Balance.zoomNotch, notches));
+
+  /// The next wider step, from the widest back to the first (R3 on a controller).
+  static Future<void> nextZoomStep() =>
+      setZoom(Balance.zoomSteps.firstWhere((s) => s > zoom.value + 0.01, orElse: () => Balance.zoomSteps.first));
 
   /// Info (plan §7, Nápověda): place names over the buildings and fuller hints.
   static final ValueNotifier<bool> info = ValueNotifier(false);
@@ -144,6 +170,7 @@ class Settings {
     musicVolume.value = prefs.getDouble(_musicVolumeKey) ?? 0.6;
     subtitles.value = prefs.getBool(_subtitlesKey) ?? true;
     radio.value = (prefs.getInt(_radioKey) ?? 1) % (radioStations + 1);
+    zoom.value = clampZoom(prefs.getDouble(_zoomKey) ?? defaultZoom);
     dayNight.value = prefs.getBool(_dayNightKey) ?? true;
     weather.value = prefs.getBool(_weatherKey) ?? true;
     scheme.value = InputScheme.values.asNameMap()[prefs.getString(_schemeKey)] ?? InputScheme.a;

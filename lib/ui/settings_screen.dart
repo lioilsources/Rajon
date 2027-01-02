@@ -42,6 +42,31 @@ class SettingsScreen extends StatelessWidget {
             Text(l.schemeHint, style: const TextStyle(color: Palette.muted)),
             const SizedBox(height: 32),
             ValueListenableBuilder<double>(
+              valueListenable: Settings.zoom,
+              builder: (context, z, _) => Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(child: Text(l.zoomLabel, style: Theme.of(context).textTheme.titleMedium)),
+                      Text(l.heightValue((z * 100).round())),
+                    ],
+                  ),
+                  Slider(
+                    key: const Key('zoomSlider'),
+                    value: z,
+                    min: Balance.zoomMin,
+                    max: Balance.zoomMax,
+                    divisions: 12,
+                    onChanged: (v) => Settings.zoom.value = v,
+                    onChangeEnd: Settings.setZoom,
+                  ),
+                  Text(l.zoomHint, style: const TextStyle(color: Palette.muted)),
+                ],
+              ),
+            ),
+            const SizedBox(height: 24),
+            ValueListenableBuilder<double>(
               valueListenable: Settings.buildingHeight,
               builder: (context, h, _) => Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -255,6 +280,7 @@ class KeyTable extends StatelessWidget {
         (l.kbMouse, l.padAim, l.padAim),
         (l.kbLeftButton, l.btnFire, l.padCarGun),
         (l.kbWheel, l.padNextWeapon, l.padNone),
+        (l.kbZoomKeys, l.padZoom, l.padZoom),
         (l.kbSpace, l.btnJump, l.btnHandbrake),
         ('E', l.btnVehicle, l.btnVehicle),
         ('F', l.btnAct, l.btnAct),
@@ -283,6 +309,7 @@ class PadTable extends StatelessWidget {
       ('R2', l.btnFire, l.padThrottle),
       ('L2', l.padLock, l.padBrake),
       ('L3', l.padSprint, l.padNone),
+      ('R3', l.padZoom, l.padZoom),
       ('A', l.btnAct, l.btnAct),
       ('B', l.btnJump, '${l.btnHorn} (${l.btnDeck})'),
       ('Y', l.btnVehicle, l.btnVehicle),

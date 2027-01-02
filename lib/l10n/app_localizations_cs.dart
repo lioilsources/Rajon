@@ -81,6 +81,13 @@ class AppLocalizationsCs extends AppLocalizations {
   String get schemeHint => 'Rozhlédnutí: táhni prstem po mapě. Na klávesnici Shift a směr.';
 
   @override
+  String get zoomLabel => 'Záběr kamery';
+
+  @override
+  String get zoomHint =>
+      'Kolik města vidíš kolem sebe. Za hry: Ctrl + kolečko, Page Up / Page Down, dva prsty na displeji nebo R3 na ovladači.';
+
+  @override
   String get heightLabel => 'Výška domů';
 
   @override
@@ -956,6 +963,12 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get kbWheel => 'Kolečko, Q / C, 1–6';
+
+  @override
+  String get kbZoomKeys => 'Ctrl + kolečko, Page Up / Down, + / −';
+
+  @override
+  String get padZoom => 'záběr kamery';
 
   @override
   String get kbSpace => 'Mezerník';

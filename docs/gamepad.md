@@ -11,6 +11,7 @@ Podpora ovladačů: Backbone, Xbox, PlayStation, MFi na iOS a Androidu. Plán a 
 | R2 | Pal | plyn | plyn / Pal |
 | L2 | zamknout soupeře (kamera drží oba) | brzda, couvání | brzda, couvání |
 | L3 | sprint | – | – |
+| R3 | záběr kamery (3 stupně dokola) | záběr kamery | záběr kamery |
 | A | Čin (místo, zakázka) | Čin | Čin |
 | B | Úskok (kotoul; u plotu a lodi skok) | klakson | paluba ↔ kormidlo |
 | Y | Vůz | vystoupit | vystoupit na břeh |
@@ -51,7 +52,11 @@ Míření se samo přichytí k nepříteli. Plyn chybí, auto dojede a stojí.
 
 ## Klávesnice a myš (desktop)
 
-WASD nebo šipky chůze a jízda, myš míří, levé tlačítko pálí, kolečko nebo Q / C mění zbraň, mezerník je úskok (u plotu a lodi skok) a v autě ruční brzda, Ctrl sprint, 1–6 sloty zbraní (1 pěsti). E vůz, F čin a vstup do místa u dveří, R paluba, G mina, X parta, v autě H klakson a N další stanice rádia, Shift + směr rozhlédnutí. M nebo Tab mapa, I jména míst, Esc nebo P pauza (Esc v panelu jde zpět), F11 nebo Alt+Enter celá obrazovka. Na desktopu se dotyková tlačítka nezobrazují. Hra startuje na celou obrazovku; vypnout to jde v Nastavení. Tabulka je v Nastavení → Klávesnice a myš, test v `test/keyboard_test.dart`.
+WASD nebo šipky chůze a jízda, myš míří, levé tlačítko pálí, kolečko nebo Q / C mění zbraň, Ctrl + kolečko, Page Up / Page Down nebo + / − mění záběr kamery, mezerník je úskok (u plotu a lodi skok) a v autě ruční brzda, Ctrl sprint, 1–6 sloty zbraní (1 pěsti). E vůz, F čin a vstup do místa u dveří, R paluba, G mina, X parta, v autě H klakson a N další stanice rádia, Shift + směr rozhlédnutí. M nebo Tab mapa, I jména míst, Esc nebo P pauza (Esc v panelu jde zpět), F11 nebo Alt+Enter celá obrazovka. Na desktopu se dotyková tlačítka nezobrazují. Hra startuje na celou obrazovku; vypnout to jde v Nastavení. Tabulka je v Nastavení → Klávesnice a myš, test v `test/keyboard_test.dart`.
+
+## Záběr kamery
+
+Hráč si za hry mění, kolik města vidí: Ctrl (Cmd) + kolečko, Page Up / Page Down, + / − (v hlavní řadě podle polohy kláves vpravo od 0), roztažení dvou prstů na displeji či touchpadu a R3 na ovladači. Stejné nastavení je v Nastavení → Záběr kamery a pamatuje se (`Settings.zoom`). Násobí běžnou šířku záběru `Balance.zoomMin` až `zoomMax` krát, nejvýš na `viewWidthZoomMax` metrů na kratší straně, aby nebylo vidět, jak se objevují chodci. Počítač začíná na 140 %, telefon na 100 %. Jen kresba, po síti má každý svůj.
 
 ## Dva hráči na jednom zařízení (plán Z6a)
 

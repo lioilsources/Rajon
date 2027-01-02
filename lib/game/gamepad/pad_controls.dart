@@ -45,6 +45,7 @@ class PadFrame {
     this.pause = false,
     this.map = false,
     this.info = false,
+    this.zoom = false,
     this.active = false,
   });
 
@@ -79,6 +80,9 @@ class PadFrame {
 
   /// Presses for the screen: pause (≡), the big map (⋯ or d-pad up), place names (d-pad down).
   final bool pause, map, info;
+
+  /// R3 pressed this frame: the next camera zoom step.
+  final bool zoom;
 
   /// Any element moved or pressed this frame (the controller is the active device).
   final bool active;
@@ -173,6 +177,7 @@ class PadControls {
       pause: pressed(PadIdx.menu),
       map: pressed(PadIdx.options) || pressed(PadIdx.up),
       info: pressed(PadIdx.down),
+      zoom: pressed(PadIdx.r3),
       active: active,
     );
     for (var i = 0; i < raw.length; i++) {

@@ -4,6 +4,7 @@ import 'package:flame/game.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:ol1n_telemetry/ol1n_telemetry.dart';
 
 import '../core/balance.dart';
@@ -639,7 +640,7 @@ class _Controls extends StatelessWidget {
   }
 }
 
-/// Tracks one finger dragging across the world for look-around.
+/// Tracks one finger dragging across the world for look-around, and two pinching for the zoom.
 class _LookArea extends StatefulWidget {
   const _LookArea({required this.touch});
 
@@ -652,11 +653,23 @@ class _LookArea extends StatefulWidget {
 class _LookAreaState extends State<_LookArea> {
   int? _pointer;
   Offset _start = Offset.zero;
+
+  /// Fingers on the world, and the pinch of two of them: their distance and the zoom at its start.
+  final Map<int, Offset> _fingers = {};
+  double _pinchFrom = 0, _zoomFrom = 1;
+
+  double get _spread => (_fingers.values.first - _fingers.values.last).distance;
+
+  void _pinchTo(double scale) {
+    if (scale > 0) Settings.zoom.value = Settings.clampZoom(_zoomFrom / scale);
+  }
+
   final Stopwatch _held = Stopwatch();
   final Stopwatch _sinceTap = Stopwatch();
   bool _moved = false;
 
   void _end(int pointer, {bool cancel = false}) {
+    if (_fingers.remove(pointer) != null && _fingers.length == 1) Settings.setZoom(Settings.zoom.value);
     if (pointer != _pointer) return;
     _pointer = null;
     widget.touch.look = Vec2.zero;
@@ -684,10 +697,23 @@ class _LookAreaState extends State<_LookArea> {
       onPointerHover: (e) {
         if (_isMouse(e)) widget.touch.mouse = Vec2(e.localPosition.dx, e.localPosition.dy);
       },
-      // Desktop: the wheel switches weapons (down = next).
+      // Desktop: the wheel switches weapons (down = next), with Ctrl or Cmd it zooms (down = wider).
       onPointerSignal: (e) {
-        if (e is PointerScrollEvent && e.scrollDelta.dy != 0) widget.touch.wheel = e.scrollDelta.dy > 0 ? 1 : -1;
+        if (e is! PointerScrollEvent || e.scrollDelta.dy == 0) return;
+        final notch = e.scrollDelta.dy > 0 ? 1 : -1;
+        final keys = HardwareKeyboard.instance;
+        if (keys.isControlPressed || keys.isMetaPressed) {
+          Settings.zoomBy(notch);
+        } else {
+          widget.touch.wheel = notch;
+        }
       },
+      // Desktop: a pinch on the touchpad.
+      onPointerPanZoomStart: (_) => _zoomFrom = Settings.zoom.value,
+      onPointerPanZoomUpdate: (e) {
+        if (e.scale != 1) _pinchTo(e.scale);
+      },
+      onPointerPanZoomEnd: (_) => Settings.setZoom(Settings.zoom.value),
       onPointerDown: (e) {
         if (_isMouse(e)) {
           // Desktop: the mouse aims and the left button fires (plan §7).
@@ -696,7 +722,16 @@ class _LookAreaState extends State<_LookArea> {
             ..mouseDown = e.buttons & kPrimaryMouseButton != 0;
           return;
         }
-        if (_pointer != null) return;
+        if (_fingers.length >= 2) return;
+        _fingers[e.pointer] = e.localPosition;
+        if (_fingers.length == 2) {
+          // A pinch is neither a look around nor a tap.
+          _pointer = null;
+          widget.touch.look = Vec2.zero;
+          _pinchFrom = _spread;
+          _zoomFrom = Settings.zoom.value;
+          return;
+        }
         _pointer = e.pointer;
         _start = e.localPosition;
         _moved = false;
@@ -707,6 +742,11 @@ class _LookAreaState extends State<_LookArea> {
       onPointerMove: (e) {
         if (_isMouse(e)) {
           widget.touch.mouse = Vec2(e.localPosition.dx, e.localPosition.dy);
+          return;
+        }
+        if (_fingers.containsKey(e.pointer)) _fingers[e.pointer] = e.localPosition;
+        if (_fingers.length == 2 && _pinchFrom > 0) {
+          _pinchTo(_spread / _pinchFrom);
           return;
         }
         if (e.pointer != _pointer) return;
